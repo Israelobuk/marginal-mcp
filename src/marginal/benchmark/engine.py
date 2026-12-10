@@ -11,6 +11,7 @@ from uuid import UUID
 
 import numpy as np
 
+from marginal.benchmark.adapter import Adapter
 from marginal.benchmark.evaluator import ExactEvaluator
 from marginal.benchmark.python_adapter import PythonAdapter
 from marginal.benchmark.workload import WorkloadCase, load_workload
@@ -57,6 +58,9 @@ class BenchmarkResult:
     startup_seconds: float
     setup_seconds: float
     teardown_seconds: float
+
+
+AdapterFactory = Callable[[ApprovedSnapshot, str, float, Callable[[], bool]], Adapter]
 
 
 def to_domain_result(
@@ -206,6 +210,7 @@ def run_benchmark(
     seed: int | None = None,
     deadline: float,
     cancelled: Callable[[], bool] = lambda: False,
+    adapter_factory: AdapterFactory | None = None,
 ) -> BenchmarkResult:
     workload = load_workload(snapshot, split, repetitions=repetitions, seed=seed)
     run_count = repetitions if repetitions is not None else workload.repetitions
@@ -234,11 +239,17 @@ def run_benchmark(
     correctness_state: Literal["passed", "failed", "unknown"] = "passed"
     startup = setup = teardown = 0.0
     evaluator = ExactEvaluator()
-    adapter = PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
+    adapter_entered = False
+    adapter = (
+        PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
+        if adapter_factory is None
+        else adapter_factory(snapshot, workload.entrypoint, deadline, cancelled)
+    )
     started = time.monotonic()
     try:
         adapter_start = time.monotonic()
         adapter.__enter__()
+        adapter_entered = True
         startup = time.monotonic() - adapter_start
         for index, (case, warmup, block) in enumerate(cases):
             if cancelled():
@@ -307,12 +318,10 @@ def run_benchmark(
         correctness_state = "failed"
         warnings.append(str(exc))
     finally:
-        if adapter._worker is not None:
+        if adapter_entered:
             close_started = time.monotonic()
             adapter.__exit__(None, None, None)
             teardown = time.monotonic() - close_started
-        else:
-            adapter._remove_stage()
         _ = started
     return BenchmarkResult(
         status,

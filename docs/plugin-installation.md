@@ -32,7 +32,7 @@ This stdio package requires a local desktop executor. It cannot run in ChatGPT w
 
 ## Invocation and support status
 
-The MCP stdio transport and all eight tools are covered by repository integration tests. The plugin packaging files and CLI entry point are validated in CI. The local plugin was installed from this repository's marketplace in Codex CLI 0.174.0-alpha.17 and invoked through its installed skill and MCP server. The client completed session creation, candidate registration, seeded benchmarks, comparison, explicit lexicographic optimization, independent holdout validation and final session retrieval.
+The MCP stdio transport and all nine tools are covered by repository integration tests. Adaptive proposals require the optional `adaptive` extra. The plugin packaging files and CLI entry point are validated in CI. The local plugin was installed from this repository's marketplace in Codex CLI 0.174.0-alpha.17 and invoked through its installed skill and MCP server. The client completed session creation, candidate registration, seeded benchmarks, comparison, explicit lexicographic optimization, independent holdout validation and final session retrieval.
 
 The recorded session was `b0c0fa67-d345-4925-9fb0-7ee98c4f845a`. With seed 42, the native baseline measured 0.0033 ms (`03b03105-79b9-4c74-9933-8c45a57f4b46`) and the alternative measured 0.00615 ms (`1905b6e1-5152-428c-9f96-0339be5c446a`) for `function_latency_ms`; optimization selected the native baseline. Independent holdout validation passed at 0.00225 ms (`e2f5b5a8-28e1-4de0-b093-87721e4f987a`). Each measurement used eight samples, which is insufficient for reliable P95/P99 tail estimates. These are local acceptance-run observations, not general performance claims.
 
