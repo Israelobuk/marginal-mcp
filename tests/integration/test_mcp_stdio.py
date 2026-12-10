@@ -1,0 +1,525 @@
+"""Exercise the packaged Marginal tools through a real MCP stdio client."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import sys
+import time
+from contextlib import suppress
+from pathlib import Path
+from typing import Any, cast
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.types import (
+    CancelledNotification,
+    CancelledNotificationParams,
+    ClientNotification,
+)
+
+_TOOLS = {
+    "create_session",
+    "register_candidate",
+    "benchmark",
+    "compare",
+    "optimize",
+    "suggest_experiment",
+    "validate",
+    "get_session",
+}
+
+
+def _payload(result: Any) -> dict[str, Any]:
+    if result.isError:
+        raise AssertionError(result.content)
+    if result.structuredContent is not None:
+        return cast(dict[str, Any], result.structuredContent)
+    for item in result.content:
+        if item.type == "text":
+            value = json.loads(item.text)
+            if isinstance(value, dict):
+                return cast(dict[str, Any], value)
+    raise AssertionError("MCP tool response did not contain a JSON object")
+
+
+def test_stdio_client_discovers_and_executes_approved_workflow(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = root / "benchmarks" / "algorithms" / "manifest.json"
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "host.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'marginal.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+        )
+        async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
+            async with ClientSession(read_stream, write_stream) as client:
+                await client.initialize()
+                tools = await client.list_tools()
+                assert {tool.name for tool in tools.tools} == _TOOLS
+
+                denied = await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "unapproved",
+                        "workload_id": "not-host-approved",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {
+                            "max_trials": 3,
+                            "max_runtime_seconds": 120.0,
+                        },
+                    },
+                )
+                assert denied.isError
+                assert "NOT_APPROVED" in str(denied.content)
+
+                created = _payload(
+                    await client.call_tool(
+                        "create_session",
+                        {
+                            "name": "stdio integration",
+                            "workload_id": "sort-v1",
+                            "objectives": [
+                                {
+                                    "metric": "function_latency_ms",
+                                    "direction": "minimize",
+                                    "unit": "ms",
+                                }
+                            ],
+                            "budget": {
+                                "max_trials": 3,
+                                "max_runtime_seconds": 120.0,
+                            },
+                        },
+                    )
+                )
+                session_id = created["session_id"]
+                candidates: dict[str, str] = {}
+                for implementation, baseline in (
+                    ("native", True),
+                    ("alternative", False),
+                ):
+                    registered = _payload(
+                        await client.call_tool(
+                            "register_candidate",
+                            {
+                                "session_id": session_id,
+                                "implementation_ref": implementation,
+                                "baseline": baseline,
+                            },
+                        )
+                    )
+                    candidates[implementation] = registered["candidate_id"]
+
+                invalid = await client.call_tool(
+                    "benchmark",
+                    {
+                        "session_id": session_id,
+                        "candidate_id": candidates["native"],
+                        "request_id": "stdio-invalid-repetitions",
+                        "repetitions": 0,
+                        "seed": 42,
+                    },
+                )
+                assert invalid.isError
+                untouched = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert untouched["experiments"] == []
+                assert untouched["budget"]["used_trials"] == 0
+
+                experiment_ids = []
+                for implementation in ("native", "alternative"):
+                    measured = _payload(
+                        await client.call_tool(
+                            "benchmark",
+                            {
+                                "session_id": session_id,
+                                "candidate_id": candidates[implementation],
+                                "request_id": f"stdio-{implementation}",
+                                "repetitions": 1,
+                                "seed": 42,
+                            },
+                        )
+                    )
+                    assert measured["status"] == "completed"
+                    assert measured["correctness"] == "passed"
+                    experiment_ids.append(measured["experiment_id"])
+
+                compared = _payload(
+                    await client.call_tool(
+                        "compare",
+                        {
+                            "session_id": session_id,
+                            "candidate_ids": list(candidates.values()),
+                            "experiment_ids": experiment_ids,
+                        },
+                    )
+                )
+                assert compared["compatible_experiment_ids"]
+
+                _payload(
+                    await client.call_tool(
+                        "suggest_experiment", {"session_id": session_id}
+                    )
+                )
+                optimized = _payload(
+                    await client.call_tool("optimize", {"session_id": session_id})
+                )
+                selected = optimized["selected_candidate_id"]
+                assert selected in candidates.values()
+                validated = _payload(
+                    await client.call_tool(
+                        "validate",
+                        {
+                            "session_id": session_id,
+                            "candidate_id": selected,
+                            "request_id": "stdio-validation",
+                        },
+                    )
+                )
+                assert validated["execution_status"] == "completed"
+                assert validated["experiment_id"]
+
+                persisted = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert persisted["session"]["id"] == session_id
+                assert len(persisted["experiments"]) == 3
+                assert persisted["budget"]["used_trials"] == 3
+
+    asyncio.run(exercise())
+
+
+def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        workspace = tmp_path / "approved-timeout"
+        workspace.mkdir()
+        marker = tmp_path / "worker-finished.txt"
+        candidate = workspace / "slow.py"
+        candidate.write_text(
+            "import time\n\n"
+            "def setup(configuration):\n    return None\n\n"
+            "def execute(state, value):\n"
+            "    time.sleep(5)\n"
+            f"    open({str(marker)!r}, 'w').write('finished')\n"
+            "    return value\n\n"
+            "def teardown(state):\n    return None\n",
+            encoding="utf-8",
+        )
+        for name in ("optimization.json", "holdout.json"):
+            (workspace / name).write_text(
+                json.dumps([{"id": "row-1", "input": 1, "expected": 1}]),
+                encoding="utf-8",
+            )
+        manifest = {
+            "protocol_version": 1,
+            "workload_id": "timeout-v1",
+            "candidates": {
+                "slow": {
+                    "path": candidate.name,
+                    "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                }
+            },
+            "entrypoints": {"slow": "slow.py"},
+            "configurations": {"slow": {}},
+            "data": [
+                {
+                    "path": name,
+                    "sha256": hashlib.sha256(
+                        (workspace / name).read_bytes()
+                    ).hexdigest(),
+                }
+                for name in ("optimization.json", "holdout.json")
+            ],
+            "splits": {
+                "optimization": "optimization.json",
+                "holdout": "holdout.json",
+            },
+            "warmups": 0,
+            "repetitions": 1,
+            "max_repetitions": 1,
+            "seed": 42,
+            "allowed_seeds": [42],
+            "evaluator": {"type": "exact"},
+            "metrics": {"function_latency_ms": "ms"},
+        }
+        manifest_path = workspace / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        config = tmp_path / "timeout.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(workspace))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'timeout.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "timeout-v1"',
+                    f"path = {json.dumps(str(manifest_path))}",
+                    f'sha256 = "{hashlib.sha256(manifest_path.read_bytes()).hexdigest()}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+        )
+        async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
+            async with ClientSession(read_stream, write_stream) as client:
+                await client.initialize()
+                created = _payload(
+                    await client.call_tool(
+                        "create_session",
+                        {
+                            "name": "timeout integration",
+                            "workload_id": "timeout-v1",
+                            "objectives": [
+                                {
+                                    "metric": "function_latency_ms",
+                                    "direction": "minimize",
+                                    "unit": "ms",
+                                }
+                            ],
+                            "budget": {
+                                "max_trials": 1,
+                                "max_runtime_seconds": 0.5,
+                            },
+                        },
+                    )
+                )
+                session_id = created["session_id"]
+                registered = _payload(
+                    await client.call_tool(
+                        "register_candidate",
+                        {
+                            "session_id": session_id,
+                            "implementation_ref": "slow",
+                            "baseline": True,
+                        },
+                    )
+                )
+                started = time.monotonic()
+                result = _payload(
+                    await client.call_tool(
+                        "benchmark",
+                        {
+                            "session_id": session_id,
+                            "candidate_id": registered["candidate_id"],
+                            "request_id": "stdio-timeout",
+                            "repetitions": 1,
+                            "seed": 42,
+                        },
+                    )
+                )
+                assert result["status"] == "timeout"
+                assert time.monotonic() - started < 4.0
+                persisted = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert persisted["budget"]["used_trials"] == 1
+                assert persisted["budget"]["charged_seconds"] > 0
+                assert persisted["experiments"][0]["status"] == "timeout"
+        await asyncio.sleep(0.2)
+        assert not marker.exists(), "Worker continued after the MCP timeout"
+
+    asyncio.run(exercise())
+
+
+def test_stdio_cancellation_stops_worker_and_persists_charge(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        workspace = tmp_path / "approved"
+        workspace.mkdir()
+        candidate = workspace / "slow.py"
+        candidate.write_text(
+            "import time\n\n"
+            "def setup(configuration):\n    return None\n\n"
+            "def execute(state, value):\n    time.sleep(20)\n    return value\n\n"
+            "def teardown(state):\n    return None\n",
+            encoding="utf-8",
+        )
+        for name in ("optimization.json", "holdout.json"):
+            (workspace / name).write_text(
+                json.dumps([{"id": "row-1", "input": 1, "expected": 1}]),
+                encoding="utf-8",
+            )
+        manifest = {
+            "protocol_version": 1,
+            "workload_id": "slow-v1",
+            "candidates": {
+                "slow": {
+                    "path": candidate.name,
+                    "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                }
+            },
+            "entrypoints": {"slow": "slow.py"},
+            "configurations": {"slow": {}},
+            "data": [
+                {
+                    "path": name,
+                    "sha256": hashlib.sha256(
+                        (workspace / name).read_bytes()
+                    ).hexdigest(),
+                }
+                for name in ("optimization.json", "holdout.json")
+            ],
+            "splits": {
+                "optimization": "optimization.json",
+                "holdout": "holdout.json",
+            },
+            "warmups": 0,
+            "repetitions": 1,
+            "max_repetitions": 1,
+            "seed": 42,
+            "allowed_seeds": [42],
+            "evaluator": {"type": "exact"},
+            "metrics": {"function_latency_ms": "ms"},
+        }
+        manifest_path = workspace / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        config = tmp_path / "host.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(workspace))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'cancel.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "slow-v1"',
+                    f"path = {json.dumps(str(manifest_path))}",
+                    f'sha256 = "{hashlib.sha256(manifest_path.read_bytes()).hexdigest()}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+        )
+        async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
+            async with ClientSession(read_stream, write_stream) as client:
+                await client.initialize()
+                created = _payload(
+                    await client.call_tool(
+                        "create_session",
+                        {
+                            "name": "cancellation integration",
+                            "workload_id": "slow-v1",
+                            "objectives": [
+                                {
+                                    "metric": "function_latency_ms",
+                                    "direction": "minimize",
+                                    "unit": "ms",
+                                }
+                            ],
+                            "budget": {
+                                "max_trials": 2,
+                                "max_runtime_seconds": 60.0,
+                            },
+                        },
+                    )
+                )
+                session_id = created["session_id"]
+                registered = _payload(
+                    await client.call_tool(
+                        "register_candidate",
+                        {
+                            "session_id": session_id,
+                            "implementation_ref": "slow",
+                            "baseline": True,
+                        },
+                    )
+                )
+                next_request_id = client._request_id
+                task = asyncio.create_task(
+                    client.call_tool(
+                        "benchmark",
+                        {
+                            "session_id": session_id,
+                            "candidate_id": registered["candidate_id"],
+                            "request_id": "stdio-cancel",
+                            "repetitions": 1,
+                            "seed": 42,
+                        },
+                    )
+                )
+                while client._request_id == next_request_id:
+                    await asyncio.sleep(0)
+                request_id = next_request_id
+                for _ in range(50):
+                    state = _payload(
+                        await client.call_tool(
+                            "get_session", {"session_id": session_id}
+                        )
+                    )
+                    if state["experiments"]:
+                        break
+                    await asyncio.sleep(0.1)
+                else:
+                    raise AssertionError("Benchmark did not reserve a trial")
+                started_at = time.monotonic()
+                await client.send_notification(
+                    ClientNotification(
+                        root=CancelledNotification(
+                            params=CancelledNotificationParams(
+                                requestId=request_id,
+                                reason="integration cancellation",
+                            )
+                        )
+                    )
+                )
+                for _ in range(50):
+                    persisted = _payload(
+                        await client.call_tool(
+                            "get_session", {"session_id": session_id}
+                        )
+                    )
+                    if (
+                        persisted["experiments"]
+                        and persisted["experiments"][0]["status"] == "cancelled"
+                    ):
+                        break
+                    await asyncio.sleep(0.1)
+                else:
+                    raise AssertionError(
+                        f"Cancelled worker did not settle: {persisted['experiments']}"
+                    )
+                elapsed = time.monotonic() - started_at
+                assert elapsed < 10.0
+                assert persisted["budget"]["used_trials"] == 1
+                assert persisted["budget"]["charged_seconds"] > 0
+                task.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await task
+
+    asyncio.run(exercise())

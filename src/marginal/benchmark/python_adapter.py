@@ -200,13 +200,17 @@ class PythonAdapter:
                 expected_op=op,
                 max_frame_bytes=self._max_frame_bytes,
             )
-        except DomainError:
+        except DomainError as exc:
+            if self._cancelled() and exc.code is not ErrorCode.CANCELLED:
+                raise DomainError(ErrorCode.CANCELLED, "Benchmark cancelled") from exc
             raise
         except (TypeError, ValueError, UnicodeError) as exc:
             raise DomainError(
                 ErrorCode.EXECUTION_FAILED, "Worker protocol failure"
             ) from exc
         if response.status == "error":
+            if self._cancelled():
+                raise DomainError(ErrorCode.CANCELLED, "Benchmark cancelled")
             raise DomainError(ErrorCode.EXECUTION_FAILED, "Candidate execution failed")
         return response
 
