@@ -46,7 +46,6 @@ class Sample:
     elapsed_ns: int
     error_code: str | None
     error_message: str | None
-    metric_samples: tuple[tuple[str, float, str, int, str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

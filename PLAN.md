@@ -633,9 +633,9 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M4 — Durable storage and orchestration
 
-- [ ] Implement migrations, database and repository; integrate orchestrator and session state.
-- [ ] Persist raw measurements, results, provenance and budget charges; handle failed writes and interrupted sessions.
-- [ ] Complete end-to-end local example with baseline, three alternatives, invalid control, recommendation and reload.
+- [x] Implement migrations, database and repository; integrate orchestrator and session state.
+- [x] Persist raw measurements, results, provenance and budget charges; handle failed writes and interrupted sessions.
+- [x] Complete end-to-end local example with baseline, three alternatives, invalid control, recommendation and reload.
 - **Gate:** results and budgets survive restart; cross-session references and incompatible cache evidence rejected; failed attempts visible; no partial transaction corrupts state.
 
 ### M5 — MCP integration

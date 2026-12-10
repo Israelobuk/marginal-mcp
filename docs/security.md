@@ -2,15 +2,15 @@
 
 ## Current status
 
-The host approval registry reads a pinned manifest and verifies the SHA-256 digests of its candidate, dataset and dependency files before returning a snapshot of the approved bytes. Session policies validate ownership and lifecycle transitions. The budget ledger reserves one trial at a time. The process controls below are required for the execution milestone.
+The host approval registry reads a pinned manifest and verifies the SHA-256 digests of its candidate, dataset and dependency files before returning a snapshot of the approved bytes. The Python worker accepts only that snapshot, validates bounded protocol frames, applies deadlines and cleans up its process tree on supported Windows and POSIX hosts. Session policies validate ownership and lifecycle transitions. DuckDB stores the budget ledger and conservatively charges in-flight work after restart. These controls restrict execution to host-approved workloads but do not create an operating-system sandbox.
 
 ## Intended trust boundary
 
 The planned initial deployment is a local process communicating over stdio with an MCP client. The user and host configuration are trusted to select workloads and grant approval. Candidate programs and their outputs must be treated as potentially faulty or hostile even when a user has reviewed them. MCP input is untrusted. The agent may request work using approved identifiers and manifest-permitted parameters; it must not grant approval or supply arbitrary shell commands, evaluator code, or filesystem paths for execution.
 
-A future MVP execution path is limited to explicitly host-approved local scripts/workloads and immutable reviewed snapshots. Approval must occur outside the MCP interface. Resolve and validate paths, reject traversal and symlink escapes, verify content and dependency fingerprints, and require renewed approval when reviewed content changes.
+The current execution path is limited to explicitly host-approved local scripts/workloads and immutable reviewed snapshots. Approval must occur outside the MCP interface. Paths are resolved and checked for containment and symlink escapes; content and dependency fingerprints are verified before execution. Changed reviewed content requires renewed approval.
 
-## Threats and required controls before execution ships
+## Threats and controls
 
 - **Unapproved code execution:** never execute a candidate based only on an agent request. Use a host-owned approval registry and approved candidate/workload IDs.
 - **Path and artifact substitution:** enforce path containment, account for symlinks, verify resolved content hashes, and bind approval to the exact reviewed snapshot and permitted configuration.
