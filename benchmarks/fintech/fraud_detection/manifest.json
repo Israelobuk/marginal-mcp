@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "fraud-detection-synthetic-v1",
+  "protocol_version": 1,
+  "data_generation": {
+    "script": "generate_data.py",
+    "seed": 1847,
+    "default_rows": 30000,
+    "ordering": "UTC timestamp, ascending, 45 seconds between transactions",
+    "label_is_synthetic": true
+  },
+  "splits": {
+    "train": 0.6,
+    "optimization": 0.2,
+    "test": 0.2,
+    "method": "chronological, no shuffle"
+  },
+  "metrics": {
+    "primary_quality": "average_precision",
+    "secondary_quality": [
+      "roc_auc",
+      "precision_at_threshold",
+      "recall_at_threshold"
+    ],
+    "latency_unit": "ms",
+    "latency_scope": "feature extraction plus single-row predict_proba, in process, no serialization or transport"
+  },
+  "constraints": {
+    "optimization_precision_target": 0.8,
+    "optimization_p99_latency_ms": 50.0
+  },
+  "candidates": [
+    "logistic-full",
+    "logistic-reduced",
+    "hist-gradient-boosting-full"
+  ],
+  "note": "Generated results and data artifacts are written to a caller-selected output directory; no static results are implied by this manifest."
+}

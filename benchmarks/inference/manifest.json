@@ -1,0 +1,52 @@
+{
+  "protocol_version": 1,
+  "workload_id": "inference-v1",
+  "candidates": {
+    "float64_reference": {
+      "path": "reference.py",
+      "sha256": "eead29b1adfd6dfdfebf8011a33f0bb9e843995527213dff5e42649f63df4c78"
+    },
+    "float32_vectorized": {
+      "path": "float32_vectorized.py",
+      "sha256": "bb033dedb05a7c51165d1a1d92d08f32b4c87f29bfbd34184f59d54af9c05d2f"
+    }
+  },
+  "entrypoints": {
+    "float64_reference": "reference.py",
+    "float32_vectorized": "float32_vectorized.py"
+  },
+  "data": [
+    {
+      "path": "optimization.json",
+      "sha256": "6c05869ca6b069ec1e1dd956ebe87ac29f2052ae2b51e6a93b51463dc8f8220d"
+    },
+    {
+      "path": "holdout.json",
+      "sha256": "6ca704e12378ed2cde2996f02f5c2bf5bc6d4a36a7bf8a57e20aa1f80508e1f6"
+    }
+  ],
+  "configurations": {
+    "float64_reference": {},
+    "float32_vectorized": {}
+  },
+  "splits": {
+    "optimization": "optimization.json",
+    "holdout": "holdout.json"
+  },
+  "warmups": 3,
+  "repetitions": 48,
+  "max_repetitions": 400,
+  "seed": 42,
+  "allowed_seeds": [
+    42
+  ],
+  "evaluator": {
+    "type": "exact"
+  },
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}

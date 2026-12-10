@@ -1,10 +1,10 @@
 # Marginal
 
-Marginal is planned as a local-first MCP optimization engine for comparing approved software implementations against explicit quality and resource constraints. It is intended to measure candidate workloads, retain evidence, and help an agent assess trade-offs. The calling agent supplies candidates; Marginal is not intended to generate or patch application code.
+Marginal is a local-first MCP optimization engine for comparing approved software implementations against explicit quality and resource constraints. It measures candidate workloads, retains evidence, and helps an agent assess trade-offs. The calling agent supplies candidates; Marginal does not generate or patch application code.
 
 ## Status
 
-The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, a durable experiment budget ledger, a controlled repeated Python worker, typed measurement aggregation, seeded confidence intervals, conservative constraint classification, exact finite-set Pareto analysis, deterministic recommendation policies, and local DuckDB persistence with restart recovery. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The CLI supports `marginal --version` and a local stdio MCP server with eight optimization tools. See [PLAN.md](PLAN.md) for milestone status and remaining release gates.
+The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, a durable experiment budget ledger, a controlled repeated Python worker, typed measurement aggregation, seeded confidence intervals, conservative constraint classification, exact finite-set Pareto analysis, deterministic recommendation policies, and local DuckDB persistence with restart recovery. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The CLI supports `marginal --version` and a local stdio MCP server with eight optimization tools. See [PLAN.md](PLAN.md) for milestone status and [measured results](docs/results.md).
 
 The intended MVP is backend-only and local-first, with Python candidates and local stdio MCP transport. Container execution, additional language adapters, adaptive search, a hosted service, and a frontend are outside the initial scope. See [Security](docs/security.md) for execution limits and the threat model.
 
@@ -38,7 +38,7 @@ This writes benchmark history to the host configured database path. The example 
 
 ## Security and evidence
 
-Candidate execution uses explicitly host-approved immutable snapshots and a bounded local worker. A subprocess is not a sandbox. Do not use this project to run arbitrary unreviewed or untrusted code. No performance claims or benchmark figures are published here; measured results require methodology, units, environment details, and reproducible instructions.
+Candidate execution uses explicitly host-approved immutable snapshots and a bounded local worker. A subprocess is not a sandbox. Do not use this project to run arbitrary unreviewed or untrusted code. [Reported measurements](docs/results.md) include their methods, units, environment details and limitations; they are local demonstrations, not general performance claims.
 
 ## Contributing
 

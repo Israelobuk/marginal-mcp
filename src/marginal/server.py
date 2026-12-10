@@ -995,9 +995,21 @@ def create_server(config_path: str | Path) -> FastMCP:
             recommendation is not None
             and recommendation.selected_candidate_id == candidate_id
         ):
+            pending_warning = (
+                "Frontier is an estimate over evaluated candidates; "
+                "independent validation is pending."
+            )
+            warnings = [
+                warning
+                for warning in recommendation.warnings
+                if warning != pending_warning
+            ]
+            if status is not ValidationStatus.CONFIRMED:
+                warnings.append(f"Independent validation status: {status.value}.")
             updated = recommendation.model_copy(
                 update={
                     "validation_status": status,
+                    "warnings": tuple(warnings),
                     "evidence_experiment_ids": tuple(
                         dict.fromkeys(
                             (*recommendation.evidence_experiment_ids, experiment.id)

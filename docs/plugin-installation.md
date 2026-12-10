@@ -24,6 +24,8 @@ Use the platform's MCP server configuration and adapt [the stdio example](../exa
 
 The repository root contains the portable `plugin.json` and `mcp.json` manifests and the Marginal skill. The bundled local server uses `${PLUGIN_ROOT}` for the checkout/package and `${PLUGIN_DATA}/config.toml` for host-owned approval and storage settings. Before enabling it, create that config file with absolute paths to the approved workspace, manifest, and database. The user must install Python 3.12 and `uv`; plugin installation does not install Python or grant access to host files.
 
+Build a portable source archive with `uv run --locked python scripts/package_plugin.py --output dist/marginal-plugin-0.1.0.zip`. The archive contains the runtime, lockfile, skill, local marketplace entry, fixture artifacts and migration SQL. It does not contain the host-owned `${PLUGIN_DATA}/config.toml` or a local database. Extract it to a directory and register that directory as a local marketplace with `codex plugin marketplace add <extracted-directory>`.
+
 For Codex desktop testing, the repository includes a local marketplace entry at `.agents/plugins/marketplace.json`. From the repository root, register the local source with `codex plugin marketplace add .`, restart Codex desktop, then install Marginal from the Plugins Directory. The marketplace makes the plugin available; it does not install or enable it automatically. Review the host-owned config before enabling the stdio server.
 
 This stdio package requires a local desktop executor. It cannot run in ChatGPT web/mobile or a cloud agent. Public directory submission is not part of installation and local MCP submissions require platform eligibility and review. No submission or publication is implied.
