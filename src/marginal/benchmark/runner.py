@@ -1,5 +1,9 @@
 """Bounded, deadline-aware lifecycle for a trusted worker subprocess."""
 
+# Windows APIs below are present only in the Windows standard library surface.
+# Their narrow attribute ignores are required when checking this file on POSIX.
+# mypy: disable-error-code=unused-ignore
+
 from __future__ import annotations
 
 import os
@@ -100,7 +104,9 @@ class WorkerProcess:
                 bufsize=0,
                 start_new_session=(os.name == "posix"),
                 creationflags=(
-                    subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+                    subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
+                    if os.name == "nt"
+                    else 0
                 ),
             )
         except (OSError, ValueError) as exc:
@@ -450,7 +456,10 @@ def _create_windows_kill_job(pid: int) -> int:
             ("PeakJobMemoryUsed", ctypes.c_size_t),
         ]
 
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    win_dll = ctypes.WinDLL  # type: ignore[attr-defined]
+    win_error = ctypes.WinError  # type: ignore[attr-defined]
+    get_last_error = ctypes.get_last_error  # type: ignore[attr-defined]
+    kernel32 = win_dll("kernel32", use_last_error=True)
     kernel32.CreateJobObjectW.restype = wintypes.HANDLE
     kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
     kernel32.SetInformationJobObject.argtypes = [
@@ -465,7 +474,7 @@ def _create_windows_kill_job(pid: int) -> int:
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     job = kernel32.CreateJobObjectW(None, None)
     if not job:
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise win_error(get_last_error())
     limits = ExtendedLimitInformation()
     limits.BasicLimitInformation.LimitFlags = (
         0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
@@ -473,24 +482,24 @@ def _create_windows_kill_job(pid: int) -> int:
     if not kernel32.SetInformationJobObject(
         job, 9, ctypes.byref(limits), ctypes.sizeof(limits)
     ):
-        error = ctypes.get_last_error()
+        error = get_last_error()
         kernel32.CloseHandle(job)
-        raise ctypes.WinError(error)
+        raise win_error(error)
     process_handle = kernel32.OpenProcess(0x0100 | 0x0001 | 0x1000, False, pid)
     if not process_handle:
-        error = ctypes.get_last_error()
+        error = get_last_error()
         kernel32.CloseHandle(job)
-        raise ctypes.WinError(error)
+        raise win_error(error)
     assigned = kernel32.AssignProcessToJobObject(job, process_handle)
-    error = ctypes.get_last_error()
+    error = get_last_error()
     kernel32.CloseHandle(process_handle)
     if not assigned:
         kernel32.CloseHandle(job)
-        raise ctypes.WinError(error)
+        raise win_error(error)
     return int(job)
 
 
 def _close_windows_handle(handle: int) -> None:
     import ctypes
 
-    ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(handle)
+    ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(handle)  # type: ignore[attr-defined]
