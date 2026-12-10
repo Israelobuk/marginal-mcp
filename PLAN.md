@@ -644,7 +644,7 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 - [x] Implement local stdio client example and client config, README and API docs.
 - [x] Build the portable plugin and skill, validate its manifest and stdio launch configuration, and document installation.
 - [x] Run real MCP client integration over stdio; verify typed tool discovery, approved workflow, invalid request rejection, stdout protocol, cancellation and timeout accounting/worker termination.
-- [ ] Complete explicit invocation through an installed capability in an available supported agent; document additional client compatibility as tested or untested.
+- [x] Complete explicit invocation through an installed capability in an available supported agent; document additional client compatibility as tested or untested.
 - **Gate:** agent can perform full cycle via installed Marginal capability; invocation produces actual MCP tool calls; invalid requests cannot execute, stdout is valid protocol, cancellation/timeout preserves budget and terminates worker.
 
 ### M6 — Benchmarks, validation and MVP release
