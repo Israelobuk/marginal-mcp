@@ -209,6 +209,11 @@ def test_stdio_client_discovers_and_executes_approved_workflow(tmp_path: Path) -
                     await client.call_tool("get_session", {"session_id": session_id})
                 )
                 assert persisted["session"]["id"] == session_id
+                assert persisted["recommendation"]["validation_status"] == "confirmed"
+                assert all(
+                    "validation is pending" not in warning
+                    for warning in persisted["recommendation"]["warnings"]
+                )
                 assert len(persisted["experiments"]) == 3
                 assert persisted["budget"]["used_trials"] == 3
 

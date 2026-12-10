@@ -1,0 +1,130 @@
+# Reproducible benchmark results
+
+These are measurements from one local acceptance run, not claims of general
+performance. The reports preserve actual tool experiment IDs and their stated sample
+uncertainty. Re-run on the target machine before using the numbers to make a deployment
+decision.
+
+## General software workload: `sort-v1`
+
+- **Session:** `0dbce995-90f5-420f-b377-0d461174b432`
+- **Client:** Codex CLI 0.174.0-alpha.17; installed local Marginal plugin and skill
+- **Environment:** Windows 11 (10.0.26300), CPython 3.12.13 x64, 16 logical CPUs,
+  AMD64 Family 25 Model 117 Stepping 2
+- **Policy:** seed 42, two warmups, eight measured observations, exact-output oracle
+- **Selection:** minimize `function_latency_ms`; native baseline was the only feasible
+  non-dominated candidate under this single objective
+
+| Candidate | Correctness | Optimization experiment | Worker function latency (ms) | Process latency (ms) |
+|---|---|---|---:|---:|
+| Native baseline | passed | `caa10961-7639-4365-b472-bb15222f3853` | 0.00285 | 0.48435 |
+| Alternative | passed | `f923bc88-9b44-40ef-992b-bed0f7d6f3e4` | 0.00420 | 0.27995 |
+| Merge sort | passed | `e29e6206-5a64-4587-ac35-937594d89464` | 0.01595 | 0.43175 |
+| NumPy candidate | passed | `a8f20b50-c707-4f7d-b001-bc43ddaa296d` | 0.01875 | 0.36575 |
+| Incorrect control | failed | `b4b7b9d8-934c-47ae-acf8-bb6647f39f20` | excluded | excluded |
+
+The primary metric estimate is the tool's median worker function latency. The
+corresponding 95% seeded percentile bootstrap intervals were 0.0012–0.0185 ms
+(native), 0.0015–0.0496 ms (alternative), 0.0013–0.3681 ms (merge sort), and
+0.0111–0.0260 ms (NumPy). All tool responses warn that eight observations cannot
+support reliable P95/P99 estimates. Process latency gives a different ordering
+because startup and teardown dominate these small integer arrays; do not conflate it
+with function latency.
+
+Independent holdout validation of the selected native baseline **passed**, experiment
+`988eae25-bdd7-49b8-81f0-2aa14fecd592`, with estimated function latency 0.00295 ms
+(95% interval 0.0013–0.0189 ms, eight observations). The full session charged six
+trials and 2.439 seconds against its 300-second experiment-time limit. The tool's
+final retrieval from the previously cached M5 plugin reported validation confirmed
+but retained a stale warning that independent validation was pending. M6 clears this
+warning when holdout validation confirms and adds a regression assertion to the stdio
+integration test.
+
+Reproduction instructions and scope definitions are in
+[`benchmarks/algorithms/README.md`](../benchmarks/algorithms/README.md).
+
+## CPU inference fixture: `inference-v1`
+
+This direct local measurement complements the approved-worker integration tests; it
+measures candidate calls in process and does not include Marginal's worker or MCP
+overhead. The fixed logistic model used 84 optimization rows across batch sizes 1, 4
+and 16, with 100 repetitions per batch (1,200 measured calls per candidate). Both
+implementations had accuracy 0.785714 on the same rows.
+
+| Candidate | Median batch latency (ms) | P95 batch latency (ms) | Throughput (rows/s) | Sampled RSS increase (bytes) |
+|---|---:|---:|---:|---:|
+| Float64 reference | 0.0045 | 0.0215 | 852,636 | 122,880 |
+| Float32 vectorized | 0.0076 | 0.0127 | 747,670 | 32,768 |
+
+Across the 84 rows, the maximum absolute probability deviation was 8.6429e-8, the
+mean was 1.7738e-8, and class predictions did not disagree. These small batch
+measurements are noisy and do not show a general speed or quantization benefit. The
+environment was Windows 11 (10.0.26300), CPython 3.12.13 and NumPy 2.5.5. The
+approved-worker integration tests separately exercised both candidates on the
+optimization and independent holdout splits.
+
+## Synthetic fraud workload: `fraud-detection-synthetic-v1`
+
+The standalone runner generated 30,000 seeded synthetic transactions (`seed=1847`)
+with 695 positives (2.3167%). Chronological partitions contained 18,000 training,
+6,000 optimization and 6,000 final test rows. The models and scaler were fit only on
+the training partition; thresholds and candidate assessment used optimization data.
+Each model used 100 warmup calls and 2,000 measured single-row requests; timing
+includes feature extraction and `predict_proba`, but excludes training, process
+startup, serialization and MCP transport.
+
+| Candidate | Optimization AP | P99 request latency (ms) | Precision at learned threshold | Recall |
+|---|---:|---:|---:|---:|
+| Full-feature logistic regression | 0.04455 | 0.49272 | 0.1600 | 0.03279 |
+| Reduced-feature logistic regression | 0.04671 | 0.54041 | 0.3333 | 0.00820 |
+| Full-feature histogram gradient boosting | 0.03445 | 1.19358 | 0.06593 | 0.04918 |
+
+No candidate met the declared 0.80 optimization precision target, so the run returned
+no feasible recommendation. The reduced-feature logistic model had the highest
+optimization average precision and was evaluated **diagnostically** on the untouched
+test partition; it was not promoted as a feasible choice. Test AP was 0.03082 (95%
+contiguous 100-row block-bootstrap interval 0.02191–0.04631; 500 resamples), ROC-AUC
+0.63937, and precision/recall at the optimization-selected threshold (0.81824) were
+both 0. Its holdout P99 latency was 0.52694 ms, below the illustrative 50 ms latency
+limit, while the quality constraint remained unmet. P99 has only about 20 observations
+in the upper 1% and is coarse. Whole-process RSS was 151,146,496 bytes after fitting
+and 151,400,448 bytes after holdout; these snapshots include every fitted model and
+the dataset, not isolated per-candidate peaks.
+
+The run took 4.86 seconds on Windows 11 (10.0.26300), CPython 3.12.13, NumPy 2.5.5,
+scikit-learn 1.10.0 and psutil 7.2.2. The generated raw result, including per-request
+latencies, was saved outside the repository at
+`%TEMP%/marginal-mcp-m6/fraud-1847/results.json`. This fraud manifest is descriptive
+metadata for the standalone training/selection workflow; it is not accepted by
+Marginal's host approval registry. The generic approved-worker API is separately
+demonstrated by `sort-v1` and `inference-v1`. Synthetic measurements make no claim
+about production fraud detection.
+
+## Release acceptance
+
+`uv build` produced a wheel and source distribution. Both include the SQL database
+migration; the wheel includes the MIT license file. The wheel was installed with its
+runtime dependencies into a fresh Python 3.12.13 environment and reported
+`marginal 0.1.0`. A clean-install stdio client discovered all eight tools, created a
+session, registered the native baseline, benchmarked it, optimized, validated it on
+holdout, and retrieved the persisted session. Session
+`babfaa1b-1770-4768-acb3-172fa9ac2fc1` finished with confirmed validation; benchmark
+experiment `8ce03a27-1e4a-4980-8687-50dcd2ef9be3` and holdout experiment
+`d2941d0f-f9ae-42fc-9aa7-9903632d7781` were recorded.
+
+The portable plugin archive was built and checked for the local marketplace metadata,
+MCP manifest, skill, lockfile, migration and approved fixture artifacts. The archive
+excludes host configuration and local database files. After extraction, its exact
+`uv run --locked --project <PLUGIN_ROOT> marginal serve --config <host-config>` launch
+was exercised through stdio MCP: all eight tools were discovered and the client
+completed benchmark, optimization, holdout validation and retrieval. That run used
+session `c4837b86-8314-4283-a641-f6843ed4a6f8`, benchmark experiment
+`35612aa3-fe13-4ee8-9fd5-f9a78423623d` and validation experiment
+`607576b0-644f-45b6-89be-33b5c1dba88e`. The zip and test database were kept in the
+temporary release-check directory rather than committed.
+
+Final local checks on the M6 branch: `uv run --locked --offline --extra benchmarks
+pytest -q -rs` reported **138 passed, 1 skipped**. The skip was the symlink-escape
+test because symlink creation is unavailable in this Windows environment. Ruff check,
+Ruff format check, strict mypy on `src/marginal`, the dependency lock check, and source
+and wheel builds passed.

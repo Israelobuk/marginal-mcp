@@ -649,9 +649,9 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M6 — Benchmarks, validation and MVP release
 
-- [ ] Complete algorithm, inference and fraud workloads; document data and measurement boundaries.
-- [ ] Run real experiments, validate selected candidates independently, write reproducible results.
-- [ ] Package wheel and plugin distribution, confirm migrations included, run clean install, explicit invocation and release tests, choose license.
+- [x] Complete algorithm, inference and fraud workloads; document data and measurement boundaries.
+- [x] Run real experiments, validate selected candidates independently, write reproducible results.
+- [x] Package wheel and plugin distribution, confirm migrations included, run clean install, explicit invocation and release tests, choose license.
 - **Gate:** all required tests, build and documented demos pass; benchmark reports contain real measured results, explicit uncertainties, environment and limitations; no unsupported security claims.
 
 ### M7 — V2 adaptive experimentation and stronger isolation
@@ -689,17 +689,17 @@ Use deterministic fake clocks for policy tests and seeded synthetic data for num
 
 ## 14. MVP definition of done
 
-- [ ] Installable package using Python 3.12 and locked dependencies.
-- [ ] Working local MCP server accessible through a real client.
-- [ ] Installable plugin and skill with explicit invocation demonstrated in at least one supported AI client, with actual tool traces; other clients marked tested or untested.
-- [ ] Approved workload and candidate registration, immutable fingerprints and explicit host approval.
-- [ ] Baseline plus at least three correct competing implementations and an invalid control in a reproducible demo.
-- [ ] Controlled repeated execution, resource metrics, correctness and bounded failure handling.
-- [ ] Session budgets, deadlines, cancellation, recovery and persistent raw evidence.
-- [ ] Configurable objectives and hard constraints; estimated Pareto frontier and conservative feasibility.
-- [ ] Recommendation backed by empirical evidence, optional selection, clear uncertainty and independent validation.
-- [ ] Reproducible financial ML inference benchmark and measured results.
-- [ ] Tests, CI, installation docs, API contracts, threat model, benchmark instructions and explicit limitations.
+- [x] Installable package using Python 3.12 and locked dependencies.
+- [x] Working local MCP server accessible through a real client.
+- [x] Installable plugin and skill with explicit invocation demonstrated in at least one supported AI client, with actual tool traces; other clients marked tested or untested.
+- [x] Approved workload and candidate registration, immutable fingerprints and explicit host approval.
+- [x] Baseline plus at least three correct competing implementations and an invalid control in a reproducible demo.
+- [x] Controlled repeated execution, resource metrics, correctness and bounded failure handling.
+- [x] Session budgets, deadlines, cancellation, recovery and persistent raw evidence.
+- [x] Configurable objectives and hard constraints; estimated Pareto frontier and conservative feasibility.
+- [x] Recommendation backed by empirical evidence, optional selection, clear uncertainty and independent validation.
+- [x] Reproducible financial ML inference benchmark and measured results.
+- [x] Tests, CI, installation docs, API contracts, threat model, benchmark instructions and explicit limitations.
 
 MVP is not complete until these are demonstrated. Adaptive ML, extra language adapters and Docker are deferred; absence of those components does not block the trusted-local MVP. Supporting untrusted code is a distinct release decision, never implied by MVP completion.
 

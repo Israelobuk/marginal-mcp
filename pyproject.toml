@@ -3,6 +3,8 @@ name = "marginal-mcp"
 version = "0.1.0"
 description = "Local-first benchmarking and constraint-aware optimization for coding agents."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "duckdb",
