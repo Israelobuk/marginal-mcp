@@ -7,12 +7,25 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
+from uuid import UUID
+
+import numpy as np
 
 from marginal.benchmark.evaluator import ExactEvaluator
 from marginal.benchmark.python_adapter import PythonAdapter
 from marginal.benchmark.workload import WorkloadCase, load_workload
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
+from marginal.schemas import (
+    AggregateMetric,
+    CorrectnessStatus,
+    Measurement,
+)
+from marginal.schemas import (
+    BenchmarkResult as DomainBenchmarkResult,
+)
+from marginal.statistics.confidence import bootstrap_interval
+from marginal.statistics.distributions import DistributionSummary, summarize
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +46,7 @@ class Sample:
     elapsed_ns: int
     error_code: str | None
     error_message: str | None
+    metric_samples: tuple[tuple[str, float, str, int, str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +58,145 @@ class BenchmarkResult:
     startup_seconds: float
     setup_seconds: float
     teardown_seconds: float
+
+
+def to_domain_result(
+    experiment_id: UUID,
+    result: BenchmarkResult,
+    *,
+    confidence_level: float = 0.95,
+    resamples: int = 2_000,
+    seed: int = 0,
+) -> tuple[DomainBenchmarkResult, tuple[Measurement, ...]]:
+    """Convert real successful worker samples into typed immutable evidence.
+
+    Warmups are correctness checked by the runner but excluded from measurement
+    distributions. Failures remain visible as warning counts. Metrics retain
+    their scopes, units, input/pair IDs, and are never conflated across boundaries.
+    """
+    measurements: list[Measurement] = []
+    metric_definitions = {
+        "function_latency_ms": (1e-6, "ms", "worker"),
+        "process_latency_ms": (1e-6, "ms", "process"),
+        "cpu_seconds": (1.0, "s", "worker_process_tree"),
+        "peak_rss_bytes": (1.0, "bytes", "worker_process_tree"),
+    }
+    failed = sum(
+        sample.status != "completed" or sample.correctness is False
+        for sample in result.samples
+        if not sample.warmup
+    )
+    for sample in result.samples:
+        if (
+            sample.warmup
+            or result.correctness != "passed"
+            or sample.status != "completed"
+            or sample.correctness is not True
+        ):
+            continue
+        raw_values = {
+            "function_latency_ms": sample.function_latency_ns,
+            "process_latency_ms": sample.process_latency_ns,
+            "cpu_seconds": sample.cpu_seconds,
+            "peak_rss_bytes": sample.peak_rss_bytes,
+        }
+        for metric, raw in raw_values.items():
+            if raw is None:
+                continue
+            scale, unit, scope = metric_definitions[metric]
+            measurements.append(
+                Measurement(
+                    experiment_id=experiment_id,
+                    metric=metric,
+                    value=float(raw * scale),
+                    unit=unit,
+                    sample_index=sample.sample_index,
+                    input_id=sample.input_id,
+                    pair_id=sample.pair_id,
+                    measurement_scope=scope,
+                )
+            )
+
+    total_attempts = sum(not sample.warmup for sample in result.samples)
+    summaries: list[DistributionSummary] = []
+    groups = sorted({(m.metric, m.unit, m.measurement_scope) for m in measurements})
+    for metric, unit, scope in groups:
+        group = [
+            measurement
+            for measurement in measurements
+            if (measurement.metric, measurement.unit, measurement.measurement_scope)
+            == (metric, unit, scope)
+        ]
+        summaries.extend(
+            summarize(
+                group,
+                failed_attempts=int(failed),
+                total_attempts=total_attempts,
+                independent_groups=(
+                    measurement.pair_id
+                    or measurement.input_id
+                    or str(measurement.sample_index)
+                    for measurement in group
+                ),
+            )
+        )
+    aggregates: list[AggregateMetric] = []
+    for summary in summaries:
+        assert summary.median is not None
+        group = [
+            measurement
+            for measurement in measurements
+            if measurement.metric == summary.metric
+            and measurement.measurement_scope == summary.measurement_scope
+        ]
+        interval = None
+        if len(group) >= 2:
+            interval = bootstrap_interval(
+                [measurement.value for measurement in group],
+                statistic=lambda values: float(np.median(values)),
+                confidence_level=confidence_level,
+                resamples=resamples,
+                seed=seed,
+                block_ids=[
+                    measurement.pair_id
+                    or measurement.input_id
+                    or str(measurement.sample_index)
+                    for measurement in group
+                ],
+            )
+        aggregates.append(
+            AggregateMetric(
+                metric=summary.metric,
+                unit=summary.unit,
+                measurement_scope=summary.measurement_scope,
+                estimate=float(summary.median),
+                sample_count=summary.sample_count,
+                lower_bound=interval.lower if interval else None,
+                upper_bound=interval.upper if interval else None,
+                confidence_level=interval.confidence_level if interval else None,
+                method=interval.method if interval else "sample median",
+                warnings=summary.warnings + (interval.warnings if interval else ()),
+            )
+        )
+    correctness = (
+        CorrectnessStatus.FAILED
+        if result.correctness == "failed"
+        else CorrectnessStatus.PASSED
+        if result.correctness == "passed"
+        else CorrectnessStatus.UNKNOWN
+    )
+    domain_warnings = list(result.warnings)
+    if failed:
+        domain_warnings.append(
+            f"{int(failed)} failed or incorrect attempt(s) excluded from metric evidence"
+        )
+    domain_result = DomainBenchmarkResult(
+        experiment_id=experiment_id,
+        correctness=correctness,
+        metrics=tuple(aggregates),
+        warnings=tuple(domain_warnings),
+    )
+    return domain_result, tuple(measurements)
 
 
 def run_benchmark(
