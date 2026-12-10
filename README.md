@@ -4,7 +4,7 @@ Marginal is planned as a local-first MCP optimization engine for comparing appro
 
 ## Status
 
-This repository is at milestone M0. The current CLI scope is limited to `marginal --version`; there is no MCP server, benchmark execution, optimizer, persistence workflow, plugin, or benchmark result to use yet. The plan describes intended work, not completed capabilities. See [PLAN.md](PLAN.md) for milestones and gates.
+The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, and an experiment budget ledger. The current CLI supports `marginal --version`. See [PLAN.md](PLAN.md) for the execution, persistence, optimization and MCP milestones.
 
 The intended MVP is backend-only and local-first, with Python candidates and local stdio MCP transport. Container execution, additional language adapters, adaptive search, a hosted service, and a frontend are outside the initial scope. See [Security](docs/security.md) for execution limits and the threat model.
 
@@ -17,7 +17,7 @@ uv sync --locked --group dev
 uv run marginal --version
 ```
 
-The version command reports the installed package version. It does not start a server or execute candidates. Other CLI commands are not part of M0.
+The version command reports the installed package version.
 
 ## Security and evidence
 

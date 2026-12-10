@@ -2,7 +2,7 @@
 
 ## Current status
 
-Marginal is at M0. It currently has no candidate execution path, MCP server, plugin integration, or stored benchmark evidence. This document records the approved threat model and implementation requirements; it does not claim that those controls are implemented. The CLI scope at this milestone is `marginal --version` only.
+The host approval registry reads a pinned manifest and verifies the SHA-256 digests of its candidate, dataset and dependency files before returning a snapshot of the approved bytes. Session policies validate ownership and lifecycle transitions. The budget ledger reserves one trial at a time. The process controls below are required for the execution milestone.
 
 ## Intended trust boundary
 

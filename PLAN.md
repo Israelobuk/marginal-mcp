@@ -611,9 +611,9 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M1 — Domain contracts and policies
 
-- [ ] Complete `schemas.py`, `errors.py`, config and core session/approval/fingerprint/budget modules.
-- [ ] Validate finite numbers, consistent metric units, explicit states, IDs, content hashes and cross-record invariants.
-- [ ] Implement host-owned approved manifest registry and budget reservation semantics.
+- [x] Complete `schemas.py`, `errors.py`, config and core session/approval/fingerprint/budget modules.
+- [x] Validate finite numbers, consistent metric units, explicit states, IDs, content hashes and cross-record invariants.
+- [x] Implement host-owned approved manifest registry and budget reservation semantics.
 - **Gate:** schema, approval, fingerprint and budget unit tests pass, including denial cases; no arbitrary candidate invocation yet.
 
 ### M2 — Trusted execution and profiling
