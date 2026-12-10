@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "marginal",
+  "version": "0.1.0",
+  "description": "Measure and compare host-approved software implementations, then optimize under explicit constraints."
+}

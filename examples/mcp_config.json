@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "marginal": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--locked",
+        "--project",
+        "<PATH_TO_MARGINAL_REPOSITORY>",
+        "marginal",
+        "serve",
+        "--config",
+        "<PATH_TO_HOST_OWNED_CONFIG_TOML>"
+      ]
+    }
+  }
+}
