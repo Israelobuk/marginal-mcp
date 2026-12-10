@@ -18,11 +18,11 @@
   "data": [
     {
       "path": "optimization.json",
-      "sha256": "30618fdf3f04b716de87e9c47d88b7dc4f2aae96ca6f5bd64b2ccff10ec406c0"
+      "sha256": "6c05869ca6b069ec1e1dd956ebe87ac29f2052ae2b51e6a93b51463dc8f8220d"
     },
     {
       "path": "holdout.json",
-      "sha256": "f1ad125b3ea01b8ab02b15259d2bdb75f36e40bb6c0f8ab4d0495cbd63c82464"
+      "sha256": "6ca704e12378ed2cde2996f02f5c2bf5bc6d4a36a7bf8a57e20aa1f80508e1f6"
     }
   ],
   "configurations": {
@@ -37,7 +37,9 @@
   "repetitions": 48,
   "max_repetitions": 400,
   "seed": 42,
-  "allowed_seeds": [42],
+  "allowed_seeds": [
+    42
+  ],
   "evaluator": {
     "type": "exact"
   },

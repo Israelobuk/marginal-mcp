@@ -46,14 +46,10 @@ def build_split(seed: int, prefix: str) -> list[dict[str, object]]:
 
 def write_splits(directory: Path | None = None) -> None:
     root = directory or Path(__file__).resolve().parent
-    (root / "optimization.json").write_text(
-        json.dumps(build_split(SEED, "optimization"), separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
-    (root / "holdout.json").write_text(
-        json.dumps(build_split(SEED + 1, "holdout"), separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
+    for name, seed in (("optimization", SEED), ("holdout", SEED + 1)):
+        content = json.dumps(build_split(seed, name), separators=(",", ":")) + "\n"
+        # Pin UTF-8/LF bytes explicitly: workload hashes must be portable across OSes.
+        (root / f"{name}.json").write_bytes(content.encode("utf-8"))
 
 
 if __name__ == "__main__":
