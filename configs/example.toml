@@ -1,0 +1,4 @@
+# Host-owned policy. Add reviewed manifest IDs and SHA-256 pins here.
+workspace_roots = ["../benchmarks"]
+database_path = "../marginal.duckdb"
+approved_manifests = []

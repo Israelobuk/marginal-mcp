@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with Marginal. The repository is at M0; read [PLAN.md](PLAN.md) before choosing work. The plan describes intended architecture and future milestones, not implemented features.
+Read [PLAN.md](PLAN.md) for the architecture, current milestone gates and verification requirements.
 
 ## Development setup
 
@@ -11,7 +11,7 @@ uv sync --locked --group dev
 uv run marginal --version
 ```
 
-At M0, `marginal --version` is the only supported CLI operation. There is no benchmark runner or MCP server to invoke. Run only checks that are present in the checkout; do not report a check as passing unless you ran it and observed success.
+Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/marginal`, and `uv run pytest` before submitting changes.
 
 ## Contribution guidance
 
