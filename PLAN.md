@@ -619,7 +619,7 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 ### M2 — Trusted execution and profiling
 
   - [x] Implement adapter, Python adapter, protocol, worker, runner, workload, evaluator and profiler.
-- [ ] Adapt the existing one-shot JSON runner into the controlled worker architecture; keep process and function timing distinct.
+- [x] Implement the controlled worker architecture in place of the absent initial runner; keep process and function timing distinct.
   - [x] Implement repeated runs, bounded I/O, timeout, cleanup, safe error handling and correctness checks.
   - [x] Run one approved baseline and alternatives on deterministic data.
 - **Gate:** correct/incorrect/malformed/crash/timeout/oversized/child-process fixtures behave as specified; timing and resource metrics have explicit scopes; no unsupported safety claims.
@@ -656,10 +656,10 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M7 — V2 adaptive experimentation and stronger isolation
 
-- [ ] Add restricted container backend and isolation tests before widening trust boundary; add language adapters as justified.
-- [ ] Add typed search space and candidate metadata; implement cost-aware surrogate prediction and acquisition with Optuna where suitable.
-- [ ] Separate training, search and held-out workload evaluation; mark predictions explicitly.
-- [ ] Compare adaptive policy with random and exhaustive/simple baselines under matched budgets.
+- [x] Add restricted container backend and isolation tests before widening trust boundary; add language adapters as justified (no additional language adapter was justified for this milestone).
+- [x] Add typed search space and candidate metadata; implement cost-aware surrogate prediction and acquisition with Optuna where suitable.
+- [x] Separate training, search and held-out workload evaluation; mark predictions explicitly.
+- [x] Compare adaptive policy with random and exhaustive/simple baselines under matched budgets.
 - **Gate:** measured improvement on defined evaluation metrics or transparently report no improvement; final recommendations still empirically verified. Review threat model before untrusted execution support.
 
 ### M8 — V3 optional learned performance models
@@ -701,7 +701,7 @@ Use deterministic fake clocks for policy tests and seeded synthetic data for num
 - [x] Reproducible financial ML inference benchmark and measured results.
 - [x] Tests, CI, installation docs, API contracts, threat model, benchmark instructions and explicit limitations.
 
-MVP is not complete until these are demonstrated. Adaptive ML, extra language adapters and Docker are deferred; absence of those components does not block the trusted-local MVP. Supporting untrusted code is a distinct release decision, never implied by MVP completion.
+MVP is not complete until these are demonstrated. Learned performance models and extra language adapters remain deferred; neither is required for the trusted-local MVP. The restricted Docker backend does not by itself approve arbitrary untrusted workloads. Supporting untrusted code remains a distinct release decision, never implied by MVP completion.
 
 ## 15. Instructions for the implementation agent
 

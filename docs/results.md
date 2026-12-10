@@ -128,3 +128,63 @@ pytest -q -rs` reported **138 passed, 1 skipped**. The skip was the symlink-esca
 test because symlink creation is unavailable in this Windows environment. Ruff check,
 Ruff format check, strict mypy on `src/marginal`, the dependency lock check, and source
 and wheel builds passed.
+
+## M7 adaptive-search policy simulation
+
+The reproducible runner is `benchmarks/adaptive/run.py`. It compares Optuna 4.9.0
+multi-objective TPE with a seeded random policy and an exhaustive grid policy. The
+synthetic search space is an 8-by-8 integer lattice (`x`, `y` in -4 through 3); all
+policies receive exactly 64 search trials per replicate. A configuration is feasible
+when `x + y >= 1`. The search objective is mean squared distance to 64 seeded target
+pairs drawn around `(1.1, 1.8)` with standard deviation `0.55`. Optuna receives the
+objective and the separately declared synthetic evaluation-cost model
+`0.001 + 0.0002 * (abs(x + 1) + 0.8 * abs(y))` seconds as separate minimization
+objectives, with the feasibility violation as a constraint. The cost values are a
+deterministic simulation input, not measured candidate runtime or infrastructure
+charges.
+
+Each of eight replicates uses a different search seed and an independently seeded
+test split of 64 target pairs from the same declared distribution. Search completes
+before test targets are generated. Each selected feasible configuration is then
+scored on the held-out split. A feasible grid oracle is computed on that split after
+search solely to calculate test regret; its 64 evaluations are outside the equal
+search budget and are never provided to a policy. The exhaustive policy enumerates
+all 64 configurations on the search split. Random search samples with replacement.
+
+Run on Windows 11 (10.0.26300), CPython 3.12.13, seed `20261210`:
+
+| Policy | Search trials per replicate | Unique configurations median | Synthetic search-cost median (modeled seconds) | Held-out regret median (range) | Feasible held-out selections |
+|---|---:|---:|---:|---:|---:|
+| Optuna TPE | 64 | 34.5 | 0.10616 | 0.000000 (0.000000–0.604375) | 8/8 |
+| Seeded random | 64 | 42 | 0.10922 | 0.000000 (0.000000–0.951127) | 8/8 |
+| Exhaustive | 64 | 64 | 0.11008 | 0.000000 (0.000000–0.000000) | 8/8 |
+
+Per-replicate held-out regrets were TPE `[0, 0, 0, 0, 0.604375, 0, 0.597012, 0]`,
+random `[0.951127, 0, 0.717825, 0, 0.604375, 0, 0, 0]`, and exhaustive all zero. The
+median regret ties at zero, while exhaustive has zero regret in all eight replicates.
+This run therefore does not demonstrate an adaptive-policy improvement. TPE also
+revisited configurations more often than random in this workload and has visibly
+higher policy overhead: median control-plane wall time was 0.112556 seconds for TPE,
+0.001552 seconds for random and 0.001261 seconds for exhaustive. These wall times
+cover policy/search-loop work on this machine, not candidate runtime, and are not a
+portable performance comparison.
+
+Reproduce with `uv run --locked --extra adaptive python -m benchmarks.adaptive.run
+--replicates 8 --grid-size 8 --samples-per-split 64 --seed 20261210`. The simulation
+is a small convex synthetic problem with one deterministic feasibility boundary. It
+does not establish behavior on noisy, high-dimensional or real workloads, nor does
+the modeled cost represent actual machine time. The exhaustive policy is an oracle
+for this intentionally enumerable lattice; no recommendation should be inferred
+outside the evaluated configurations. Optuna currently emits an experimental-API
+warning for its constrained-sampling callback.
+
+## M8 learned-model gate assessment
+
+M8 is deferred. Current measured evidence covers a small number of distinct software
+and inference workloads, and the recorded environment does not provide diverse
+hardware. The M7 adaptive-policy run is a synthetic single-boundary simulation, not
+additional real workload evidence. This is insufficient to assess cross-task or
+cross-hardware calibration, out-of-distribution uncertainty, and model overhead. Do
+not fit or ship a learned performance model from this evidence. Reassess after Marginal
+collects a materially broader set of high-quality experiments across tasks and
+hardware, then begin with tree or Gaussian-process baselines as the plan specifies.

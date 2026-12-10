@@ -26,6 +26,7 @@ _TOOLS = {
     "compare",
     "optimize",
     "suggest_experiment",
+    "suggest_adaptive_configuration",
     "validate",
     "get_session",
 }

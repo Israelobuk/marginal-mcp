@@ -10,12 +10,14 @@ import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Literal, cast
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
-from marginal.benchmark.engine import run_benchmark, to_domain_result
+from marginal.benchmark.adapter import Adapter
+from marginal.benchmark.docker_adapter import DockerAdapter, DockerLimits
+from marginal.benchmark.engine import AdapterFactory, run_benchmark, to_domain_result
 from marginal.benchmark.workload import load_workload
 from marginal.config import MarginalConfig
-from marginal.core.approval import ApprovalRegistry
+from marginal.core.approval import ApprovalRegistry, ApprovedSnapshot
 from marginal.core.budget import BudgetLedger
 from marginal.core.fingerprints import fingerprint
 from marginal.core.session import (
@@ -26,6 +28,14 @@ from marginal.core.session import (
     validate_metrics,
 )
 from marginal.errors import DomainError, ErrorCode
+from marginal.optimization.adaptive import (
+    AdaptiveSearch,
+    CandidateMetadata,
+    SearchSpace,
+    SearchValue,
+    enumerate_configurations,
+)
+from marginal.optimization.constraints import ConstraintStatus, classify_constraints
 from marginal.optimization.recommendation import (
     RecommendationOutcome,
     build_recommendation,
@@ -64,6 +74,41 @@ class Orchestrator:
     ) -> None:
         self.repository = repository
         self._config = config
+        self._adapter_factory: AdapterFactory | None = None
+        if config.execution_backend == "docker":
+            if sys.platform != "linux":
+                raise DomainError(
+                    ErrorCode.UNSUPPORTED_PLATFORM,
+                    "Docker execution has only been verified on Linux.",
+                )
+            policy = config.docker
+            if policy is None:
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Docker execution requires a host-owned image policy.",
+                )
+
+            def create_docker_adapter(
+                snapshot: ApprovedSnapshot,
+                entrypoint: str,
+                deadline: float,
+                cancelled: Callable[[], bool],
+            ) -> Adapter:
+                return DockerAdapter(
+                    snapshot,
+                    entrypoint,
+                    policy.image,
+                    deadline,
+                    cancelled,
+                    limits=DockerLimits(
+                        cpus=policy.cpus,
+                        memory_bytes=policy.memory_bytes,
+                        pids=policy.pids,
+                        tmpfs_bytes=policy.tmpfs_bytes,
+                    ),
+                )
+
+            self._adapter_factory = create_docker_adapter
         self.approval = ApprovalRegistry(config)
         self.metric_units = dict(metric_units)
         self._clock = clock
@@ -260,6 +305,7 @@ class Orchestrator:
                     seed=seed,
                     deadline=reservation.deadline,
                     cancelled=cancelled,
+                    adapter_factory=self._adapter_factory,
                 )
                 domain_result, measurements = to_domain_result(running.id, run)
                 charged = ledger.settle(reservation.reservation_id, status=run.status)
@@ -354,6 +400,249 @@ class Orchestrator:
             trial_runtime_seconds=allowance_seconds,
         )
         return suggestion
+
+    def suggest_adaptive_configuration(
+        self,
+        session_id: UUID,
+        implementation_ref: str,
+        search_space: SearchSpace,
+        objective_metric: str,
+        *,
+        seed: int = 0,
+    ) -> dict[str, object]:
+        """Suggest one host-approved configuration from completed optimization evidence.
+
+        This path does not register or execute candidates. Every point in the finite
+        caller space is checked against the host-pinned manifest before Optuna sees it.
+        """
+        with self._lock:
+            session = self.repository.get_session(session_id)
+            require_mutable(session)
+            workload = self.repository.get_workload(session.workload_id)
+            self._require_pinned_workload(workload)
+            objective = next(
+                (
+                    item
+                    for item in session.objectives
+                    if item.metric == objective_metric
+                ),
+                None,
+            )
+            if objective is None:
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Adaptive objective must be declared by the session.",
+                )
+
+            configurations = enumerate_configurations(search_space, limit=256)
+            snapshots: dict[str, tuple[dict[str, SearchValue], UUID, str]] = {}
+            for raw_configuration in configurations:
+                configuration = dict(raw_configuration)
+                snapshot = self.approval.approve_candidate(
+                    workload.manifest_ref, implementation_ref, configuration
+                )
+                if snapshot.manifest_hash != workload.content_hash:
+                    raise DomainError(
+                        ErrorCode.ARTIFACT_CHANGED,
+                        "Workload hash does not match host approval.",
+                    )
+                candidate_id = uuid5(
+                    session.id,
+                    f"{implementation_ref}:{snapshot.candidate_hash}:{fingerprint(configuration)}",
+                )
+                snapshots[fingerprint(configuration)] = (
+                    configuration,
+                    candidate_id,
+                    snapshot.candidate_hash,
+                )
+
+            ledger = self._ledger(session)
+            budget = ledger.snapshot()
+            used_trials = budget.get("used_trials")
+            charged_seconds = budget.get("charged_seconds")
+            if (
+                isinstance(used_trials, bool)
+                or not isinstance(used_trials, int)
+                or isinstance(charged_seconds, bool)
+                or not isinstance(charged_seconds, (int, float))
+            ):
+                raise DomainError(
+                    ErrorCode.STORAGE_ERROR, "Stored budget snapshot is invalid."
+                )
+            remaining_trials = max(0, ledger.max_trials - used_trials)
+            remaining_runtime = max(
+                0.0, ledger.max_runtime_seconds - float(charged_seconds)
+            )
+            stop_reason: str | None = None
+            if budget.get("active_reservation_id") is not None:
+                stop_reason = "A benchmark trial is already active."
+            elif remaining_trials <= 0:
+                stop_reason = "Trial budget is exhausted."
+            elif remaining_runtime <= 0:
+                stop_reason = "Runtime budget is exhausted."
+            if stop_reason is not None:
+                return {
+                    "session_id": str(session_id),
+                    "implementation_ref": implementation_ref,
+                    "configuration": None,
+                    "candidate_id": None,
+                    "content_hash": None,
+                    "candidate_registered": False,
+                    "is_prediction": False,
+                    "empirically_validated": False,
+                    "seeded_history_count": 0,
+                    "stop_reason": stop_reason,
+                    "remaining_trials": remaining_trials,
+                    "remaining_runtime_seconds": remaining_runtime,
+                }
+
+            existing_candidates = {
+                candidate.id: candidate
+                for candidate in self.repository.list_candidates(session_id)
+            }
+            history: list[tuple[str, Experiment, BenchmarkResult, float]] = []
+            for experiment in self.repository.list_experiments(session_id=session_id):
+                if (
+                    experiment.status is not ExperimentStatus.COMPLETED
+                    or experiment.phase != "benchmark"
+                    or experiment.split != "optimization"
+                    or experiment.workload_id != workload.id
+                ):
+                    continue
+                candidate = existing_candidates.get(experiment.candidate_id)
+                if (
+                    candidate is None
+                    or candidate.implementation_ref != implementation_ref
+                    or candidate.session_id != session_id
+                ):
+                    continue
+                key = fingerprint(candidate.configuration)
+                approved = snapshots.get(key)
+                if (
+                    approved is None
+                    or candidate.id != approved[1]
+                    or candidate.content_hash != approved[2]
+                ):
+                    continue
+                charged = experiment.attempt_metadata.get("charged_seconds")
+                if (
+                    isinstance(charged, bool)
+                    or not isinstance(charged, (int, float))
+                    or not 0 < float(charged) < float("inf")
+                ):
+                    continue
+                try:
+                    result = self.repository.get_result(experiment.id)
+                except DomainError as exc:
+                    if exc.code is ErrorCode.NOT_FOUND:
+                        continue
+                    raise
+                metric = next(
+                    (
+                        item
+                        for item in result.metrics
+                        if item.metric == objective_metric
+                    ),
+                    None,
+                )
+                if metric is None or metric.unit != objective.unit:
+                    continue
+                history.append((key, experiment, result, float(charged)))
+
+            # TPE observations must share an environment and seed group. Pick the
+            # largest optimization-only group deterministically.
+            groups: dict[str, list[tuple[str, Experiment, BenchmarkResult, float]]] = {}
+            for item in history:
+                experiment = item[1]
+                group_key = fingerprint(
+                    {
+                        "environment": experiment.environment.model_dump(mode="json"),
+                        "workload_id": str(experiment.workload_id),
+                        "split": experiment.split,
+                        "seed": experiment.seed,
+                    }
+                )
+                groups.setdefault(group_key, []).append(item)
+            selected_history = (
+                min(groups.values(), key=lambda values: (-len(values), values[0][0]))
+                if groups
+                else []
+            )
+            try:
+                optimizer = AdaptiveSearch(
+                    search_space,
+                    seed=seed,
+                    objective_direction=objective.direction.value,
+                )
+            except RuntimeError as exc:
+                raise DomainError(
+                    ErrorCode.UNSUPPORTED_PLATFORM,
+                    "Adaptive suggestions require the optional Optuna dependency.",
+                ) from exc
+            for key, experiment, result, charged in selected_history:
+                metric = next(
+                    item for item in result.metrics if item.metric == objective_metric
+                )
+                metric_map = {item.metric: item for item in result.metrics}
+                assessments = classify_constraints(
+                    session.constraints,
+                    metric_map,
+                    correctness=result.correctness,
+                )
+                violations = tuple(
+                    0.0 if assessment.status is ConstraintStatus.FEASIBLE else 1.0
+                    for assessment in assessments
+                )
+                approved_config = snapshots[key]
+                optimizer.seed_observation(
+                    parameters=approved_config[0],
+                    objective_value=metric.estimate,
+                    evaluation_cost_seconds=charged,
+                    constraint_violations=violations,
+                    correctness_passed=result.correctness is CorrectnessStatus.PASSED,
+                    candidate=CandidateMetadata(
+                        candidate_id=str(experiment.candidate_id),
+                        content_hash=approved_config[2],
+                        experiment_id=str(experiment.id),
+                    ),
+                )
+            runtime_allocation = remaining_runtime / max(1, remaining_trials)
+            proposal = optimizer.propose(
+                remaining_trials=remaining_trials,
+                remaining_runtime_seconds=remaining_runtime,
+                estimated_trial_runtime_seconds=runtime_allocation,
+            )
+            if proposal is None:
+                return {
+                    "session_id": str(session_id),
+                    "implementation_ref": implementation_ref,
+                    "configuration": None,
+                    "candidate_id": None,
+                    "content_hash": None,
+                    "candidate_registered": False,
+                    "is_prediction": False,
+                    "empirically_validated": False,
+                    "seeded_history_count": len(selected_history),
+                    "stop_reason": optimizer.last_stop_reason,
+                    "remaining_trials": remaining_trials,
+                    "remaining_runtime_seconds": remaining_runtime,
+                }
+            key = fingerprint(dict(proposal.parameters))
+            configuration, candidate_id, content_hash = snapshots[key]
+            return {
+                "session_id": str(session_id),
+                "implementation_ref": implementation_ref,
+                "configuration": configuration,
+                "candidate_id": str(candidate_id),
+                "content_hash": content_hash,
+                "candidate_registered": candidate_id in existing_candidates,
+                "is_prediction": True,
+                "empirically_validated": False,
+                "seeded_history_count": len(selected_history),
+                "stop_reason": None,
+                "remaining_trials": remaining_trials,
+                "remaining_runtime_seconds": remaining_runtime,
+            }
 
     def get_recommendation(self, session_id: UUID) -> Recommendation | None:
         return self.repository.get_recommendation(session_id)

@@ -44,4 +44,4 @@ Candidate execution uses explicitly host-approved immutable snapshots and a boun
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and the current milestone boundary. Contributions should describe verified behavior and must not present planned features as implemented.
 
-Marginal exposes `create_session`, `register_candidate`, `benchmark`, `compare`, `optimize`, `suggest_experiment`, `validate`, and `get_session` over stdio. See the [MCP API reference](docs/mcp-api.md) for contracts and side effects.
+Marginal exposes nine stdio tools, including `suggest_adaptive_configuration` for finite, host-approved Optuna proposals. Install the optional adaptive dependency with `pip install 'marginal-mcp[adaptive]'`. See the [MCP API reference](docs/mcp-api.md) for contracts and side effects.

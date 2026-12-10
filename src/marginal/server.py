@@ -29,6 +29,13 @@ from marginal.core.approval import ApprovalRegistry
 from marginal.core.fingerprints import fingerprint
 from marginal.core.orchestrator import Orchestrator
 from marginal.errors import DomainError, ErrorCode
+from marginal.optimization.adaptive import (
+    CategoricalParameter,
+    FloatParameter,
+    IntegerParameter,
+    SearchParameter,
+    SearchSpace,
+)
 from marginal.optimization.constraints import classify_constraints
 from marginal.schemas import (
     AggregateMetric,
@@ -71,6 +78,34 @@ class _SessionBudget(_StrictModel):
 class _Selection(_StrictModel):
     type: Literal["lexicographic"]
     metrics: list[str] = Field(min_length=1)
+
+
+class _AdaptiveFloatSpec(_StrictModel):
+    kind: Literal["float"]
+    name: str = Field(min_length=1)
+    low: float = Field(allow_inf_nan=False)
+    high: float = Field(allow_inf_nan=False)
+    step: float = Field(gt=0, allow_inf_nan=False)
+
+
+class _AdaptiveIntegerSpec(_StrictModel):
+    kind: Literal["integer"]
+    name: str = Field(min_length=1)
+    low: int
+    high: int
+    step: int = Field(default=1, gt=0)
+
+
+class _AdaptiveCategoricalSpec(_StrictModel):
+    kind: Literal["categorical"]
+    name: str = Field(min_length=1)
+    choices: list[str | int | float | bool] = Field(min_length=1)
+
+
+_AdaptiveParameterSpec = Annotated[
+    _AdaptiveFloatSpec | _AdaptiveIntegerSpec | _AdaptiveCategoricalSpec,
+    Field(discriminator="kind"),
+]
 
 
 def _tool_error(error: BaseException) -> ToolError:
@@ -926,6 +961,54 @@ def create_server(config_path: str | Path) -> FastMCP:
                 "stop_reason": stop_reason
                 or (suggestion.rationale if suggestion.candidate_id is None else None),
             }
+
+        return _guard(operation)
+
+    @server.tool(
+        description=(
+            "Suggest one finite configuration for a host-approved implementation using its "
+            "completed optimization-split evidence. Every point in the typed search space is "
+            "checked against the pinned manifest. This returns a prediction only; it does not "
+            "register candidates, execute code, or validate a recommendation."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    def suggest_adaptive_configuration(
+        session_id: UUID,
+        implementation_ref: Annotated[str, Field(min_length=1)],
+        objective_metric: Annotated[str, Field(min_length=1)],
+        parameter_specs: Annotated[
+            list[_AdaptiveParameterSpec], Field(min_length=1, max_length=16)
+        ],
+        seed: Annotated[int, Field(ge=0)] = 0,
+    ) -> dict[str, Any]:
+        def operation() -> dict[str, Any]:
+            parameters: list[SearchParameter] = []
+            for spec in parameter_specs:
+                if isinstance(spec, _AdaptiveFloatSpec):
+                    parameters.append(
+                        FloatParameter(spec.name, spec.low, spec.high, step=spec.step)
+                    )
+                elif isinstance(spec, _AdaptiveIntegerSpec):
+                    parameters.append(
+                        IntegerParameter(spec.name, spec.low, spec.high, step=spec.step)
+                    )
+                else:
+                    parameters.append(
+                        CategoricalParameter(spec.name, tuple(spec.choices))
+                    )
+            return orchestrator.suggest_adaptive_configuration(
+                session_id,
+                implementation_ref,
+                SearchSpace(tuple(parameters)),
+                objective_metric,
+                seed=seed,
+            )
 
         return _guard(operation)
 

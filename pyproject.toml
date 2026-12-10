@@ -17,6 +17,9 @@ dependencies = [
 
 [project.optional-dependencies]
 benchmarks = ["scikit-learn"]
+adaptive = [
+    "optuna>=4,<5",
+]
 
 [project.scripts]
 marginal = "marginal.__main__:main"
