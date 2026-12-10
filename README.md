@@ -4,7 +4,7 @@ Marginal is planned as a local-first MCP optimization engine for comparing appro
 
 ## Status
 
-The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, an experiment budget ledger, a controlled repeated Python worker, typed measurement aggregation, seeded confidence intervals, conservative constraint classification, exact finite-set Pareto analysis, and deterministic recommendation policies. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The current CLI supports `marginal --version`. See [PLAN.md](PLAN.md) for the remaining persistence and MCP milestones.
+The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, a durable experiment budget ledger, a controlled repeated Python worker, typed measurement aggregation, seeded confidence intervals, conservative constraint classification, exact finite-set Pareto analysis, deterministic recommendation policies, and local DuckDB persistence with restart recovery. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The current CLI supports `marginal --version`. See [PLAN.md](PLAN.md) for the remaining MCP and release milestones.
 
 The intended MVP is backend-only and local-first, with Python candidates and local stdio MCP transport. Container execution, additional language adapters, adaptive search, a hosted service, and a frontend are outside the initial scope. See [Security](docs/security.md) for execution limits and the threat model.
 
@@ -19,9 +19,17 @@ uv run marginal --version
 
 The version command reports the installed package version.
 
+Run the real approved sort workload through session creation, four correct implementations, an incorrect control, recommendation, and database reload:
+
+```sh
+uv run python examples/local_session.py
+```
+
+This writes benchmark history to the host configured database path. The example contains no published or fabricated performance results; it prints measurements from the local run.
+
 ## Security and evidence
 
-Candidate code execution is a future capability and must require explicit host approval. A subprocess is not a sandbox. Do not use this project to run unreviewed or untrusted code. No performance claims or benchmark figures are published here; measured results will need methodology, units, environment details, and reproducible instructions.
+Candidate execution uses explicitly host-approved immutable snapshots and a bounded local worker. A subprocess is not a sandbox. Do not use this project to run arbitrary unreviewed or untrusted code. No performance claims or benchmark figures are published here; measured results require methodology, units, environment details, and reproducible instructions.
 
 ## Contributing
 

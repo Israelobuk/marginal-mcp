@@ -12,6 +12,7 @@ __pycache__/
 /htmlcov/
 *.duckdb
 *.duckdb.wal
+*.duckdb.owner.lock
 .env
 .env.*
 /data/
