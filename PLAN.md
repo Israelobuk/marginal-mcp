@@ -626,9 +626,9 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M3 — Statistics and optimization
 
-- [ ] Build distribution aggregation, confidence estimation and comparison modules.
-- [ ] Implement constraints, Pareto engine, marginal analysis, selection and deterministic next-experiment policy.
-- [ ] Integrate benchmark engine with the domain results.
+- [x] Build distribution aggregation, confidence estimation and comparison modules.
+- [x] Implement constraints, Pareto engine, marginal analysis, selection and deterministic next-experiment policy.
+- [x] Integrate benchmark engine with the domain results.
 - **Gate:** mathematical fixtures pass; missing/uncertain evidence does not pass hard constraints; exact small candidate sets return known frontiers; no arbitrary weighted ranking.
 
 ### M4 — Durable storage and orchestration

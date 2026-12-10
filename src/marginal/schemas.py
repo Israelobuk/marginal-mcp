@@ -336,6 +336,7 @@ class Measurement(DomainModel):
 class AggregateMetric(DomainModel):
     metric: str = Field(min_length=1)
     unit: str
+    measurement_scope: str = "unspecified"
     estimate: StrictFloat
     sample_count: int = Field(gt=0, strict=True)
     lower_bound: StrictFloat | None = None
@@ -351,6 +352,13 @@ class AggregateMetric(DomainModel):
     def finite_values(cls, value: float | None) -> float | None:
         if value is not None and not math.isfinite(value):
             raise ValueError("aggregate values must be finite")
+        return value
+
+    @field_validator("measurement_scope")
+    @classmethod
+    def valid_scope(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("measurement scope must not be empty")
         return value
 
     @field_validator("confidence_level")
@@ -385,7 +393,7 @@ class BenchmarkResult(DomainModel):
     @model_validator(mode="after")
     def unique_metrics(self) -> BenchmarkResult:
         if len({metric.metric for metric in self.metrics}) != len(self.metrics):
-            raise ValueError("result metrics must be unique")
+            raise ValueError("result metric names must be unique")
         return self
 
 
