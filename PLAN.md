@@ -618,10 +618,10 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 ### M2 — Trusted execution and profiling
 
-- [ ] Implement adapter, Python adapter, protocol, worker, runner, workload, evaluator and profiler.
+  - [x] Implement adapter, Python adapter, protocol, worker, runner, workload, evaluator and profiler.
 - [ ] Adapt the existing one-shot JSON runner into the controlled worker architecture; keep process and function timing distinct.
-- [ ] Implement repeated runs, bounded I/O, timeout, cleanup, safe error handling and correctness checks.
-- [ ] Run one approved baseline and alternatives on deterministic data.
+  - [x] Implement repeated runs, bounded I/O, timeout, cleanup, safe error handling and correctness checks.
+  - [x] Run one approved baseline and alternatives on deterministic data.
 - **Gate:** correct/incorrect/malformed/crash/timeout/oversized/child-process fixtures behave as specified; timing and resource metrics have explicit scopes; no unsupported safety claims.
 
 ### M3 — Statistics and optimization

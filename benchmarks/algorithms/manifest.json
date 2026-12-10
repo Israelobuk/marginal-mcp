@@ -1,0 +1,61 @@
+{
+  "protocol_version": 1,
+  "workload_id": "sort-v1",
+  "candidates": {
+    "native": {
+      "path": "native.py",
+      "sha256": "9e321fc032cb542fda03738e8dda5b50e97c6fa58b90cfc383ad9cfbb803a5dc"
+    },
+    "alternative": {
+      "path": "alternative.py",
+      "sha256": "6a16590188e02e858201e51f2894822bc8b4d64596911be7bd8f486a38bf8dd6"
+    },
+    "merge_sort": {
+      "path": "merge_sort.py",
+      "sha256": "88354493e3beb0912c044dafe86f9f3fcee20206e34d30d89e2a277bb01a7d09"
+    },
+    "numpy_candidate": {
+      "path": "numpy_candidate.py",
+      "sha256": "6e1a14d8a032d8b9e3126829cecdd91afb359c836466686bb11018de0aeb4da0"
+    },
+    "incorrect": {
+      "path": "incorrect.py",
+      "sha256": "f1c3afcca201c25b79a1edc24f6e47bc7616bdbeb242c3c05161d9e60dce7ce6"
+    }
+  },
+  "entrypoints": {
+    "native": "native.py",
+    "alternative": "alternative.py",
+    "merge_sort": "merge_sort.py",
+    "numpy_candidate": "numpy_candidate.py",
+    "incorrect": "incorrect.py"
+  },
+  "data": [
+    {
+      "path": "optimization.json",
+      "sha256": "f3c5f2c4019ca9d1ebfc524515a7d250fc084e62bf4f31e425ab4ed113915cc8"
+    },
+    {
+      "path": "holdout.json",
+      "sha256": "9a712180e78751ed1bf8a267eb4d1cb852e71a3b000e157f853d625b2568ecd6"
+    }
+  ],
+  "configurations": {},
+  "splits": {
+    "optimization": "optimization.json",
+    "holdout": "holdout.json"
+  },
+  "warmups": 2,
+  "repetitions": 8,
+  "max_repetitions": 2000,
+  "seed": 42,
+  "evaluator": {
+    "type": "exact"
+  },
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}
