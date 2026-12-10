@@ -1,7 +1,7 @@
 # Marginal — Master Development Plan
 
 **Version:** 1.1  
-**Status:** Confirmed architectural baseline; implementation incomplete  
+**Status:** MVP complete through M7; optional M8 is deferred pending sufficient evidence
 **Deliverable:** Backend-only, local-first, open-source MCP optimization engine packaged as an explicitly invocable AI plugin  
 **Audience:** Maintainer and coding agents implementing the repository
 
@@ -723,19 +723,12 @@ Use this file as the authoritative project plan. Start at M0; if a repository al
 
 > Implement Marginal according to `PLAN.md`. Inspect the repository first, identify the earliest incomplete milestone, and implement that milestone with working code, typed contracts, error handling and comprehensive tests. Use Python 3.12, uv, the official MCP Python SDK, Pydantic and DuckDB as specified. Follow the file layout and dependency boundaries; avoid placeholders, invented benchmark results, unrestricted execution and unnecessary dependencies. Reuse compatible existing code, but correct documented limitations before treating it as complete. Run the relevant lint, typing, unit and integration checks and report actual results and blockers. Advance to the next milestone only once the current gate is satisfied. Keep the project backend-only and local-first.
 
-## 16. Existing work and open decisions
+## 16. Implementation status and remaining gates
 
-Inspected source artifacts: `Marginal-Architecture.md` (confirmed baseline), `Marginal-Phase-1.md`, `Marginal-Phase-2.md`, `schemas.py` and `runner.py`. The first two Python files are draft implementation artifacts, not a completed or integrated repository.
+The initial repository audit found only `README.md`; the phase drafts described in earlier planning material were not present in that checkout. The runner and domain contracts were implemented from this specification rather than treated as production-ready drafts.
 
-| Artifact | Current evidence | Required action |
-|---|---|---|
-| `schemas.py` | 12 Pydantic contract models plus base class; previous phase note reports four smoke checks. | Import and adapt; expand validation, measurement identity/scope, lifecycle metadata and full tests. |
-| `runner.py` | Trusted Python subprocess runner with approved references, JSON I/O, whole-process latency, exact-output comparison, and per-invocation deadline; previous phase note describes it as initial implementation. | Refactor imports, persistent worker and bounded protocol; add hashes, output bounds, process-tree cleanup, profiling, budget, independent evaluator and integration tests. |
-| Remaining modules | No implementation evidence in the inspected drafts. | Implement through milestones. |
-| Benchmarks | No measured results supplied. | Run reproducible benchmark suite; publish actual data. |
+M0 through M7 are implemented in dependency order. Their acceptance checklists above are complete. M7 was squash-merged as PR #10 (`e9864a5`); Linux and Windows CI passed, including the Linux restricted-container probe. The M6 and M7 benchmark evidence, reproduction commands, uncertainty and limitations are recorded in `docs/results.md`.
 
-The earlier runner starts a new process for every warm-up/measurement, so it cannot establish warm in-process latency. Its `capture_output=True` is not a size bound, and Python `-I` is not a security sandbox. JSON equality alone is not a general evaluator. Do not expose it directly to untrusted MCP callers. This master plan has been written against the inspected files; it does not claim their tests were rerun.
+M8 is not started. Its entry condition is not met: the repository has a small set of measured software and inference workloads, limited recorded hardware diversity, and a synthetic M7 search simulation. This evidence cannot support a meaningful cross-task and cross-hardware assessment of calibration, out-of-distribution uncertainty or learned-model overhead. Reassess M8 only after substantially broader high-quality experiments are collected; begin with simple tree or Gaussian-process baselines and retain the plan's measured-benefit gate.
 
-Open decisions / proposed defaults to review during implementation: MIT license (not yet selected by maintainer); exact platform-specific profiling/cleanup methods; tail-precision policy and validation sample budgets; dataset scale; optional benchmark dependency group; default selection behavior (no preference means no unique winner); final client configuration on the actual machine; plugin marketplace installation and actual per-client invocation syntax still require validation. Repository path, GitHub ownership and publication credentials have not been supplied. The original architecture is retained; the master plan adds implementation-level safety, budget, lifecycle and measurement semantics to resolve gaps.
-
-**Immediate next action:** M0 — initialize or inspect the repository, install the specified dependencies, integrate the reviewed draft contracts and establish passing quality gates. Then implement M1 rather than attempting the entire system in a single untested code dump.
+The restricted Docker backend provides additional controls, but it does not establish support for arbitrary untrusted code. That remains a separate release decision requiring renewed threat-model review and appropriate validation.
