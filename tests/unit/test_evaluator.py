@@ -2,9 +2,9 @@ import json
 from types import MappingProxyType
 
 import pytest
-from marginal.benchmark.workload import load_workload
 
 from marginal.benchmark.evaluator import ExactEvaluator
+from marginal.benchmark.workload import load_workload
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
 
