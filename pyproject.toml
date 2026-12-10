@@ -1,0 +1,40 @@
+[project]
+name = "marginal-mcp"
+version = "0.1.0"
+description = "Local-first benchmarking and constraint-aware optimization for coding agents."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb",
+    "mcp[cli]>=1,<2",
+    "numpy",
+    "psutil",
+    "pydantic>=2,<3",
+    "scipy",
+]
+
+[project.optional-dependencies]
+benchmarks = ["scikit-learn"]
+
+[project.scripts]
+marginal = "marginal.__main__:main"
+
+[dependency-groups]
+dev = ["mypy", "pytest", "pytest-cov", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "marginal"
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
