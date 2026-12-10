@@ -62,12 +62,13 @@ class Database:
             if os.name == "nt":
                 import msvcrt
 
+                lock_module = cast(Any, msvcrt)
                 lock_file.seek(0)
                 if lock_file.read(1) == b"":
                     lock_file.write(b"\0")
                     lock_file.flush()
                 lock_file.seek(0)
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                lock_module.locking(lock_file.fileno(), lock_module.LK_NBLCK, 1)
             else:
                 import fcntl
 
@@ -91,8 +92,9 @@ class Database:
             if os.name == "nt":
                 import msvcrt
 
+                lock_module = cast(Any, msvcrt)
                 lock_file.seek(0)
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+                lock_module.locking(lock_file.fileno(), lock_module.LK_UNLCK, 1)
             else:
                 import fcntl
 
