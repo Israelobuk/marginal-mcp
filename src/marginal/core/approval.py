@@ -96,7 +96,7 @@ class ApprovalRegistry:
             rel: self._read_pinned(
                 self._checked_child(manifest_path.parent, rel), digest, checked_bytes
             )
-            for rel, digest in _artifact_refs(dep_ref)
+            for rel, digest in ([] if dep_ref == [] else _artifact_refs(dep_ref))
         }
         dependencies = b"".join(
             dependency_artifacts[name] for name in sorted(dependency_artifacts)
