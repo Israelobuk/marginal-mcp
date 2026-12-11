@@ -509,6 +509,14 @@ class IndependentScore(ContractModel):
     passed: bool
     blinded: Literal[True]
     rationale: str = Field(max_length=4000)
+    metric_values: dict[str, StrictFloat] = Field(default_factory=dict, max_length=100)
+    baseline_metric_values: dict[str, StrictFloat] = Field(
+        default_factory=dict, max_length=100
+    )
+    objective_improvements: dict[str, StrictFloat] = Field(
+        default_factory=dict, max_length=100
+    )
+    unavailable_metrics: dict[str, str] = Field(default_factory=dict, max_length=100)
     scored_at: datetime
 
     _scored_utc = field_validator("scored_at")(_utc)
@@ -519,6 +527,30 @@ class IndependentScore(ContractModel):
         if not math.isfinite(value):
             raise ValueError("score must be finite")
         return value
+
+    @field_validator(
+        "metric_values", "baseline_metric_values", "objective_improvements"
+    )
+    @classmethod
+    def finite_metric_maps(cls, values: dict[str, float]) -> dict[str, float]:
+        if any(not name.strip() or len(name) > 100 for name in values):
+            raise ValueError("score metric names must be non-empty and bounded")
+        if any(not math.isfinite(value) for value in values.values()):
+            raise ValueError("score metrics must be finite")
+        return values
+
+    @field_validator("unavailable_metrics")
+    @classmethod
+    def bounded_metric_unavailability(cls, values: dict[str, str]) -> dict[str, str]:
+        if any(
+            not name.strip()
+            or len(name) > 100
+            or not reason.strip()
+            or len(reason) > 500
+            for name, reason in values.items()
+        ):
+            raise ValueError("unavailable metric names and reasons must be bounded")
+        return values
 
 
 class EvaluationResult(ContractModel):

@@ -19,6 +19,7 @@ from marginal_evaluation.v1 import (
     EvaluationTask,
     ExperimentalCondition,
     HardConstraint,
+    IndependentScore,
     MetricDirection,
     MetricValue,
     ObjectiveMetric,
@@ -283,6 +284,46 @@ def test_trial_requires_value_or_explicit_unavailable_reason_for_usage() -> None
     values.pop("output_tokens_unavailable_reason")
     with pytest.raises(ValidationError, match="unavailable reason"):
         Trial(**values)
+
+
+def test_independent_score_retains_structured_metrics_and_rejects_nonfinite_values() -> (
+    None
+):
+    score = IndependentScore(
+        score_id=uuid4(),
+        trial_id=uuid4(),
+        evaluator_id="condition-c",
+        rubric_version="condition-c-v1",
+        score=1.0,
+        passed=True,
+        blinded=True,
+        rationale="Local deterministic strategy scored independently.",
+        metric_values={"latency_ms": 0.25, "correctness_ratio": 1.0},
+        baseline_metric_values={"latency_ms": 0.5},
+        objective_improvements={"latency_ms": 0.25},
+        unavailable_metrics={
+            "provider_cost_usd": "not applicable to deterministic code"
+        },
+        scored_at=NOW,
+    )
+
+    assert score.metric_values["latency_ms"] == 0.25
+    assert score.baseline_metric_values["latency_ms"] == 0.5
+    assert score.objective_improvements["latency_ms"] == 0.25
+    assert score.unavailable_metrics["provider_cost_usd"]
+    with pytest.raises(ValidationError, match="finite"):
+        IndependentScore(
+            score_id=uuid4(),
+            trial_id=uuid4(),
+            evaluator_id="condition-c",
+            rubric_version="condition-c-v1",
+            score=1.0,
+            passed=True,
+            blinded=True,
+            rationale="Invalid metric fixture.",
+            metric_values={"latency_ms": float("nan")},
+            scored_at=NOW,
+        )
 
 
 def test_missing_statistics_require_an_explicit_reason() -> None:
