@@ -46,9 +46,7 @@ from marginal.server import create_server
 from trusted_metrics import domain_score
 
 registry = MetricRegistry()
-registry.register(
-    "domain_score", domain_score, unit="score", host_approved=True
-)
+registry.register("domain_score", domain_score, unit="score", host_approved=True)
 server = create_server("/path/to/config.toml", metric_registry=registry)
 server.run(transport="stdio")
 ```
