@@ -1,0 +1,33 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m9-sqlite-region-aggregate-v1",
+  "description": "Compare equivalent local SQLite aggregate queries with and without an approved region index.",
+  "adapter": "python",
+  "candidates": {
+    "table_scan": ["table_scan.py"],
+    "region_index": ["region_index.py"]
+  },
+  "entrypoints": {
+    "table_scan": "table_scan.py",
+    "region_index": "region_index.py"
+  },
+  "candidate_metadata": {
+    "table_scan": {"description": "Queries a deterministic in-memory SQLite table without an index."},
+    "region_index": {"description": "Uses the same query and fixture with an index on the filter column."}
+  },
+  "configurations": {"table_scan": {}, "region_index": {}},
+  "data": ["optimization.json", "holdout.json"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "warmups": 2,
+  "repetitions": 8,
+  "max_repetitions": 32,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 42,
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "cpu_seconds": "s",
+    "peak_rss_bytes": "bytes"
+  }
+}

@@ -11,7 +11,7 @@ uv sync --locked --group dev
 uv run marginal --version
 ```
 
-Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/marginal`, and `uv run pytest` before submitting changes.
+Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/marginal`, and `uv run pytest` before submitting changes. To inspect line and branch coverage, run `uv run pytest --cov --cov-branch --cov-report=term-missing:skip-covered`. Coverage is configured to collect MCP server subprocesses as well as the test process; the source filter excludes candidate artifacts from benchmark measurements. The isolated Python candidate worker deliberately receives a sanitized environment and is not coverage-instrumented during performance tests.
 
 ## Contribution guidance
 

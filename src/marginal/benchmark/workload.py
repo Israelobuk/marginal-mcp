@@ -7,6 +7,12 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
+from marginal.benchmark.evaluator import (
+    DEFAULT_METRIC_REGISTRY,
+    MetricRegistry,
+    QualityEvaluator,
+    create_evaluator,
+)
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
 
@@ -27,7 +33,7 @@ class Workload:
     repetitions: int
     max_repetitions: int
     seed: int
-    evaluator: str
+    evaluator: dict[str, Any]
     metrics: dict[str, str]
     cases: tuple[WorkloadCase, ...]
 
@@ -38,6 +44,7 @@ def load_workload(
     *,
     repetitions: int | None = None,
     seed: int | None = None,
+    metric_registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
 ) -> Workload:
     try:
         manifest = json.loads(snapshot.manifest_bytes)
@@ -108,18 +115,38 @@ def load_workload(
                 for index in range(repetitions)
             )
         )
-        evaluator = manifest["evaluator"]["type"]
+        evaluator = manifest["evaluator"]
         metrics = manifest["metrics"]
-        allowed_metrics = {
+        allowed_measurement_metrics = {
             "function_latency_ms": "ms",
             "process_latency_ms": "ms",
             "peak_rss_bytes": "bytes",
             "cpu_seconds": "s",
         }
-        if evaluator != "exact" or not isinstance(metrics, dict) or not metrics:
+        if (
+            not isinstance(evaluator, dict)
+            or not isinstance(metrics, dict)
+            or not metrics
+        ):
             raise ValueError("unsupported evaluator or missing metrics")
-        if any(allowed_metrics.get(metric) != unit for metric, unit in metrics.items()):
-            raise ValueError("unsupported metric or incompatible unit")
+        implementation = create_evaluator(evaluator, registry=metric_registry)
+        evaluator_metrics: tuple[str, ...] = ()
+        if isinstance(implementation, QualityEvaluator):
+            evaluator_metrics = implementation.metric_names
+            for metric in evaluator_metrics:
+                if (
+                    metric not in metrics
+                    or implementation.registry.unit(metric) != metrics[metric]
+                ):
+                    raise ValueError(
+                        "evaluator metrics must be declared with matching units"
+                    )
+        for metric, unit in metrics.items():
+            if metric in allowed_measurement_metrics:
+                if allowed_measurement_metrics[metric] != unit:
+                    raise ValueError("metric unit is incompatible")
+            elif metric not in evaluator_metrics:
+                raise ValueError("manifest metric is unsupported by the evaluator")
         return Workload(
             manifest["entrypoints"][candidate_id],
             records,

@@ -666,6 +666,23 @@ This sequence consolidates the prior phase documents; phase numbers here are exe
 
 Only proceed if enough high-quality diverse experiments exist. Assess learning across tasks and hardware, calibration, out-of-distribution uncertainty and model overhead. Try simple tree or Gaussian-process baselines first; PyTorch only if it materially improves measured outcomes. No neural model is mandatory to ship Marginal.
 
+### M9 — General-purpose agent workload integration
+
+Preserve the local-first, agent-agnostic architecture and use the existing benchmark, approval, execution, statistics and optimization paths for new computational domains. M8 remains deferred until its evidence entry condition is met.
+
+- [x] Add bounded, path-safe MCP workload discovery for pinned workloads, approved candidates, and compatible historical evidence; tool and unit tests cover path omission and paging.
+- [x] Validate generic protocol-v1 workload specifications while retaining existing manifest compatibility.
+- [x] Add non-executing workload preparation and explicit host-side approval bound to reviewed artifact hashes.
+- [x] Add `init`, `prepare`, `approve`, `doctor` and `workloads` CLI workflows without an MCP path to grant approval.
+- [x] Support exact/numeric-tolerance, classification, regression, structured-output and host-registered custom metrics through one engine, with implementation hashes pinned in approved manifests. The host injects a reviewed `MetricRegistry` at server startup; custom implementations and pins never come from MCP arguments.
+- [x] Benchmark and independently validate algorithm, prediction-pipeline and database-query workloads using local reproducible data and approved adapters. Measured results and uncertainty limits are recorded in `docs/results.md`.
+- [x] Complete at least one new-project lifecycle from initialization through preparation, explicit approval, benchmark, optimization and independent validation. All three demonstrations began in fresh project directories.
+- [x] Preserve existing MCP contracts and prove discovery, preparation, approval, and artifact-change rejection with unit and integration tests.
+- [x] Pass Ruff, strict mypy, package build and full local tests; Windows coverage run reports 211 passed, 4 skipped and 80% combined line/branch coverage.
+- [x] Pass Linux and Windows CI for push and pull-request events; installed-client invocation is verified with three real M9 workflows.
+- [x] Update README, API, plugin installation, skill and authoring/approval/CLI docs to match shipped behavior.
+- **Gate:** every checklist item is demonstrated with measured local results and no fabricated metrics; approval remains host-owned, candidate paths stay private in discovery responses, and all documented limitations are explicit. Do not mark M9 complete while any gate is open.
+
 ## 13. Test matrix and quality standards
 
 | Area | Required test behavior |
@@ -730,5 +747,7 @@ The initial repository audit found only `README.md`; the phase drafts described 
 M0 through M7 are implemented in dependency order. Their acceptance checklists above are complete. M7 was squash-merged as PR #10 (`e9864a5`); Linux and Windows CI passed, including the Linux restricted-container probe. The M6 and M7 benchmark evidence, reproduction commands, uncertainty and limitations are recorded in `docs/results.md`.
 
 M8 is not started. Its entry condition is not met: the repository has a small set of measured software and inference workloads, limited recorded hardware diversity, and a synthetic M7 search simulation. This evidence cannot support a meaningful cross-task and cross-hardware assessment of calibration, out-of-distribution uncertainty or learned-model overhead. Reassess M8 only after substantially broader high-quality experiments are collected; begin with simple tree or Gaussian-process baselines and retain the plan's measured-benefit gate.
+
+M9 implementation and approval-backed demonstrations are complete. The branch contains bounded read-only discovery, non-executing protocol-v1 preparation, explicit host approval, CLI diagnostics and workload listing, exact/classification/regression evaluators, and a host-injected custom metric registry. Custom implementations are pinned by defining module source and callable SHA-256 and fail closed on missing or changed pins; imported dependencies and package versions require separate host review. Three fresh-project workflows completed in the installed Codex client: algorithm sorting, classification inference, and SQLite aggregation. Each reached benchmark, comparison, optimization and independent holdout validation with correctness passing. See `docs/results.md` for IDs, measured results, and limits. Windows verification reports 211 tests passed, 4 skipped, and 80% combined line/branch coverage; Ruff, strict mypy, and package build pass. The MCP server subprocess is covered, while the isolated candidate worker is not coverage-instrumented because it runs with a sanitized environment. Linux and Windows CI passed for both push and pull-request events. All M9 acceptance gates are complete.
 
 The restricted Docker backend provides additional controls, but it does not establish support for arbitrary untrusted code. That remains a separate release decision requiring renewed threat-model review and appropriate validation.

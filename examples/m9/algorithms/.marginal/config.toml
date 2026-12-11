@@ -1,0 +1,4 @@
+workspace_roots = [".."]
+database_path = "history.duckdb"
+
+# Workloads remain unapproved until a host runs `marginal approve`.

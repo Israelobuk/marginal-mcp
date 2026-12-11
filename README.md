@@ -1,12 +1,14 @@
 # Marginal
 
-Marginal is a local-first MCP optimization engine for comparing approved software implementations against explicit quality and resource constraints. It measures candidate workloads, retains evidence, and helps an agent assess trade-offs. The calling agent supplies candidates; Marginal does not generate or patch application code.
+Marginal is a local-first MCP optimization engine for comparing approved software implementations against explicit quality and resource constraints. A shared benchmark engine supports algorithms, database queries, model inference, RAG pipelines, and other workloads whose inputs and outputs can be evaluated. It measures candidate workloads, retains evidence, and helps an agent assess trade-offs. The calling agent supplies candidates; Marginal does not generate or patch application code.
 
 ## Status
 
-The Python package includes domain contracts, session lifecycle checks, host approval of pinned artifacts, compatibility fingerprints, a durable experiment budget ledger, a controlled repeated Python worker, typed measurement aggregation, seeded confidence intervals, conservative constraint classification, exact finite-set Pareto analysis, deterministic recommendation policies, and local DuckDB persistence with restart recovery. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The CLI supports `marginal --version` and a local stdio MCP server with eight optimization tools. See [PLAN.md](PLAN.md) for milestone status and [measured results](docs/results.md).
+The Python package includes domain contracts, non-executing workload preparation, read-only discovery of host-approved workloads, host approval of pinned artifacts, a durable experiment budget ledger, a bounded Python worker, quality evaluators, typed measurement aggregation, confidence intervals, conservative constraint classification, Pareto analysis, deterministic recommendation policies, and local DuckDB persistence. Benchmark measurements retain units and measurement scopes; incorrect candidates are excluded from metric evidence. The CLI supports setup, preparation, approval, diagnostics, approved workload inspection, and a local stdio MCP server. See the [CLI reference](docs/cli-reference.md), [workload authoring guide](docs/workload-authoring.md), [evaluator guide](docs/custom-evaluators.md), and [PLAN.md](PLAN.md) for project status.
 
-The intended MVP is backend-only and local-first, with Python candidates and local stdio MCP transport. Container execution, additional language adapters, adaptive search, a hosted service, and a frontend are outside the initial scope. See [Security](docs/security.md) for execution limits and the threat model.
+The project is backend-only and local-first, with Python candidates and local stdio MCP transport. Optional restricted Docker execution is host-selected and currently supported on Linux; it does not make arbitrary untrusted code safe. See [Security](docs/security.md) for execution limits and the threat model.
+
+M9 adds approved workload discovery, non-executing project preparation, explicit host approval, and reusable evaluation across algorithm, classification, and database workloads. See [the M9 demonstrations](examples/m9/README.md) and [measured results](docs/results.md#m9-general-purpose-workloads); the M9 milestone remains open until its final Linux and Windows CI runs pass.
 
 ## Development
 
@@ -18,7 +20,7 @@ uv run marginal --version
 uv run marginal serve --help
 ```
 
-The version command reports the installed package version. Configure host-owned approvals before starting the server; see [local MCP and plugin installation](docs/plugin-installation.md).
+The version command reports the installed package version. Prepare workloads without running them, review and explicitly approve them on the host, then configure the MCP server; see the [approval workflow](docs/approval-workflow.md) and [local MCP and plugin installation](docs/plugin-installation.md).
 
 To connect with the official Python MCP client and create a session for an approved workload:
 
@@ -44,4 +46,4 @@ Candidate execution uses explicitly host-approved immutable snapshots and a boun
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and the current milestone boundary. Contributions should describe verified behavior and must not present planned features as implemented.
 
-Marginal exposes nine stdio tools, including `suggest_adaptive_configuration` for finite, host-approved Optuna proposals. Install the optional adaptive dependency with `pip install 'marginal-mcp[adaptive]'`. See the [MCP API reference](docs/mcp-api.md) for contracts and side effects.
+Marginal exposes twelve stdio tools. Read-only discovery tools list approved workloads, describe a pinned workload, and list registered candidates before an agent creates a benchmark session. `suggest_adaptive_configuration` optionally proposes finite, host-approved Optuna configurations; install the extra with `pip install 'marginal-mcp[adaptive]'`. See the [MCP API reference](docs/mcp-api.md) for contracts and side effects.

@@ -1,0 +1,1 @@
+[{"id":"region-east","input":"east","expected":[2000,1000000]},{"id":"region-west","input":"west","expected":[2000,1002000]}]

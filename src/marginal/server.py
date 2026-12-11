@@ -7,12 +7,14 @@ import base64
 import hashlib
 import json
 import logging
+import math
 import os
 import stat
 import threading
 from collections import defaultdict
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -22,12 +24,18 @@ import numpy as np
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from marginal.benchmark.evaluator import (
+    DEFAULT_METRIC_REGISTRY,
+    MetricRegistry,
+    create_evaluator,
+)
 from marginal.config import MarginalConfig, PinnedManifest, load_config
 from marginal.core.approval import ApprovalRegistry
 from marginal.core.fingerprints import fingerprint
 from marginal.core.orchestrator import Orchestrator
+from marginal.discovery import DiscoveryService
 from marginal.errors import DomainError, ErrorCode
 from marginal.optimization.adaptive import (
     CategoricalParameter,
@@ -73,6 +81,26 @@ class _StrictModel(BaseModel):
 class _SessionBudget(_StrictModel):
     max_trials: int = Field(gt=0)
     max_runtime_seconds: float = Field(gt=0, allow_inf_nan=False)
+
+    @field_validator("max_runtime_seconds", mode="before")
+    @classmethod
+    def finite_json_number(cls, value: Any) -> float:
+        # JSON clients commonly encode whole-valued numbers as integers. Accept
+        # those while retaining strict rejection of booleans and numeric strings.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            # ValueError is required here so Pydantic reports a validation error.
+            raise ValueError(  # noqa: TRY004
+                "max_runtime_seconds must be a finite JSON number"
+            )
+        try:
+            parsed = float(value)
+        except OverflowError as exc:
+            raise ValueError(
+                "max_runtime_seconds must be a finite JSON number"
+            ) from exc
+        if not math.isfinite(parsed):
+            raise ValueError("max_runtime_seconds must be a finite JSON number")
+        return parsed
 
 
 class _Selection(_StrictModel):
@@ -197,12 +225,42 @@ def _read_pinned_manifest(
 
 def _load_manifest_catalog(
     config: MarginalConfig,
+    *,
+    metric_registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Workload], dict[str, str]]:
     manifests: dict[str, dict[str, Any]] = {}
     workloads: dict[str, Workload] = {}
     metric_units: dict[str, str] = {}
     for pin in config.approved_manifests:
         manifest = _read_pinned_manifest(config, pin)
+        if manifest.get("adapter", "python") != config.execution_backend:
+            raise DomainError(
+                ErrorCode.NOT_APPROVED,
+                "Approved workload adapter does not match the host execution backend.",
+            )
+        resource_limits = manifest.get("resource_limits", {})
+        max_runtime = (
+            resource_limits.get("max_runtime_seconds")
+            if isinstance(resource_limits, dict)
+            else None
+        )
+        if (
+            not isinstance(resource_limits, dict)
+            or set(resource_limits) - {"max_runtime_seconds"}
+            or (
+                max_runtime is not None
+                and (
+                    isinstance(max_runtime, bool)
+                    or not isinstance(max_runtime, (int, float))
+                    or not math.isfinite(max_runtime)
+                    or max_runtime <= 0
+                )
+            )
+        ):
+            raise DomainError(
+                ErrorCode.INVALID_ARGUMENT,
+                "Approved workload resource limits are invalid.",
+            )
         metrics = manifest["metrics"]
         if (
             not isinstance(metrics, dict)
@@ -227,6 +285,30 @@ def _load_manifest_catalog(
                     "Configured workloads define conflicting metric units.",
                 )
             metric_units[name] = unit
+        evaluator_spec = manifest.get("evaluator")
+        if not isinstance(evaluator_spec, dict):
+            raise DomainError(
+                ErrorCode.INVALID_ARGUMENT,
+                "Approved workload evaluator specification is invalid.",
+            )
+        try:
+            evaluator = create_evaluator(evaluator_spec, registry=metric_registry)
+            evaluator_metrics = getattr(evaluator, "metric_names", ())
+            evaluator_registry = getattr(evaluator, "registry", None)
+            for metric in evaluator_metrics:
+                if (
+                    metric not in metrics
+                    or evaluator_registry is None
+                    or evaluator_registry.unit(metric) != metrics[metric]
+                ):
+                    raise ValueError(
+                        "evaluator metrics must be declared with matching units"
+                    )
+        except (TypeError, ValueError) as exc:
+            raise DomainError(
+                ErrorCode.INVALID_ARGUMENT,
+                "Approved workload evaluator specification is unsupported.",
+            ) from exc
         splits = manifest["splits"]
         if (
             not isinstance(splits, dict)
@@ -276,6 +358,22 @@ def _load_manifest_catalog(
 
 def _model_json(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json")
+
+
+def _discovery_json(value: Any) -> Any:
+    """Convert transport-neutral discovery values without exposing host paths."""
+    if isinstance(value, UUID):
+        return str(value)
+    if is_dataclass(value):
+        return {
+            field.name: _discovery_json(getattr(value, field.name))
+            for field in fields(value)
+        }
+    if isinstance(value, dict):
+        return {str(key): _discovery_json(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_discovery_json(item) for item in value]
+    return value
 
 
 def _budget_view(repository: Repository, session_id: UUID) -> dict[str, Any]:
@@ -542,14 +640,26 @@ def _encode_comparison(
     return metrics, exclusions
 
 
-def create_server(config_path: str | Path) -> FastMCP:
-    """Create the local stdio MCP server from host-owned approval configuration."""
+def create_server(
+    config_path: str | Path,
+    *,
+    metric_registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
+) -> FastMCP:
+    """Create a server with host-injected, already-approved metric implementations."""
     config = load_config(config_path)
-    manifests, workloads, metric_units = _load_manifest_catalog(config)
+    manifests, workloads, metric_units = _load_manifest_catalog(
+        config, metric_registry=metric_registry
+    )
     database = Database(config.database_path)
     repository = Repository(database)
-    orchestrator = Orchestrator(repository, config, metric_units=metric_units)
+    orchestrator = Orchestrator(
+        repository,
+        config,
+        metric_units=metric_units,
+        metric_registry=metric_registry,
+    )
     approval = ApprovalRegistry(config)
+    discovery = DiscoveryService(config, repository)
 
     @asynccontextmanager
     async def lifespan(_server: FastMCP) -> AsyncIterator[dict[str, str]]:
@@ -567,6 +677,72 @@ def create_server(config_path: str | Path) -> FastMCP:
         lifespan=lifespan,
         log_level="WARNING",
     )
+
+    @server.tool(
+        description=(
+            "List paginated metadata for host-approved workloads: logical IDs, metrics, "
+            "splits and compatibility status. Read-only; does not execute code, approve "
+            "workloads or disclose artifact paths."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    def list_workloads(limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
+        def operation() -> dict[str, Any]:
+            page = discovery.list_workloads(limit=limit, cursor=cursor)
+            return {
+                "items": [_discovery_json(item) for item in page.items],
+                "next_cursor": page.next_cursor,
+                "page_limit": page.page_limit,
+            }
+
+        return _guard(operation)
+
+    @server.tool(
+        description=(
+            "Describe one host-approved workload's protocol, metrics, units, splits, "
+            "evaluation and supported candidate configurations. Read-only and path-free."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    def describe_workload(workload_ref: str) -> dict[str, Any]:
+        return _guard(
+            lambda: _discovery_json(discovery.describe_workload(workload_ref))
+        )
+
+    @server.tool(
+        description=(
+            "List approved candidates for a host-approved workload, including logical "
+            "IDs, fingerprints and compatible-history availability. Read-only and path-free."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    def list_candidates(
+        workload_ref: str, limit: int = 50, cursor: str | None = None
+    ) -> dict[str, Any]:
+        def operation() -> dict[str, Any]:
+            page = discovery.list_candidates(workload_ref, limit=limit, cursor=cursor)
+            return {
+                "items": [_discovery_json(item) for item in page.items],
+                "next_cursor": page.next_cursor,
+                "page_limit": page.page_limit,
+            }
+
+        return _guard(operation)
 
     @server.tool(
         description=(
@@ -689,6 +865,11 @@ def create_server(config_path: str | Path) -> FastMCP:
         session = repository.get_session(session_id)
         snapshot = repository.get_budget_snapshot(session_id)
         remaining = _remaining_seconds(session, snapshot)
+        workload_record = repository.get_workload(session.workload_id)
+        manifest = manifests[workload_record.manifest_ref]
+        max_runtime = manifest.get("resource_limits", {}).get("max_runtime_seconds")
+        if max_runtime is not None:
+            remaining = min(remaining, float(max_runtime))
         if remaining <= 0:
             raise DomainError(
                 ErrorCode.BUDGET_EXHAUSTED, "Runtime budget is exhausted."
@@ -765,7 +946,13 @@ def create_server(config_path: str | Path) -> FastMCP:
             # This validates permitted seed and repetition bounds before any trial reservation.
             from marginal.benchmark.workload import load_workload
 
-            load_workload(snapshot, "optimization", repetitions=repetitions, seed=seed)
+            load_workload(
+                snapshot,
+                "optimization",
+                repetitions=repetitions,
+                seed=seed,
+                metric_registry=metric_registry,
+            )
             return session, workload
 
         _session, _workload = _guard(validate_request)
@@ -905,7 +1092,9 @@ def create_server(config_path: str | Path) -> FastMCP:
             session = repository.get_session(session_id)
             if selection_policy is not None:
                 policy = SelectionPolicy.model_validate(selection_policy.model_dump())
-                session = session.model_copy(update={"selection_policy": policy})
+                session = OptimizationSession.model_validate(
+                    {**session.model_dump(), "selection_policy": policy}
+                )
                 with repository.transaction():
                     repository.put_session(session)
             outcome = orchestrator.recommend(session_id)
@@ -1057,7 +1246,7 @@ def create_server(config_path: str | Path) -> FastMCP:
             )
             from marginal.benchmark.workload import load_workload
 
-            load_workload(snapshot, "holdout")
+            load_workload(snapshot, "holdout", metric_registry=metric_registry)
             return session, "holdout"
 
         session, split = _guard(validate_request)

@@ -1,15 +1,26 @@
+import importlib.util
 import json
+from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 import pytest
 
-from marginal.benchmark.evaluator import ExactEvaluator
+from marginal.benchmark.evaluator import (
+    ClassificationEvaluator,
+    ExactEvaluator,
+    MetricRegistry,
+    RegressionEvaluator,
+    create_evaluator,
+)
 from marginal.benchmark.workload import load_workload
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
 
 
-def _snapshot(*, evaluator=None, metrics=None, splits=None) -> ApprovedSnapshot:
+def _snapshot(
+    *, evaluator: Any = None, metrics: Any = None, splits: Any = None
+) -> ApprovedSnapshot:
     cases = [{"id": f"case-{i}", "input": i, "expected": i} for i in range(5)]
     manifest = {
         "protocol_version": 1,
@@ -67,6 +78,150 @@ def test_exact_evaluator_uses_recursive_structure_and_numeric_tolerance() -> Non
 def test_exact_evaluator_rejects_non_finite_actual_numbers() -> None:
     result = ExactEvaluator().evaluate(1.0, float("nan"))
     assert not result.correct
+
+
+def test_classification_evaluator_reports_registered_binary_metrics() -> None:
+    evaluator = ClassificationEvaluator()
+
+    result = evaluator.evaluate_many([1, 1, 0, 0], [1, 0, 0, 0])
+
+    assert result.correct
+    assert result.metrics == {
+        "accuracy": 0.75,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 2 / 3,
+    }
+    assert result.metric_units == {
+        "accuracy": "ratio",
+        "precision": "ratio",
+        "recall": "ratio",
+        "f1": "ratio",
+    }
+
+
+def test_classification_auc_uses_finite_scores_and_handles_ties() -> None:
+    evaluator = ClassificationEvaluator(metrics=("roc_auc",))
+
+    result = evaluator.evaluate_many([1, 0, 1, 0], [0.9, 0.5, 0.5, 0.1])
+
+    assert result.correct
+    assert result.metrics == {"roc_auc": 0.875}
+    malformed = evaluator.evaluate_many([1, 0], [float("nan"), 0.1])
+    assert not malformed.correct and malformed.reason is not None
+    assert "finite numeric scores" in malformed.reason
+
+
+def test_regression_evaluator_reports_error_metrics_and_rejects_bad_values() -> None:
+    result = RegressionEvaluator().evaluate_many([1, 2, 3], [1, 3, 2])
+
+    assert result.correct
+    assert result.metrics == {"mae": 2 / 3, "rmse": (2 / 3) ** 0.5, "r2": 0.0}
+    assert result.metric_units == {"mae": "target", "rmse": "target", "r2": "ratio"}
+    assert not RegressionEvaluator().evaluate_many([1, float("inf")], [1, 2]).correct
+    assert (
+        not RegressionEvaluator(metrics=("r2",)).evaluate_many([1, 1], [1, 1]).correct
+    )
+
+
+def test_evaluator_factory_fails_closed_on_malformed_or_unregistered_metrics() -> None:
+    assert isinstance(create_evaluator({"type": "exact"}), ExactEvaluator)
+    assert isinstance(
+        create_evaluator({"type": "classification", "metrics": ["accuracy"]}),
+        ClassificationEvaluator,
+    )
+    with pytest.raises(ValueError, match="registered"):
+        create_evaluator({"type": "custom", "metrics": ["os_system"]})
+    with pytest.raises(ValueError, match="unknown settings"):
+        create_evaluator({"type": "exact", "implementation": "module:function"})
+
+
+def test_custom_metric_is_registered_by_host_and_never_supplied_in_spec() -> None:
+    registry = MetricRegistry()
+    with pytest.raises(ValueError, match="host-approved"):
+        registry.register(
+            "first",
+            lambda expected, actual, options: 1.0,
+            unit="widgets",
+            host_approved=False,
+        )
+    registry.register(
+        "first",
+        lambda expected, actual, options: float(len(actual)),
+        unit="widgets",
+        host_approved=True,
+    )
+
+    evaluator = create_evaluator(
+        {
+            "type": "custom",
+            "metrics": ["first"],
+            "options": {"mode": "safe"},
+            "metric_pins": {"first": registry.implementation_sha256("first")},
+        },
+        registry=registry,
+    )
+    result = evaluator.evaluate_many([1, 2], [3, 4])
+    assert result.correct and result.metrics == {"first": 2.0}
+    assert result.metric_units == {"first": "widgets"}
+    with pytest.raises(ValueError, match="SHA-256 pin"):
+        create_evaluator({"type": "custom", "metrics": ["first"]}, registry=registry)
+    with pytest.raises(ValueError, match="not pinned"):
+        create_evaluator(
+            {
+                "type": "custom",
+                "metrics": ["first"],
+                "metric_pins": {"first": "0" * 64},
+            },
+            registry=registry,
+        )
+    with pytest.raises(ValueError, match="unknown settings"):
+        create_evaluator(
+            {"type": "custom", "metrics": ["first"], "code": "print(1)"},
+            registry=registry,
+        )
+
+
+def test_custom_metric_pin_covers_module_source_and_fails_closed_if_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_path = tmp_path / "trusted_metric.py"
+    module_path.write_text(
+        "def score(expected, actual, options):\n    return float(len(actual))\n",
+        encoding="utf-8",
+    )
+    spec = importlib.util.spec_from_file_location("trusted_metric", module_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    registry = MetricRegistry()
+    registry.register("score", module.score, unit="count", host_approved=True)
+    original_sha256 = registry.implementation_sha256("score")
+
+    module_path.write_text(
+        module_path.read_text(encoding="utf-8") + "\n# reviewed module changed\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="changed after registration"):
+        registry.implementation_sha256("score")
+
+    module_path.write_text(
+        "def score(expected, actual, options):\n    return float(len(actual))\n",
+        encoding="utf-8",
+    )
+    original_read_bytes = Path.read_bytes
+
+    def fail_source_read(path: Path) -> bytes:
+        if path == module_path:
+            raise OSError("source unavailable")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", fail_source_read)
+    with pytest.raises(ValueError, match="source module must be readable"):
+        registry.implementation_sha256("score")
+
+    assert len(original_sha256) == 64
 
 
 def test_workload_uses_pinned_split_and_stable_seeded_order() -> None:

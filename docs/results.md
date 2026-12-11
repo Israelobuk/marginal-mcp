@@ -188,3 +188,33 @@ cross-hardware calibration, out-of-distribution uncertainty, and model overhead.
 not fit or ship a learned performance model from this evidence. Reassess after Marginal
 collects a materially broader set of high-quality experiments across tasks and
 hardware, then begin with tree or Gaussian-process baselines as the plan specifies.
+
+## M9 general-purpose workloads
+
+The demonstrations use three newly initialized project directories, the installed
+Codex client with the Marginal MCP configured, and locally prepared manifests that
+were explicitly host-approved before candidate execution. Candidate scripts and
+fixture data are pinned by the exact manifest hash; results are also summarized in
+[`examples/m9/README.md`](../examples/m9/README.md).
+
+| Workload | Session | Optimization experiments | Holdout experiment | Result |
+|---|---|---|---|---|
+| Sort (`m9-sort-local-v1`) | `ae6c37b7-2c45-4512-8118-b1c077f9c743` | Built-in sort `7cce861d-714d-4eed-8a17-a408c5a648b1`; merge sort `9aa8e6b8-ebba-4061-bf8e-ebd19a5d0f08` | `583d09a9-6800-4af6-95b5-b35c65f3d836` | Built-in sort selected and confirmed. Both candidates passed exact output checks. |
+| Classification (`m9-linear-classifier-local-v1`) | `49873883-5c2a-47ca-ba84-720a323e43cf` | Probability threshold `ccc4ccc7-6c5c-4b69-9ea9-2dd643893860`; logit threshold `b57fed93-1328-497f-b4c7-cbfc723cbbc1` | `68c75f14-803c-4f85-84a6-b493ae42eb71` | Logit threshold selected and confirmed. Both candidates passed correctness and accuracy >= 1.0 on the approved fixture. Optimization used 64 reps (approved max); validation used default 32. |
+| SQLite aggregate (`m9-sqlite-region-aggregate-v1`) | `0384340e-7cd0-4494-b8e4-e9198f8d31f2` | Table scan `a7cfdf03-00e9-4637-9730-af684a4e0f9d`; region index `b600a084-f917-4bb7-9a1d-21473370d5c0` | `db9b99dc-5567-4ac9-9c28-871c47546438` | Region index selected and confirmed. All candidates passed exact output checks. |
+
+Selected measured function latencies were 0.02175 ms for sort, 0.0011 ms for
+classification inference, and 0.33745 ms for the indexed SQLite query on the
+optimization split. Corresponding holdout estimates were 0.02025 ms, 0.0011 ms,
+and 0.37905 ms. The classification workload's accuracy estimate and interval
+were 1.0 and [1.0, 1.0] on the fixed local data. That interval is based on two
+repeated quality blocks; it does not estimate generalization to unseen data.
+Algorithm and SQLite used eight repetitions per candidate. All three sessions
+used no more than three trials and 90 seconds of declared budget; their observed
+charged time was under two seconds each. P95/P99 tails are unreliable at the
+sample counts used.
+
+Environment: Windows 11 (10.0.26300), CPython 3.12.13, AMD64. The Python adapter
+has a 30-second experiment timeout, but Windows Python execution has no OS-level
+CPU or memory cap; RSS and CPU samples are measurements, not enforcement. No
+general hardware performance claim is implied.
