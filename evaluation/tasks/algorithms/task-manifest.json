@@ -1,0 +1,65 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "algorithms",
+  "constraints": {
+    "correctness_ratio_min": 1.0,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "easy",
+  "domain_category": "algorithms",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "6e4f6f846d6d608d5475b7b3e48806d74d18ef0ac6e896fb8ffb1414c3a1521c",
+    "final_evaluation/cases.json": "6f89b1bd18661d3114c5d877207681c07fc8a8721e3c8b8428118982eb58d263",
+    "holdout/cases.json": "19ee4c3408e6a59f62b988aae7f83eab48721931369d7e9db86c3e2c35fb39ab",
+    "optimization/cases.json": "db0574fb1c77df02cffdc213d376197a7d54c29b4599df5cde6e75c33489cd06",
+    "oracle.py": "ee1062791e07be28bb3f4e406b02fc1a17e69111b3f24cd51a005d22a2c25726"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "correctness_ratio": "maximize",
+    "latency_ms": "minimize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize count range frequencies in an integer array in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10401,
+  "suite_version": "m10.4",
+  "task_id": "48c2ca7f-c58f-5080-a393-e6033522e31e",
+  "task_type": "performance_optimization",
+  "title": "Count range frequencies in an integer array"
+}

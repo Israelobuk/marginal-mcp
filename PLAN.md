@@ -683,6 +683,22 @@ Preserve the local-first, agent-agnostic architecture and use the existing bench
 - [x] Update README, API, plugin installation, skill and authoring/approval/CLI docs to match shipped behavior.
 - **Gate:** every checklist item is demonstrated with measured local results and no fabricated metrics; approval remains host-owned, candidate paths stay private in discovery responses, and all documented limitations are explicit. Do not mark M9 complete while any gate is open.
 
+### M10 — Controlled agent optimization evaluation framework
+
+- [x] Add standalone versioned evaluation contracts without importing the Marginal runtime or adding an LLM dependency.
+- [x] Define three conditions: conventional Codex, Codex with the Marginal MCP server and pinned skill, and a deterministic baseline. A/B scheduling uses matched seeds and randomized order.
+- [x] Add six small reproducible task fixtures across algorithms, ML inference, databases, numerical computation, concurrency, and data processing. Their repository-visible holdouts are fixtures, not secure secrets.
+- [x] Add evaluator-owned hash-checked data loading and direction-aware scoring helpers that do not execute candidate code; preserve unavailable token/cost telemetry as unavailable.
+- [x] Add paired task-level statistics, seeded bootstrap intervals, exact paired binary tests, trial planning, workspace staging, Codex JSONL adapter, and append-only evidence journal.
+- [ ] Implement the Condition C deterministic search/evaluation adapter over the same approved candidate space and task budgets; current code only defines and schedules C.
+- [ ] Verify a supported OS boundary prevents the experimental agent from reading holdouts/scoring logic and prevent unsafe candidate execution while retaining host approval.
+- [ ] Select and record the exact Codex model/version, reasoning effort, client version, MCP/skill hashes, repository commit, and runtime environment for the pilot.
+- [ ] Approve and enforce the complete pilot budget. The 36 real agent runs may not begin without explicit host authorization; the installed CLI exposes no documented hard per-trial token ceiling, and actual billing telemetry may be unavailable.
+- [ ] Run 6 tasks × 3 independent repetitions × Conditions A and B (36 real agent trials), and retain failures as well as successes. Run Condition C separately where applicable.
+- [ ] Produce the predeclared paired report, overhead and uncertainty analysis; update documentation with measured results only.
+- [ ] Pass all existing/new tests, Ruff, strict mypy, package build, and Linux/Windows CI while preserving MCP/CLI behavior.
+- **Gate:** do not mark M10 complete until all gates pass. If the pilot cannot safely execute or budget telemetry cannot be enforced, record the genuine blocker and leave M10 incomplete. M8 remains deferred.
+
 ## 13. Test matrix and quality standards
 
 | Area | Required test behavior |

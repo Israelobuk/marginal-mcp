@@ -1,0 +1,370 @@
+"""Codex CLI adapter for explicitly authorized, isolated research trials.
+
+Importing this module never starts a client. The runner uses argv lists (never a
+shell), fixed sandbox flags, bounded wall time and a fresh workspace per trial.
+The Codex sandbox is additional defense in depth, not a complete OS sandbox.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import signal
+import subprocess
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from marginal_evaluation.v1 import (
+    AgentConfiguration,
+    ConditionArm,
+    EvaluationBudget,
+    ExperimentalCondition,
+)
+
+_MAX_TRACE_BYTES = 20_000_000
+_SECRET_ASSIGNMENT = re.compile(
+    r"(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password|authorization|cookie)\s*[:=]\s*([^\s,;]+)"
+)
+_SECRET_VALUE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b|\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class CodexRun:
+    returncode: int
+    timed_out: bool
+    events: tuple[dict[str, object], ...]
+    stdout_bytes: int
+    stderr: str
+    input_tokens: int | None
+    output_tokens: int | None
+    token_budget_exceeded: bool = False
+    client_error: str | None = None
+
+
+def _redact(value: object) -> object:
+    if isinstance(value, dict):
+        clean: dict[str, object] = {}
+        for key, item in value.items():
+            if re.search(
+                r"api[_-]?key|token|secret|password|authorization|cookie|credential",
+                key,
+                re.IGNORECASE,
+            ):
+                clean[key] = "[REDACTED]"
+            else:
+                clean[key] = _redact(item)
+        return clean
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    if isinstance(value, str):
+        return _SECRET_VALUE.sub(
+            "[REDACTED]", _SECRET_ASSIGNMENT.sub(r"\1=[REDACTED]", value)
+        )
+    return value
+
+
+def parse_codex_jsonl(
+    payload: bytes,
+) -> tuple[tuple[dict[str, object], ...], int | None, int | None]:
+    """Parse bounded Codex JSONL, retaining redacted event evidence and usage."""
+    if len(payload) > _MAX_TRACE_BYTES:
+        raise ValueError("Codex trace exceeds the 20 MB retention limit")
+    events: list[dict[str, object]] = []
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    for line_number, line in enumerate(payload.splitlines(), start=1):
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(
+                f"Codex emitted malformed JSONL at line {line_number}"
+            ) from exc
+        if not isinstance(event, dict):
+            raise TypeError(f"Codex event at line {line_number} must be an object")
+        safe_event = _redact(event)
+        assert isinstance(safe_event, dict)
+        events.append(safe_event)
+        if event.get("type") == "turn.completed":
+            usage = event.get("usage")
+            if isinstance(usage, dict):
+                inp = usage.get("input_tokens")
+                out = usage.get("output_tokens")
+                if isinstance(inp, int) and inp >= 0:
+                    input_tokens = inp if input_tokens is None else input_tokens + inp
+                if isinstance(out, int) and out >= 0:
+                    output_tokens = (
+                        out if output_tokens is None else output_tokens + out
+                    )
+    return tuple(events), input_tokens, output_tokens
+
+
+def _toml_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=True)
+
+
+def command_for(
+    agent: AgentConfiguration,
+    workspace: Path,
+    *,
+    executable: str,
+    reasoning_effort: str,
+    marginal_mcp: dict[str, object] | None,
+) -> list[str]:
+    """Build a constrained CLI invocation; B receives one explicit MCP server."""
+    if agent.agent_kind != "model_agent" or not agent.model_name:
+        raise ValueError("Codex adapter requires a model-agent configuration")
+    if reasoning_effort not in {"low", "medium", "high", "xhigh"}:
+        raise ValueError("unsupported Codex reasoning effort")
+    args = [
+        executable,
+        "exec",
+        "--json",
+        "--ephemeral",
+        "--ignore-user-config",
+        "--sandbox",
+        "workspace-write",
+        "--cd",
+        os.fspath(workspace),
+        "--model",
+        agent.model_name,
+        "--config",
+        f"model_reasoning_effort={reasoning_effort}",
+    ]
+    if marginal_mcp is not None:
+        name = marginal_mcp.get("name", "marginal")
+        command = marginal_mcp.get("command")
+        server_args = marginal_mcp.get("args")
+        if (
+            name != "marginal"
+            or not isinstance(command, str)
+            or not command
+            or not isinstance(server_args, list)
+        ):
+            raise ValueError(
+                "MCP adapter config must name a host-selected marginal command and args list"
+            )
+        if any(not isinstance(item, str) or "\x00" in item for item in server_args):
+            raise ValueError("MCP server arguments must be strings")
+        args.extend(("--config", "mcp_servers.marginal.enabled=true"))
+        args.extend(
+            ("--config", f"mcp_servers.marginal.command={_toml_string(command)}")
+        )
+        args.extend(
+            ("--config", f"mcp_servers.marginal.args={json.dumps(server_args)}")
+        )
+    return args
+
+
+def command_for_condition(
+    condition: ExperimentalCondition,
+    workspace: Path,
+    *,
+    executable: str,
+    reasoning_effort: str,
+    marginal_mcp: dict[str, object] | None,
+    skill_installed: bool,
+) -> list[str]:
+    """Enforce the A/B capability difference before creating a client process."""
+    if condition.arm == ConditionArm.C:
+        raise ValueError("Condition C uses its deterministic implementation, not Codex")
+    if condition.arm == ConditionArm.A and (
+        marginal_mcp is not None or skill_installed
+    ):
+        raise ValueError("Condition A must not receive Marginal MCP or its skill")
+    if condition.arm == ConditionArm.B and (
+        marginal_mcp is None or not skill_installed
+    ):
+        raise ValueError(
+            "Condition B requires the explicit Marginal MCP server and pinned skill"
+        )
+    return command_for(
+        condition.agent,
+        workspace,
+        executable=executable,
+        reasoning_effort=reasoning_effort,
+        marginal_mcp=marginal_mcp,
+    )
+
+
+def _terminate(process: subprocess.Popen[bytes]) -> None:
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            process.kill()
+    else:
+        try:
+            kill_process_group = getattr(os, "killpg", None)
+            signal_number = getattr(signal, "SIGKILL", signal.SIGTERM)
+            if kill_process_group is None:
+                process.terminate()
+            else:
+                kill_process_group(process.pid, signal_number)
+        except (OSError, ProcessLookupError):
+            process.kill()
+
+
+def _drain_limited(
+    stream: object, destination: bytearray, exceeded: threading.Event
+) -> None:
+    if not hasattr(stream, "read"):
+        exceeded.set()
+        return
+    while chunk := stream.read(64 * 1024):
+        remaining = _MAX_TRACE_BYTES - len(destination)
+        destination.extend(chunk[: max(0, remaining)])
+        if len(chunk) > remaining:
+            exceeded.set()
+
+
+def _send_prompt(stream: object, prompt: bytes) -> None:
+    if not hasattr(stream, "write") or not hasattr(stream, "close"):
+        return
+    try:
+        stream.write(prompt)
+    except (BrokenPipeError, OSError):
+        pass
+    finally:
+        stream.close()
+
+
+def run_codex(
+    condition: ExperimentalCondition,
+    workspace: Path,
+    prompt: str,
+    budget: EvaluationBudget,
+    *,
+    executable: str = "codex",
+    reasoning_effort: str = "medium",
+    marginal_mcp: dict[str, object] | None = None,
+    skill_installed: bool = False,
+) -> CodexRun:
+    """Run one already host-authorized trial; this function can incur model cost.
+
+    The CLI has no documented hard token ceiling. Token/cost limits are checked
+    against reliable usage after the process ends; wall-clock timeout is enforced
+    while it runs. Callers must reserve explicit cost headroom before invocation.
+    """
+    if not prompt.strip() or len(prompt) > 20_000:
+        raise ValueError("trial prompt must be non-empty and bounded")
+    if not workspace.is_dir() or workspace.is_symlink():
+        raise ValueError("Codex working directory must be a real workspace directory")
+    command = command_for_condition(
+        condition,
+        workspace,
+        executable=executable,
+        reasoning_effort=reasoning_effort,
+        marginal_mcp=marginal_mcp,
+        skill_installed=skill_installed,
+    )
+    environment = {"PATH": os.environ.get("PATH", "")}
+    for key in (
+        "CODEX_HOME",
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "SYSTEMROOT",
+        "WINDIR",
+        "TEMP",
+        "TMP",
+    ):
+        value = os.environ.get(key)
+        if value:
+            environment[key] = value
+    creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    process = subprocess.Popen(
+        command,
+        cwd=workspace,
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        shell=False,
+        start_new_session=os.name != "nt",
+        creationflags=creationflags,
+    )
+    if process.stdin is None or process.stdout is None or process.stderr is None:
+        _terminate(process)
+        raise RuntimeError("Codex process streams were not created")
+    stdout_buffer = bytearray()
+    stderr_buffer = bytearray()
+    exceeded = threading.Event()
+    readers = (
+        threading.Thread(
+            target=_drain_limited,
+            args=(process.stdout, stdout_buffer, exceeded),
+            daemon=True,
+        ),
+        threading.Thread(
+            target=_drain_limited,
+            args=(process.stderr, stderr_buffer, exceeded),
+            daemon=True,
+        ),
+    )
+    for reader in readers:
+        reader.start()
+    start_monotonic = time.monotonic()
+    prompt_sender = threading.Thread(
+        target=_send_prompt,
+        args=(process.stdin, prompt.encode("utf-8")),
+        daemon=True,
+    )
+    prompt_sender.start()
+    timed_out = False
+    deadline = start_monotonic + budget.max_runtime_seconds
+    while process.poll() is None:
+        if exceeded.is_set():
+            _terminate(process)
+            process.wait()
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            timed_out = True
+            _terminate(process)
+            process.wait()
+            break
+        exceeded.wait(min(remaining, 0.05))
+    process.wait()
+    for reader in readers:
+        reader.join(timeout=5)
+    prompt_sender.join(timeout=1)
+    if any(reader.is_alive() for reader in readers):
+        _terminate(process)
+        raise RuntimeError("Codex output streams did not close after process exit")
+    if exceeded.is_set():
+        raise ValueError("Codex trace exceeds the 20 MB retention limit")
+    stdout = bytes(stdout_buffer)
+    stderr = bytes(stderr_buffer)
+    events, input_tokens, output_tokens = parse_codex_jsonl(stdout)
+    stderr_text = _redact(stderr.decode("utf-8", errors="replace")[:20_000])
+    assert isinstance(stderr_text, str)
+    total_tokens = (
+        None
+        if input_tokens is None or output_tokens is None
+        else input_tokens + output_tokens
+    )
+    return CodexRun(
+        returncode=process.returncode if process.returncode is not None else -1,
+        timed_out=timed_out,
+        events=events,
+        stdout_bytes=len(stdout),
+        stderr=stderr_text,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        token_budget_exceeded=(
+            total_tokens is not None and total_tokens > budget.max_tokens_per_trial
+        ),
+    )

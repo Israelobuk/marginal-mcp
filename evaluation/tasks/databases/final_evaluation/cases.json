@@ -1,0 +1,49 @@
+[
+  {
+    "expected": [
+      [
+        "alpha",
+        9
+      ],
+      [
+        "gamma",
+        1
+      ],
+      [
+        "beta",
+        4
+      ],
+      [
+        "delta",
+        0
+      ]
+    ],
+    "id": "final-01",
+    "input": {
+      "regions": [
+        "alpha",
+        "gamma",
+        "beta",
+        "delta"
+      ],
+      "rows": [
+        [
+          "alpha",
+          12
+        ],
+        [
+          "beta",
+          4
+        ],
+        [
+          "alpha",
+          -3
+        ],
+        [
+          "gamma",
+          1
+        ]
+      ]
+    }
+  }
+]

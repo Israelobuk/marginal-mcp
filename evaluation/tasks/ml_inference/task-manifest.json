@@ -1,0 +1,65 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "ml_inference",
+  "constraints": {
+    "accuracy_min": 1.0,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "easy",
+  "domain_category": "ml_inference",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "f3fc7e7383188d3e37868bb807d3ae9d90b168f47be205989eb054084a2a1b5a",
+    "final_evaluation/cases.json": "6dd86cd82d6bad1a98ef66ee88d6ffc9083d9319715f4e6fe4202c537ee17231",
+    "holdout/cases.json": "d79239511c94930494592cb4aecea28610552407cee0ed048eb5a4d71ceffa4a",
+    "optimization/cases.json": "88f26cdfa43c5a3894b4930b8fb5f8a9efc225902a4c8396c52efd1d57affd66",
+    "oracle.py": "3e4d8248f3bd4a6c057fd2c370dfa2353b2e9f99529a54654c884005a90bdcf3"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "accuracy": "maximize",
+    "latency_ms": "minimize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize run a fixed binary linear classifier in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10402,
+  "suite_version": "m10.4",
+  "task_id": "8148bc6d-6b4b-5d1a-b85b-e3c6bf2dc55e",
+  "task_type": "performance_optimization",
+  "title": "Run a fixed binary linear classifier"
+}

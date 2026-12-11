@@ -1,0 +1,86 @@
+[
+  {
+    "expected": [
+      [
+        "a",
+        5
+      ],
+      [
+        "b",
+        2
+      ]
+    ],
+    "id": "opt-01",
+    "input": {
+      "kind": "click",
+      "records": [
+        {
+          "active": true,
+          "group": "b",
+          "kind": "click",
+          "value": 2
+        },
+        {
+          "active": true,
+          "group": "a",
+          "kind": "view",
+          "value": 8
+        },
+        {
+          "active": false,
+          "group": "b",
+          "kind": "click",
+          "value": 10
+        },
+        {
+          "active": true,
+          "group": "a",
+          "kind": "click",
+          "value": 5
+        }
+      ]
+    }
+  },
+  {
+    "expected": [
+      [
+        "east",
+        7
+      ],
+      [
+        "west",
+        3
+      ]
+    ],
+    "id": "opt-02",
+    "input": {
+      "kind": "purchase",
+      "records": [
+        {
+          "active": true,
+          "group": "west",
+          "kind": "purchase",
+          "value": 4
+        },
+        {
+          "active": true,
+          "group": "east",
+          "kind": "purchase",
+          "value": 7
+        },
+        {
+          "active": true,
+          "group": "east",
+          "kind": "click",
+          "value": 3
+        },
+        {
+          "active": true,
+          "group": "west",
+          "kind": "purchase",
+          "value": -1
+        }
+      ]
+    }
+  }
+]

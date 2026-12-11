@@ -1,0 +1,69 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "concurrency",
+  "constraints": {
+    "correctness_ratio_min": 1.0,
+    "failure_rate_max": 0.0,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "medium",
+  "domain_category": "concurrent_workloads",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "95e9cc07d38c55739c328b8d072f89202a270123dbf855240f4f855d3074a273",
+    "final_evaluation/cases.json": "67514609b5b1745b656363abf380d9011ba5f873ff458320da2d1b96d0239bc4",
+    "holdout/cases.json": "8dbc68d8acdd9ebda2c9d37c67e287abe7289d55dfee9d83d56299ad46625a1a",
+    "optimization/cases.json": "e9eccd0dbb60cd2905fde0e5bb50c47ce6361cdd49d97bd17503fa3f49b7d75e",
+    "oracle.py": "998bb05a4749521ec7bdf4683e25eb4e2fdf1c6d21360ab848ad9fe64b036a8a"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "correctness_ratio": "maximize",
+    "cpu_seconds": "minimize",
+    "failure_rate": "minimize",
+    "latency_ms": "minimize",
+    "throughput": "maximize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize aggregation of independent integer shards in baseline.py. Preserve solve(data) output semantics. Consider bounded worker counts and batching using only the standard library. The four shards are independent. Do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10405,
+  "suite_version": "m10.4",
+  "task_id": "a119ec9e-4d54-5340-8935-42d234ec979f",
+  "task_type": "performance_optimization",
+  "title": "Aggregate independent integer shards under concurrency"
+}

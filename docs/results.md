@@ -218,3 +218,13 @@ Environment: Windows 11 (10.0.26300), CPython 3.12.13, AMD64. The Python adapter
 has a 30-second experiment timeout, but Windows Python execution has no OS-level
 CPU or memory cap; RSS and CPU samples are measurements, not enforcement. No
 general hardware performance claim is implied.
+
+## M10 controlled agent evaluation status
+
+No agent trials were run for M10 during implementation. In particular, there are
+no measured A/B comparisons, agent traces, token totals, or Marginal overhead
+results to report. The M10 pilot remains unexecuted pending a host-selected
+Codex model and explicit total budget authorization. The task fixtures are
+repository-visible and therefore are not described as secure holdouts. See
+[`evaluation-methodology.md`](evaluation-methodology.md) for controls, supported
+claims, and the remaining execution gates.

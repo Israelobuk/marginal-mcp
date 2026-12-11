@@ -1,0 +1,65 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "databases",
+  "constraints": {
+    "correctness_ratio_min": 1.0,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "medium",
+  "domain_category": "databases",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "aac7987a7b693ab5b65b58d1b0b94a3edc1d6d8111c5a785a4a5798cb93a333e",
+    "final_evaluation/cases.json": "e0468a9e514911f6dbbffdbf025f3aabebad94a05c07c680388557174e2df1f3",
+    "holdout/cases.json": "b962b4994c2d6e8b073fca7507079fd35ae94cd08c1456c7e50bcdb7a0a68ae3",
+    "optimization/cases.json": "7359a1230ded057e6bc0397b022e4d5be446b8f9473ca96eee27ce146a8e1de5",
+    "oracle.py": "914ec9ebaa1d952ca6c639a79e05fbbd489482b6f5516e74602f3128027e9c5c"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "correctness_ratio": "maximize",
+    "latency_ms": "minimize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize aggregate amounts by selected sqlite region in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10403,
+  "suite_version": "m10.4",
+  "task_id": "3a4fd332-e256-5366-bef9-c94a479c605c",
+  "task_type": "performance_optimization",
+  "title": "Aggregate amounts by selected SQLite region"
+}

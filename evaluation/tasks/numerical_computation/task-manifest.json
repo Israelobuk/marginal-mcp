@@ -1,0 +1,65 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "numerical",
+  "constraints": {
+    "absolute_error_max": 1e-09,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "medium",
+  "domain_category": "numerical_computation",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "926f4d69a23c0e1e0bd7cbe620aac2c2b04d226213445ed5af4817ecc723baf5",
+    "final_evaluation/cases.json": "5f871558d63c3e8f81d92c562cfc4646a5adc3e4b9f5dec7fc312f58a9dd7502",
+    "holdout/cases.json": "600e7169c10cb8def1f68a34dab420b9155fba4e880c37ac625c476fef44b487",
+    "optimization/cases.json": "8e166da407fb83de1afbf352ed417dfa95a6752e973497989fc7db8f150ce9ad",
+    "oracle.py": "e5e60b119b02ab8a9781fb79b878ef6b52bfc873a1592210db16f25e4ab8060a"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "absolute_error": "minimize",
+    "latency_ms": "minimize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize compute a stable dot product in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10404,
+  "suite_version": "m10.4",
+  "task_id": "a11a9e60-7748-539e-a88c-fe5e86b3f32c",
+  "task_type": "performance_optimization",
+  "title": "Compute a stable dot product"
+}

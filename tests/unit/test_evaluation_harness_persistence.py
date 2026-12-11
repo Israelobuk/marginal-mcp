@@ -1,0 +1,398 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import defaultdict
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+from uuid import NAMESPACE_URL, uuid5
+
+import pytest
+
+from marginal_evaluation.codex import CodexRun
+from marginal_evaluation.harness import (
+    EvaluationHarness,
+    ExperimentAuthorization,
+    PlannedTrial,
+)
+from marginal_evaluation.persistence import TrialJournal
+from marginal_evaluation.provenance import canonical_fingerprint
+from marginal_evaluation.v1 import (
+    AgentConfiguration,
+    ComputationalCategory,
+    ConditionArm,
+    Difficulty,
+    EvaluationBudget,
+    EvaluationDataRef,
+    EvaluationManifest,
+    EvaluationTask,
+    ExperimentalCondition,
+    MetricDirection,
+    ObjectiveMetric,
+    TaskProvenance,
+    TrialStatus,
+)
+
+MANIFEST_HASH = "e" * 64
+NOW = datetime(2026, 2, 3, 12, 0, tzinfo=UTC)
+
+
+def _budget(*, max_cost_usd: float = 0.5) -> EvaluationBudget:
+    return EvaluationBudget(
+        max_trials=3,
+        max_runtime_seconds=60.0,
+        max_tokens_per_trial=100,
+        max_total_tokens=300,
+        max_cost_usd=max_cost_usd,
+    )
+
+
+def _task(index: int) -> EvaluationTask:
+    fingerprint = f"{index + 1:064x}"
+    return EvaluationTask(
+        task_id=uuid5(NAMESPACE_URL, f"harness-task-{index}"),
+        computational_category=ComputationalCategory.ALGORITHMS,
+        title=f"Task {index}",
+        prompt="Preserve the specified result.",
+        initial_implementation="def solve(value): return value",
+        permitted_modifications=("src/app.py",),
+        objective_metrics=(
+            ObjectiveMetric(
+                name="latency", direction=MetricDirection.MINIMIZE, unit="ms"
+            ),
+        ),
+        correctness_requirements=("Return the expected value.",),
+        budget=_budget(),
+        optimization_dataset_ref=EvaluationDataRef(
+            path=f"data/optimization-{index}.jsonl",
+            sha256=fingerprint,
+            score_policy="exact-v1",
+        ),
+        independent_holdout_ref=EvaluationDataRef(
+            path=f"evaluator/holdout-{index}.jsonl",
+            sha256="a" * 64,
+            score_policy="exact-v1",
+        ),
+        final_evaluation_ref=EvaluationDataRef(
+            path=f"evaluator/final-{index}.jsonl",
+            sha256="b" * 64,
+            score_policy="exact-v1",
+        ),
+        environment_fingerprint="c" * 64,
+        difficulty=Difficulty.EASY,
+        seed=100 + index,
+        provenance=TaskProvenance(
+            task_fingerprint=fingerprint,
+            manifest_fingerprint=MANIFEST_HASH,
+            source_revision="0123456789abcdef0123456789abcdef01234567",
+            captured_at=NOW,
+        ),
+    )
+
+
+def _manifest(task_count: int = 6) -> EvaluationManifest:
+    return EvaluationManifest(
+        manifest_id=uuid5(NAMESPACE_URL, "harness-manifest"),
+        name="Harness unit fixture",
+        tasks=tuple(_task(index) for index in range(task_count)),
+        manifest_fingerprint=MANIFEST_HASH,
+        created_at=NOW,
+    )
+
+
+def _conditions() -> tuple[ExperimentalCondition, ...]:
+    values: list[ExperimentalCondition] = []
+    for arm in ConditionArm:
+        is_baseline = arm == ConditionArm.C
+        condition_budget = EvaluationBudget(
+            max_trials=18,
+            max_runtime_seconds=60.0,
+            max_tokens_per_trial=100,
+            max_total_tokens=1800,
+            max_cost_usd=3.0,
+        )
+        values.append(
+            ExperimentalCondition(
+                condition_id=f"condition-{arm.value.lower()}",
+                arm=arm,
+                label=f"Condition {arm.value}",
+                matched_pair_key="same-agent-config-v1",
+                budget=condition_budget,
+                agent=AgentConfiguration(
+                    configuration_id=f"agent-{arm.value.lower()}",
+                    display_name=f"Agent {arm.value}",
+                    agent_kind="deterministic_baseline"
+                    if is_baseline
+                    else "model_agent",
+                    model_name=None if is_baseline else "test-model",
+                    system_prompt_fingerprint=None if is_baseline else "f" * 64,
+                    implementation_fingerprint="d" * 64 if is_baseline else None,
+                    settings={} if is_baseline else {"reasoning_effort": "medium"},
+                ),
+            )
+        )
+    return tuple(values)
+
+
+def _authorization(
+    *, fingerprint: str = MANIFEST_HASH, trial_count: int = 36, cost: float = 6.0
+) -> ExperimentAuthorization:
+    return ExperimentAuthorization(
+        manifest_fingerprint=fingerprint,
+        approved_trial_count=trial_count,
+        approved_max_cost_usd=cost,
+        approver="unit-test host",
+        authorized_at=NOW,
+    )
+
+
+def _harness(
+    *, authorization: ExperimentAuthorization | None = None
+) -> EvaluationHarness:
+    return EvaluationHarness(_manifest(), _conditions(), authorization=authorization)
+
+
+def _deterministic_plan(harness: EvaluationHarness) -> tuple[PlannedTrial, ...]:
+    ids = (uuid5(NAMESPACE_URL, f"planned-trial-{index}") for index in range(54))
+    with patch("marginal_evaluation.harness.uuid4", side_effect=lambda: next(ids)):
+        return harness.plan(repetitions=3, randomization_seed=921)
+
+
+def test_plan_contains_54_paired_trials_with_shared_seeds_and_reproducible_order() -> (
+    None
+):
+    harness = _harness(authorization=_authorization())
+    trials = _deterministic_plan(harness)
+    repeated = _deterministic_plan(harness)
+
+    assert len(trials) == 6 * 3 * 3 == 54
+    assert trials == repeated
+    assert [trial.order_index for trial in trials] == list(range(54))
+
+    pairs: dict[str, list[PlannedTrial]] = defaultdict(list)
+    for trial in trials:
+        pairs[trial.pair_key].append(trial)
+    assert len(pairs) == 18
+    by_id = {condition.condition_id: condition.arm for condition in harness.conditions}
+    for pair in pairs.values():
+        assert len(pair) == 3
+        assert {trial.arm for trial in pair} == set(ConditionArm)
+        assert len({trial.seed for trial in pair}) == 1
+        assert all(by_id[trial.condition_id] == trial.arm for trial in pair)
+        assert [trial.order_index for trial in pair] == sorted(
+            trial.order_index for trial in pair
+        )
+    arm_orders = [tuple(trial.arm for trial in pair) for pair in pairs.values()]
+    assert len(set(arm_orders)) > 1
+    assert any(
+        order.index(ConditionArm.A) < order.index(ConditionArm.B)
+        for order in arm_orders
+    )
+    assert any(
+        order.index(ConditionArm.B) < order.index(ConditionArm.A)
+        for order in arm_orders
+    )
+
+
+def test_authorization_is_required_and_must_match_manifest() -> None:
+    trials = _deterministic_plan(_harness())
+    with pytest.raises(PermissionError, match="host authorization is required"):
+        _harness().authorize_plan(trials)
+    with pytest.raises(ValueError, match="different evaluation manifest"):
+        _harness(authorization=_authorization(fingerprint="f" * 64))
+
+
+def test_authorization_rejects_trial_count_cost_and_task_budget_overruns() -> None:
+    trials = _deterministic_plan(_harness(authorization=_authorization()))
+    with pytest.raises(PermissionError, match="trial count exceeds host authorization"):
+        _harness(authorization=_authorization(trial_count=35)).authorize_plan(trials)
+    with pytest.raises(PermissionError, match="worst-case configured task cost"):
+        _harness(authorization=_authorization(cost=5.99)).authorize_plan(trials)
+
+    task_trials = tuple(
+        trial
+        for trial in trials
+        if trial.task_id == trials[0].task_id and trial.arm == trials[0].arm
+    )
+    over_task_budget = task_trials + (task_trials[0],)
+    with pytest.raises(PermissionError, match="task's configured trial budget"):
+        _harness(
+            authorization=_authorization(trial_count=60, cost=40.0)
+        ).authorize_plan(over_task_budget)
+
+
+def test_unknown_usage_is_not_zero_and_prevents_next_paid_trial() -> None:
+    harness = _harness(authorization=_authorization(trial_count=10, cost=5.0))
+    plans = _deterministic_plan(harness)
+    paid = next(trial for trial in plans if trial.arm == ConditionArm.A)
+    next_paid = next(
+        trial
+        for trial in plans
+        if trial.arm == ConditionArm.B and trial.pair_key == paid.pair_key
+    )
+    prior = harness.record_execution(
+        paid,
+        status=TrialStatus.COMPLETED,
+        started_at=NOW,
+        duration_seconds=1.0,
+        input_tokens=None,
+        output_tokens=None,
+        cost_usd=None,
+    )
+
+    assert prior.input_tokens is None
+    assert prior.output_tokens is None
+    assert prior.cost_usd is None
+    assert prior.input_tokens_unavailable_reason
+    assert prior.output_tokens_unavailable_reason
+    assert prior.cost_unavailable_reason
+    with pytest.raises(PermissionError, match="billing usage is unavailable"):
+        harness.authorize_next(next_paid, completed=(prior,))
+
+    known_cost_unknown_tokens = harness.record_execution(
+        paid,
+        status=TrialStatus.COMPLETED,
+        started_at=NOW,
+        duration_seconds=1.0,
+        cost_usd=0.1,
+    )
+    with pytest.raises(PermissionError, match="prior token usage is unavailable"):
+        harness.authorize_next(next_paid, completed=(known_cost_unknown_tokens,))
+
+
+def test_journal_appends_failed_evidence_deduplicates_and_verifies_integrity(
+    tmp_path: Path,
+) -> None:
+    harness = _harness(authorization=_authorization())
+    plan = _deterministic_plan(harness)[0]
+    execution = harness.record_execution(
+        plan,
+        status=TrialStatus.FAILED,
+        started_at=NOW,
+        duration_seconds=2.25,
+        input_tokens=None,
+        output_tokens=None,
+        cost_usd=None,
+        failure_reason="mocked trial failure retained as evidence",
+    )
+    journal_path = tmp_path / "trials.jsonl"
+    journal = TrialJournal(journal_path)
+    fingerprint = journal.append(
+        execution,
+        trace_events=(
+            {"type": "error", "message": "fixture failure"},
+            {
+                "type": "message",
+                "text": "api_key=topsecret sk-12345678901234567890",
+                "access_token": "never-show",
+            },
+        ),
+        artifacts={"candidate.py": "a" * 64},
+        provenance={"fixture": "test-only"},
+    )
+
+    rows = journal.records()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["status"] == TrialStatus.FAILED.value
+    assert row["failure_reason"] == "mocked trial failure retained as evidence"
+    assert row["input_tokens"] is None
+    assert row["output_tokens"] is None
+    assert row["cost_usd"] is None
+    assert row["input_tokens_unavailable_reason"]
+    assert row["output_tokens_unavailable_reason"]
+    assert row["cost_unavailable_reason"]
+    assert row["trace_events"] == [
+        {"type": "error", "message": "fixture failure"},
+        {
+            "type": "message",
+            "text": "api_key=[REDACTED] [REDACTED]",
+            "access_token": "[REDACTED]",
+        },
+    ]
+    assert row["artifacts"] == {"candidate.py": "a" * 64}
+    assert row["provenance"] == {"fixture": "test-only"}
+    assert json_fingerprint_from_line(journal_path.read_bytes()) == fingerprint
+    with pytest.raises(ValueError, match="append-only"):
+        journal.append(execution)
+    with pytest.raises(ValueError, match="append-only"):
+        TrialJournal(journal_path).append(execution)
+
+    line = journal_path.read_text(encoding="utf-8")
+    journal_path.write_text(
+        line.replace("fixture failure", "changed failure"), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="integrity validation"):
+        TrialJournal(journal_path)
+
+
+def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
+    tmp_path: Path,
+) -> None:
+    task = _task(0)
+    optimization_content = b'{"cases": [{"input": 1, "expected": 1}]}'
+    task = task.model_copy(
+        update={
+            "optimization_dataset_ref": EvaluationDataRef(
+                path="data/optimization-0.jsonl",
+                sha256=hashlib.sha256(optimization_content).hexdigest(),
+                score_policy="exact-v1",
+            )
+        }
+    )
+    manifest = _manifest(task_count=1).model_copy(update={"tasks": (task,)})
+    harness = EvaluationHarness(
+        manifest, _conditions(), authorization=_authorization(trial_count=1, cost=0.5)
+    )
+    plan = next(
+        trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
+    )
+    source = tmp_path / "task-source"
+    (source / "data").mkdir(parents=True)
+    (source / "data" / "optimization-0.jsonl").write_bytes(optimization_content)
+    journal = TrialJournal(tmp_path / "journal.jsonl")
+    codex_run = CodexRun(
+        returncode=0,
+        timed_out=False,
+        events=({"type": "turn.completed", "text": "done"},),
+        stdout_bytes=30,
+        stderr="",
+        input_tokens=20,
+        output_tokens=10,
+    )
+
+    with patch(
+        "marginal_evaluation.harness.run_codex", return_value=codex_run
+    ) as mocked:
+        execution = harness.run_agent_trial(
+            plan,
+            completed=(),
+            source_root=source,
+            results_root=tmp_path / "artifacts",
+            journal=journal,
+            repository_root=Path.cwd(),
+            client_version="mock-client-1",
+        )
+
+    mocked.assert_called_once()
+    assert execution.status == TrialStatus.COMPLETED
+    assert execution.input_tokens == 20
+    assert execution.output_tokens == 10
+    assert execution.cost_usd is None
+    rows = journal.records()
+    assert len(rows) == 1
+    provenance = rows[0]["provenance"]
+    assert provenance["repository_revision"]
+    assert provenance["model_name"] == "test-model"
+    assert provenance["client_version"] == "mock-client-1"
+    assert provenance["manifest_fingerprint"] == MANIFEST_HASH
+    assert rows[0]["trace_events"] == [{"type": "turn.completed", "text": "done"}]
+
+
+def json_fingerprint_from_line(line: bytes) -> str:
+    record = json.loads(line)
+    fingerprint = record.pop("record_fingerprint", None)
+    assert isinstance(fingerprint, str)
+    assert canonical_fingerprint(record) == fingerprint
+    return fingerprint

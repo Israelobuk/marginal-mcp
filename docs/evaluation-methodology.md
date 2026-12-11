@@ -1,0 +1,112 @@
+# M10 controlled agent evaluation methodology
+
+## Status
+
+The harness, versioned contracts, evaluator-side scoring helpers, statistical
+utilities, and six local task fixtures are under development. No real agent
+trials have been run, and this repository contains no results comparing Codex
+with and without Marginal. The pilot is prepared but not authorized: selecting a
+model and approving the total trial budget are required first. M10 is incomplete.
+
+M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
+model/provider dependency.
+
+## Conditions and controls
+
+- **A:** Codex with ordinary filesystem, terminal, test, and benchmarking tools.
+- **B:** the same Codex model and reasoning effort, task prompt, initial files,
+  dependencies, machine, seed, time allowance, and budget, with Marginal's
+  explicitly configured MCP server and pinned Marginal skill added.
+- **C:** a deterministic, non-LLM task-specific reference strategy when
+  applicable. This is reported separately from the A/B agent comparison.
+
+The scheduler assigns one shared seed to each matched task/repetition block and
+randomizes arm order with a recorded seed. Each trial receives a fresh directory
+populated only from hash-checked declared task inputs. Condition B installs the
+hash-pinned skill and gets the host-configured Marginal server. Condition A does
+not receive that server or skill. Failed, timed-out, cancelled, and incomplete
+trials remain evidence and are not silently dropped.
+
+Budget scopes are explicit: each task budget caps that task's aggregate runs
+within one condition, while each condition budget caps the whole arm. Runtime
+and token ceilings are per trial; total tokens, trial count, and cost are
+aggregated at the task and arm levels. The host authorization separately caps
+the combined proposed cost and model-trial count across A and B. These are
+preflight and observed-usage checks; they cannot cap charges inside an
+already-running provider request.
+
+## Holdout and execution limits
+
+The task fixtures keep optimization, holdout, and final-evaluation files in
+separate locations. The task export omits evaluator references and scoring
+policy. `evaluation/tasks/README.md` documents the critical limitation: the
+fixtures are in the repository, so an agent with repository-wide read access
+could inspect their holdouts. They are not secret or secure holdouts. A pilot
+must execute from a separate fresh workspace and the installed Codex sandbox
+must be verified to deny access to the repository and evaluator store before
+the data can be considered protected. The harness does not claim that a
+subprocess or Docker is complete security isolation.
+
+The independent scoring helpers accept observations from a trusted evaluator,
+check evaluator-data path containment and hashes, calculate objective direction
+and constraints, and never run candidate code. Candidate execution still
+requires host review and explicit approval under the existing approval model.
+An MCP request or agent-generated candidate cannot approve its own code.
+
+The Codex CLI currently exposes JSONL events and a workspace-write sandbox flag.
+The adapter starts it with a fresh workspace, `--ignore-user-config`, and an
+explicit model, recording redacted events and token counts when usage telemetry
+is supplied. Its documented CLI has no hard per-trial token ceiling. A wall-clock
+limit is enforced; observed token and cost limits are checked after a run, not
+atomically during a model request. Therefore no paid pilot may start until the
+host approves a concrete exposure and budget, and the report must say when
+provider billing telemetry is unavailable. The configured cost ceiling is not
+a hard guarantee against an in-flight provider charge.
+
+## Pilot design
+
+`evaluation/configs/pilot.toml` specifies six task categories, three independent
+repetitions per task for each agent condition, and a deterministic order seed.
+That is 18 Condition A plus 18 Condition B trials, the 36-real-agent-trial
+minimum. The scheduler also creates 18 Condition C slots, but the deterministic
+search/evaluation adapter is not implemented; no C result can be collected yet.
+Condition C remains separate and does not count toward the 36.
+
+Before launching any pilot trial, implement and review the Condition C adapter,
+then record and approve the exact Codex model identifier
+and version, reasoning setting, client version, MCP server and skill hashes,
+repository commit, environment fingerprint, trial and cost ceilings, and the
+actual paid or subscription execution boundary. Stop rather than silently
+expanding a budget. The 120-trial expanded study requires a separate protocol
+and fresh explicit authorization.
+
+## Outcomes and analysis
+
+The six categories are algorithms, ML inference, databases, numerical
+computation, concurrency, and data processing. Each task declares correctness,
+objective direction, hard constraints, split references, provenance, and a
+budget. A human or independent evaluator validates final artifacts without
+accepting self-reported performance claims.
+
+Primary comparisons are paired by task and repetition. Numeric statistics
+operate on task-level aggregates rather than treating timing repetitions as
+independent tasks. The statistics module provides descriptive means, medians,
+sample standard deviations, seeded paired bootstrap intervals, absolute and
+relative effects, effect sizes, and task-level wins/ties/losses. Binary paired
+outcomes use an exact McNemar test. Fewer than five matched tasks are marked
+insufficient for inference; six pilot tasks still support only an exploratory
+result, not broad claims. Tail latency needs enough observations and will be
+reported unavailable where the sample is too small.
+
+## Local checks
+
+Run fixture checks without invoking an agent or candidate:
+
+```powershell
+uv run python -m unittest discover -s evaluation/tasks -p 'test_*.py'
+uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py
+```
+
+These checks validate schemas, hashes, task fixtures, isolation exports,
+redaction, scoring logic, and statistical calculations. They do not constitute
+real Codex trials or measured Marginal benefits.
