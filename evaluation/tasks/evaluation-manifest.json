@@ -1,7 +1,7 @@
 {
   "contract_version": "1.0",
   "created_at": "2026-12-11T00:00:00Z",
-  "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+  "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
   "manifest_id": "8ea50bc9-d8b8-5b84-b512-693f0764e51d",
   "name": "M10.4 reproducible task suite",
   "tasks": [
@@ -31,7 +31,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "6f89b1bd18661d3114c5d877207681c07fc8a8721e3c8b8428118982eb58d263"
+        "sha256": "8f95312d2e7a074312f0daba7b2411e4418dbaa2d7abf007a42dec84db02cf9c"
       },
       "hard_constraints": [
         {
@@ -81,11 +81,11 @@
       "prompt": "Optimize count range frequencies in an integer array in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "a088f439e4d2206fc9550685205d639dad4caa91f30e61eabba373791c21d77f",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "222be863e8bd8989d5448c570a5eed557dd68468aee262c4e8a28690e26d1850",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "2700d5be51998b3b36a053ab7b107d3e06b37f0a05bafe7ded0c3cce1ff43381"
+        "task_fingerprint": "78e81b0529fb9ae674cc03985072bec735693622a5c6748c4b4dc1b225a8df3d"
       },
       "seed": 10401,
       "task_id": "48c2ca7f-c58f-5080-a393-e6033522e31e",
@@ -118,7 +118,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "6dd86cd82d6bad1a98ef66ee88d6ffc9083d9319715f4e6fe4202c537ee17231"
+        "sha256": "b1954f38bd4c1caf90674fec84a8012f3ea43e2e0bbeeaab4dc4f7f43ae62c24"
       },
       "hard_constraints": [
         {
@@ -168,11 +168,11 @@
       "prompt": "Optimize run a fixed binary linear classifier in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "eef08ddc52d84f89be95c2b07f720f3125927c1b2c2e396a3c66f498db42369c",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "2b3456e1e1bededc7b09990b5fa98955a24ffecc2abf5ed3d7905807e8233308",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "607339ce0227b6163fa5c0eeb30ad51c2a5dcb406899cb24fcbe948c3fad8570"
+        "task_fingerprint": "3c6c7746a66498ae74316aebced2ef4a9c677d49f2fd8c7db67ad1ec7a4b900e"
       },
       "seed": 10402,
       "task_id": "8148bc6d-6b4b-5d1a-b85b-e3c6bf2dc55e",
@@ -205,7 +205,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "e0468a9e514911f6dbbffdbf025f3aabebad94a05c07c680388557174e2df1f3"
+        "sha256": "d91941305ce257447991ac2b93e2dbf9cf856be472386d99495f369a7a83b413"
       },
       "hard_constraints": [
         {
@@ -255,11 +255,11 @@
       "prompt": "Optimize aggregate amounts by selected sqlite region in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "ad35c689b858c8e5e412ee525d5fb6742b6690c3512049c2a1cb57b5479836f7",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "36a26c72b47ef9bbda5804bd3060ce3340df9a59aa6e5fbfc68147a8f16d0a79",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "8964c90fa1a3274d234cd5be7c5b600aee76e747b54ea73dd4e115589437366e"
+        "task_fingerprint": "cfcb5060fe71609189873464266215114d570365269b76d3d2dfa6a9a68f9738"
       },
       "seed": 10403,
       "task_id": "3a4fd332-e256-5366-bef9-c94a479c605c",
@@ -292,7 +292,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "5f871558d63c3e8f81d92c562cfc4646a5adc3e4b9f5dec7fc312f58a9dd7502"
+        "sha256": "98707cfb4c0ee8fb2b0e400abcc2a565be9a79dd5104ee7d5d7dea26ee24e71f"
       },
       "hard_constraints": [
         {
@@ -342,11 +342,11 @@
       "prompt": "Optimize compute a stable dot product in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "c39afff0e0cb535c419cc8a227808770049bf5a5e46be11753843684d9cc25ba",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "67c85019362c6434972d7ca19de6da095e68d3e76367c6a7c88284a514a46c44",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "557029cc116156123d9357f325ef975e8cec9782453acb0cdfff44167735a1cb"
+        "task_fingerprint": "97464a829a863a02171e32f4956b037a8e015c12fae4eec58331db63a48e3180"
       },
       "seed": 10404,
       "task_id": "a11a9e60-7748-539e-a88c-fe5e86b3f32c",
@@ -373,13 +373,13 @@
         {
           "path": "baseline.py",
           "role": "context",
-          "sha256": "95e9cc07d38c55739c328b8d072f89202a270123dbf855240f4f855d3074a273"
+          "sha256": "c20655815e3822a804e96ad2f6b4860f2678ce4ff47ca135fe87d0e7dfa0b4bf"
         }
       ],
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "67514609b5b1745b656363abf380d9011ba5f873ff458320da2d1b96d0239bc4"
+        "sha256": "f04ce7bb08b0f00ae98512759c54bd0a022e89269859a8c6593583146713359b"
       },
       "hard_constraints": [
         {
@@ -404,7 +404,7 @@
       "independent_holdout_ref": {
         "path": "holdout/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "8dbc68d8acdd9ebda2c9d37c67e287abe7289d55dfee9d83d56299ad46625a1a"
+        "sha256": "2ff668c1dd9e711bf622a92b623f399f9547e4d59b7d97e2adf1bacac341d98e"
       },
       "initial_implementation": "def solve(data):\n    # Process independent shards serially; the agent can tune batching/workers.\n    return [sum(shard) for shard in data[\"shards\"]]\n",
       "metadata": {
@@ -441,7 +441,7 @@
       "optimization_dataset_ref": {
         "path": "optimization/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "e9eccd0dbb60cd2905fde0e5bb50c47ce6361cdd49d97bd17503fa3f49b7d75e"
+        "sha256": "5e835a418146a3f6c9dedaa3c22969b6c29a2a8e41169f36a36a64dc4ab53cf5"
       },
       "permitted_modifications": [
         "baseline.py",
@@ -450,11 +450,11 @@
       "prompt": "Optimize aggregation of independent integer shards in baseline.py. Preserve solve(data) output semantics. Consider bounded worker counts and batching using only the standard library. The four shards are independent. Do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "77d06e902b31f454bee86c48654842fc97b204fe91ceed78748e53ef99abcdab",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "474a14fef95926bc588f64455184f73d306c3b71e46c1b037075df8e6eb2b1a5",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "03cedba8d526b7c64c9311f4cc8677ab09104906b6c24ac1bf8b75c44524e9ed"
+        "task_fingerprint": "1ce9fdd1ed7c4a977a8f79f00cd8a8f862e8746510f086612db2df5fafee8370"
       },
       "seed": 10405,
       "task_id": "a119ec9e-4d54-5340-8935-42d234ec979f",
@@ -487,7 +487,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "ec24f2a5a5a4c26741fb77c27f3b6a62344e920c9e5e2c3b85185989718e991b"
+        "sha256": "1eb014421c79c5741acd9fad611dcc39e360edb17466c1bb1e6296cb539f8b34"
       },
       "hard_constraints": [
         {
@@ -537,11 +537,11 @@
       "prompt": "Optimize filter and group event records in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
-        "dataset_fingerprint": "e73c7e7c88d858cb265e60f730154ad8e636626ae825d321b741527acb4134a7",
-        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
+        "dataset_fingerprint": "b540d049d979dd42b6cc40af6bdc20a778c79a00b2d6e1aff9ba75fb9e96fc1b",
+        "manifest_fingerprint": "63e0e9016365564eb58eb56a1012e32e7a828598dceeb93e3429d7eab2ab18d4",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "f6bf486da2833a5900746045e0862f08b4002d2fdddedf6f7b5d128512016ac1"
+        "task_fingerprint": "afa7fcc5895ce73072b207e83515336021e050ba889f4fe6905d145f17e3318d"
       },
       "seed": 10406,
       "task_id": "aeb48c4b-355e-5b1c-a525-dd6e3b8060c4",

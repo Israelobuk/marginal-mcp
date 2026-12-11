@@ -9,6 +9,10 @@ The deterministic order seed is recorded in the pilot configuration. The
 fixture checks have no dependency on an agent client and do not measure
 performance.
 
+Evaluation task files are pinned by raw-byte SHA-256 digests. `.gitattributes`
+forces LF checkout for `evaluation/tasks/**`; keep these files normalized when
+editing so `core.autocrlf` cannot change task fingerprints by platform.
+
 ## Reproduce local fixture and harness checks
 
 From the repository root in PowerShell:
@@ -24,6 +28,22 @@ uv build
 
 The test suite must not be described as a pilot. It does not invoke Codex or
 measure agent-created implementations.
+
+## Render a retained EvaluationReport
+
+Given a JSON `EvaluationReport` produced from independently scored evidence,
+render it deterministically with:
+
+```powershell
+uv run python -m marginal_evaluation.report path\to\evaluation-report.json
+```
+
+The renderer validates the report contract and content fingerprint, lists trial
+statuses and measured overhead, preserves explicit unavailable telemetry, and
+prints stored task-paired comparisons without pooling repeated timings across
+tasks. It does not establish that trials were real client sessions, that
+holdouts were isolated, or that the pilot was authorized. Do not create a report
+from fixture-agent tests and present it as real-agent evidence.
 
 ## Requirements before any pilot run
 
