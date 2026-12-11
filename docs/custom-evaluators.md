@@ -35,7 +35,7 @@ For `roc_auc`, expected values are binary labels and actual values are finite nu
 
 ## Adding a custom metric
 
-Custom metric implementation code belongs to trusted host software. The Python `MetricRegistry` API registers a callable under a stable identifier, records its unit, and requires an explicit host approval flag. The manifest contains only the metric identifier, scalar JSON options, and a SHA-256 pin for each implementation. The pin is calculated from the inspectable Python source and code object. Registration, startup validation, and each calculation verify that the implementation still matches the pin.
+Custom metric implementation code belongs to trusted host software. The Python `MetricRegistry` API registers a callable under a stable identifier, records its unit, and requires an explicit host approval flag. The manifest contains only the metric identifier, scalar JSON options, and a SHA-256 pin for each implementation. The pin covers the complete defining Python source module, the callable's inspectable source, and its code object. Registration, startup validation, and each calculation verify that those bytes still match the pin. Imported dependency modules and runtime package versions are not included in this fingerprint; the host must review and pin that environment separately.
 
 The built-in `marginal serve` command uses the default registry, which includes the metric IDs listed above. A host application that has reviewed custom metric code can inject its registry through `create_server`; MCP arguments still cannot load or supply code:
 

@@ -19,7 +19,7 @@
   "data": ["optimization.json", "holdout.json"],
   "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
   "warmups": 2,
-  "repetitions": 16,
+  "repetitions": 32,
   "max_repetitions": 64,
   "resource_limits": {"max_runtime_seconds": 30.0},
   "seed": 42,

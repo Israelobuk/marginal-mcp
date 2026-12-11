@@ -1,4 +1,6 @@
+import importlib.util
 import json
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
@@ -178,6 +180,48 @@ def test_custom_metric_is_registered_by_host_and_never_supplied_in_spec() -> Non
             {"type": "custom", "metrics": ["first"], "code": "print(1)"},
             registry=registry,
         )
+
+
+def test_custom_metric_pin_covers_module_source_and_fails_closed_if_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_path = tmp_path / "trusted_metric.py"
+    module_path.write_text(
+        "def score(expected, actual, options):\n    return float(len(actual))\n",
+        encoding="utf-8",
+    )
+    spec = importlib.util.spec_from_file_location("trusted_metric", module_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    registry = MetricRegistry()
+    registry.register("score", module.score, unit="count", host_approved=True)
+    original_sha256 = registry.implementation_sha256("score")
+
+    module_path.write_text(
+        module_path.read_text(encoding="utf-8") + "\n# reviewed module changed\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="changed after registration"):
+        registry.implementation_sha256("score")
+
+    module_path.write_text(
+        "def score(expected, actual, options):\n    return float(len(actual))\n",
+        encoding="utf-8",
+    )
+    original_read_bytes = Path.read_bytes
+
+    def fail_source_read(path: Path) -> bytes:
+        if path == module_path:
+            raise OSError("source unavailable")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", fail_source_read)
+    with pytest.raises(ValueError, match="source module must be readable"):
+        registry.implementation_sha256("score")
+
+    assert len(original_sha256) == 64
 
 
 def test_workload_uses_pinned_split_and_stable_seeded_order() -> None:

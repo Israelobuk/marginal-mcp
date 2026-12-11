@@ -8,6 +8,8 @@ The Python package includes domain contracts, non-executing workload preparation
 
 The project is backend-only and local-first, with Python candidates and local stdio MCP transport. Optional restricted Docker execution is host-selected and currently supported on Linux; it does not make arbitrary untrusted code safe. See [Security](docs/security.md) for execution limits and the threat model.
 
+M9 adds approved workload discovery, non-executing project preparation, explicit host approval, and reusable evaluation across algorithm, classification, and database workloads. See [the M9 demonstrations](examples/m9/README.md) and [measured results](docs/results.md#m9-general-purpose-workloads); the M9 milestone remains open until its final Linux and Windows CI runs pass.
+
 ## Development
 
 Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). From the repository root:

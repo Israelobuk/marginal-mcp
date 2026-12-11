@@ -8,6 +8,7 @@ import marshal
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
 
 
@@ -147,21 +148,32 @@ class MetricRegistry:
 
 
 def metric_implementation_sha256(implementation: MetricFunction) -> str:
-    """Fingerprint the inspectable host source that defines a metric callable.
+    """Fingerprint a metric callable and its defining source module.
 
     Requiring inspectable source intentionally rejects opaque/native callables:
     an approved manifest must pin code that the host can independently identify.
+    Including the module bytes also catches changes to helpers and constants in
+    the same source file. Imported dependency modules are not included.
     """
     try:
         source = inspect.getsource(implementation)
         code = implementation.__code__
+        source_path = inspect.getsourcefile(implementation)
     except (OSError, TypeError) as exc:
         raise ValueError(
             "metric implementation must have inspectable host source"
         ) from exc
     except AttributeError as exc:
         raise ValueError("metric implementation must be a Python function") from exc
-    material = source.encode("utf-8") + marshal.dumps(code)
+    if source_path is None:
+        raise ValueError("metric implementation must have a readable source module")
+    try:
+        module_source = Path(source_path).read_bytes()
+    except OSError as exc:
+        raise ValueError(
+            "metric implementation source module must be readable"
+        ) from exc
+    material = b"\0".join((module_source, source.encode("utf-8"), marshal.dumps(code)))
     return hashlib.sha256(material).hexdigest()
 
 

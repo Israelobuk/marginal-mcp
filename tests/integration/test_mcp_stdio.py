@@ -48,6 +48,86 @@ def _payload(result: Any) -> dict[str, Any]:
     raise AssertionError("MCP tool response did not contain a JSON object")
 
 
+def test_stdio_rejects_invalid_optimize_policy_without_corrupting_session(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = root / "benchmarks" / "algorithms" / "manifest.json"
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "host.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'marginal.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            result = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "integer JSON budget",
+                        "workload_id": "sort-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {
+                            "max_trials": 1,
+                            "max_runtime_seconds": 120,
+                        },
+                    },
+                )
+            )
+            assert result["workload_id"] == "sort-v1"
+            assert len(result["session_id"]) == 36
+
+            rejected = await client.call_tool(
+                "optimize",
+                {
+                    "session_id": result["session_id"],
+                    "selection_policy": {
+                        "type": "lexicographic",
+                        "metrics": ["function_latency_ms", "peak_rss_bytes"],
+                    },
+                },
+            )
+            assert rejected.isError
+            assert "INVALID_ARGUMENT" in str(rejected.content)
+
+            stored = _payload(
+                await client.call_tool(
+                    "get_session", {"session_id": result["session_id"]}
+                )
+            )
+            assert stored["session"]["selection_policy"] is None
+
+    asyncio.run(exercise())
+
+
 def test_stdio_client_discovers_and_executes_approved_workflow(
     tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
 ) -> None:
@@ -147,7 +227,9 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                             ],
                             "budget": {
                                 "max_trials": 3,
-                                "max_runtime_seconds": 120.0,
+                                # JSON clients often serialize integral runtime
+                                # values as integer tokens rather than 120.0.
+                                "max_runtime_seconds": 120,
                             },
                         },
                     )

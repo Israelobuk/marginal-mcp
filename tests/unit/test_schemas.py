@@ -26,9 +26,35 @@ from marginal.schemas import (
     ValidationStatus,
     Workload,
 )
+from marginal.server import _SessionBudget
 
 HASH = "a" * 64
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def test_mcp_session_budget_accepts_finite_json_numbers() -> None:
+    assert (
+        _SessionBudget.model_validate(
+            {"max_trials": 3, "max_runtime_seconds": 90}
+        ).max_runtime_seconds
+        == 90.0
+    )
+    assert (
+        _SessionBudget.model_validate(
+            {"max_trials": 3, "max_runtime_seconds": 90.5}
+        ).max_runtime_seconds
+        == 90.5
+    )
+
+
+@pytest.mark.parametrize(
+    "value", [True, "90", float("nan"), float("inf"), float("-inf"), 10**1000]
+)
+def test_mcp_session_budget_rejects_non_json_or_nonfinite_numbers(
+    value: object,
+) -> None:
+    with pytest.raises(ValidationError):
+        _SessionBudget.model_validate({"max_trials": 3, "max_runtime_seconds": value})
 
 
 def test_session_checks_metric_uniqueness_and_units() -> None:

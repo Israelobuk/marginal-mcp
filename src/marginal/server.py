@@ -24,7 +24,7 @@ import numpy as np
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from marginal.benchmark.evaluator import (
     DEFAULT_METRIC_REGISTRY,
@@ -81,6 +81,26 @@ class _StrictModel(BaseModel):
 class _SessionBudget(_StrictModel):
     max_trials: int = Field(gt=0)
     max_runtime_seconds: float = Field(gt=0, allow_inf_nan=False)
+
+    @field_validator("max_runtime_seconds", mode="before")
+    @classmethod
+    def finite_json_number(cls, value: Any) -> float:
+        # JSON clients commonly encode whole-valued numbers as integers. Accept
+        # those while retaining strict rejection of booleans and numeric strings.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            # ValueError is required here so Pydantic reports a validation error.
+            raise ValueError(  # noqa: TRY004
+                "max_runtime_seconds must be a finite JSON number"
+            )
+        try:
+            parsed = float(value)
+        except OverflowError as exc:
+            raise ValueError(
+                "max_runtime_seconds must be a finite JSON number"
+            ) from exc
+        if not math.isfinite(parsed):
+            raise ValueError("max_runtime_seconds must be a finite JSON number")
+        return parsed
 
 
 class _Selection(_StrictModel):
@@ -1072,7 +1092,9 @@ def create_server(
             session = repository.get_session(session_id)
             if selection_policy is not None:
                 policy = SelectionPolicy.model_validate(selection_policy.model_dump())
-                session = session.model_copy(update={"selection_policy": policy})
+                session = OptimizationSession.model_validate(
+                    {**session.model_dump(), "selection_policy": policy}
+                )
                 with repository.transaction():
                     repository.put_session(session)
             outcome = orchestrator.recommend(session_id)
