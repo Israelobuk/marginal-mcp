@@ -15,6 +15,7 @@ from uuid import UUID, uuid4, uuid5
 from marginal.benchmark.adapter import Adapter
 from marginal.benchmark.docker_adapter import DockerAdapter, DockerLimits
 from marginal.benchmark.engine import AdapterFactory, run_benchmark, to_domain_result
+from marginal.benchmark.evaluator import DEFAULT_METRIC_REGISTRY, MetricRegistry
 from marginal.benchmark.workload import load_workload
 from marginal.config import MarginalConfig
 from marginal.core.approval import ApprovalRegistry, ApprovedSnapshot
@@ -69,11 +70,13 @@ class Orchestrator:
         config: MarginalConfig,
         *,
         metric_units: Mapping[str, str],
+        metric_registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
         clock: Callable[[], float] = time.monotonic,
         wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.repository = repository
         self._config = config
+        self._metric_registry = metric_registry
         self._adapter_factory: AdapterFactory | None = None
         if config.execution_backend == "docker":
             if sys.platform != "linux":
@@ -240,7 +243,11 @@ class Orchestrator:
                 )
 
             approved_workload = load_workload(
-                snapshot, split, repetitions=repetitions, seed=seed
+                snapshot,
+                split,
+                repetitions=repetitions,
+                seed=seed,
+                metric_registry=self._metric_registry,
             )
 
             ledger = self._ledger(session)
@@ -306,6 +313,7 @@ class Orchestrator:
                     deadline=reservation.deadline,
                     cancelled=cancelled,
                     adapter_factory=self._adapter_factory,
+                    metric_registry=self._metric_registry,
                 )
                 domain_result, measurements = to_domain_result(running.id, run)
                 charged = ledger.settle(reservation.reservation_id, status=run.status)

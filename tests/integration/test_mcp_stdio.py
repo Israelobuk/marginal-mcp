@@ -20,6 +20,9 @@ from mcp.types import (
 )
 
 _TOOLS = {
+    "list_workloads",
+    "describe_workload",
+    "list_candidates",
     "create_session",
     "register_candidate",
     "benchmark",
@@ -45,7 +48,9 @@ def _payload(result: Any) -> dict[str, Any]:
     raise AssertionError("MCP tool response did not contain a JSON object")
 
 
-def test_stdio_client_discovers_and_executes_approved_workflow(tmp_path: Path) -> None:
+def test_stdio_client_discovers_and_executes_approved_workflow(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
     async def exercise() -> None:
         root = Path(__file__).resolve().parents[2]
         manifest = root / "benchmarks" / "algorithms" / "manifest.json"
@@ -70,12 +75,41 @@ def test_stdio_client_discovers_and_executes_approved_workflow(tmp_path: Path) -
             command=sys.executable,
             args=["-m", "marginal", "serve", "--config", str(config)],
             cwd=root,
+            env=coverage_subprocess_environment,
         )
         async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
             async with ClientSession(read_stream, write_stream) as client:
                 await client.initialize()
                 tools = await client.list_tools()
                 assert {tool.name for tool in tools.tools} == _TOOLS
+
+                catalog = _payload(
+                    await client.call_tool("list_workloads", {"limit": 50})
+                )
+                assert any(
+                    item["workload_id"] == "sort-v1" for item in catalog["items"]
+                )
+                detail = _payload(
+                    await client.call_tool(
+                        "describe_workload", {"workload_ref": "sort-v1"}
+                    )
+                )
+                assert detail["workload"]["evaluation_method"] == "exact"
+                assert detail["workload"]["approved_candidate_count"] == 5
+                assert "candidates" not in detail
+                page = _payload(
+                    await client.call_tool(
+                        "list_candidates",
+                        {"workload_ref": "sort-v1", "limit": 2},
+                    )
+                )
+                assert len(page["items"]) == 2
+                assert page["next_cursor"]
+                assert len(page["items"][0]["artifact_fingerprint"]) == 64
+                assert str(root) not in json.dumps(
+                    {"catalog": catalog, "detail": detail, "page": page}
+                )
+                assert "optimization.json" not in json.dumps(detail)
 
                 denied = await client.call_tool(
                     "create_session",
@@ -221,7 +255,9 @@ def test_stdio_client_discovers_and_executes_approved_workflow(tmp_path: Path) -
     asyncio.run(exercise())
 
 
-def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
+def test_stdio_timeout_persists_budget_and_stops_worker(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
     async def exercise() -> None:
         root = Path(__file__).resolve().parents[2]
         workspace = tmp_path / "approved-timeout"
@@ -270,6 +306,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
             "warmups": 0,
             "repetitions": 1,
             "max_repetitions": 1,
+            "resource_limits": {"max_runtime_seconds": 0.25},
             "seed": 42,
             "allowed_seeds": [42],
             "evaluator": {"type": "exact"},
@@ -297,6 +334,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
             command=sys.executable,
             args=["-m", "marginal", "serve", "--config", str(config)],
             cwd=root,
+            env=coverage_subprocess_environment,
         )
         async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
             async with ClientSession(read_stream, write_stream) as client:
@@ -316,7 +354,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
                             ],
                             "budget": {
                                 "max_trials": 1,
-                                "max_runtime_seconds": 0.5,
+                                "max_runtime_seconds": 10.0,
                             },
                         },
                     )
@@ -359,7 +397,9 @@ def test_stdio_timeout_persists_budget_and_stops_worker(tmp_path: Path) -> None:
     asyncio.run(exercise())
 
 
-def test_stdio_cancellation_stops_worker_and_persists_charge(tmp_path: Path) -> None:
+def test_stdio_cancellation_stops_worker_and_persists_charge(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
     async def exercise() -> None:
         root = Path(__file__).resolve().parents[2]
         workspace = tmp_path / "approved"
@@ -431,6 +471,7 @@ def test_stdio_cancellation_stops_worker_and_persists_charge(tmp_path: Path) -> 
             command=sys.executable,
             args=["-m", "marginal", "serve", "--config", str(config)],
             cwd=root,
+            env=coverage_subprocess_environment,
         )
         async with stdio_client(parameters) as (read_stream, write_stream):  # noqa: SIM117
             async with ClientSession(read_stream, write_stream) as client:

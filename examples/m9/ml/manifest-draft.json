@@ -1,0 +1,34 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m9-linear-classifier-local-v1",
+  "description": "Compare equivalent binary logistic prediction pipelines on a deterministic local fixture.",
+  "adapter": "python",
+  "candidates": {
+    "probability_threshold": ["probability_threshold.py"],
+    "logit_threshold": ["logit_threshold.py"]
+  },
+  "entrypoints": {
+    "probability_threshold": "probability_threshold.py",
+    "logit_threshold": "logit_threshold.py"
+  },
+  "candidate_metadata": {
+    "probability_threshold": {"description": "Computes a sigmoid probability, then applies the 0.5 threshold."},
+    "logit_threshold": {"description": "Applies the mathematically equivalent zero-logit threshold without computing sigmoid."}
+  },
+  "configurations": {"probability_threshold": {}, "logit_threshold": {}},
+  "data": ["optimization.json", "holdout.json"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "warmups": 2,
+  "repetitions": 16,
+  "max_repetitions": 64,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 42,
+  "evaluator": {"type": "classification", "metrics": ["accuracy"]},
+  "metrics": {
+    "accuracy": "ratio",
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "cpu_seconds": "s",
+    "peak_rss_bytes": "bytes"
+  }
+}

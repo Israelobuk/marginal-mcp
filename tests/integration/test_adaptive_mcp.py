@@ -27,7 +27,7 @@ def _payload(result: Any) -> dict[str, Any]:
 
 
 def test_adaptive_mcp_response_is_predicted_and_candidate_is_registerable(
-    tmp_path: Path,
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
 ) -> None:
     async def exercise() -> None:
         root = Path(__file__).resolve().parents[2]
@@ -59,6 +59,7 @@ def test_adaptive_mcp_response_is_predicted_and_candidate_is_registerable(
             command=sys.executable,
             args=["-m", "marginal", "serve", "--config", str(config_path)],
             cwd=root,
+            env=coverage_subprocess_environment,
         )
         async with (
             stdio_client(server_parameters) as (read_stream, write_stream),

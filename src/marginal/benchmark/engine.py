@@ -12,7 +12,12 @@ from uuid import UUID
 import numpy as np
 
 from marginal.benchmark.adapter import Adapter
-from marginal.benchmark.evaluator import ExactEvaluator
+from marginal.benchmark.evaluator import (
+    DEFAULT_METRIC_REGISTRY,
+    ExactEvaluator,
+    MetricRegistry,
+    create_evaluator,
+)
 from marginal.benchmark.python_adapter import PythonAdapter
 from marginal.benchmark.workload import WorkloadCase, load_workload
 from marginal.core.approval import ApprovedSnapshot
@@ -58,6 +63,7 @@ class BenchmarkResult:
     startup_seconds: float
     setup_seconds: float
     teardown_seconds: float
+    quality_metrics: tuple[tuple[str, float, str, int], ...] = ()
 
 
 AdapterFactory = Callable[[ApprovedSnapshot, str, float, Callable[[], bool]], Adapter]
@@ -119,6 +125,19 @@ def to_domain_result(
                     measurement_scope=scope,
                 )
             )
+
+    for metric, value, unit, sample_index in result.quality_metrics:
+        measurements.append(
+            Measurement(
+                experiment_id=experiment_id,
+                metric=metric,
+                value=value,
+                unit=unit,
+                sample_index=sample_index,
+                pair_id=f"quality-block-{sample_index}",
+                measurement_scope="workload_quality",
+            )
+        )
 
     total_attempts = sum(not sample.warmup for sample in result.samples)
     summaries: list[DistributionSummary] = []
@@ -211,8 +230,15 @@ def run_benchmark(
     deadline: float,
     cancelled: Callable[[], bool] = lambda: False,
     adapter_factory: AdapterFactory | None = None,
+    metric_registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
 ) -> BenchmarkResult:
-    workload = load_workload(snapshot, split, repetitions=repetitions, seed=seed)
+    workload = load_workload(
+        snapshot,
+        split,
+        repetitions=repetitions,
+        seed=seed,
+        metric_registry=metric_registry,
+    )
     run_count = repetitions if repetitions is not None else workload.repetitions
     if run_count < 1 or run_count > workload.max_repetitions:
         raise DomainError(
@@ -238,7 +264,9 @@ def run_benchmark(
     status: Literal["completed", "failed", "timeout", "cancelled"] = "completed"
     correctness_state: Literal["passed", "failed", "unknown"] = "passed"
     startup = setup = teardown = 0.0
-    evaluator = ExactEvaluator()
+    evaluator = create_evaluator(workload.evaluator, registry=metric_registry)
+    exact_evaluator = isinstance(evaluator, ExactEvaluator)
+    quality_values: list[tuple[Any, Any]] = []
     adapter_entered = False
     adapter = (
         PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
@@ -259,7 +287,15 @@ def run_benchmark(
             sample_start = time.perf_counter_ns()
             try:
                 invocation = adapter.invoke(case.input_value)
-                evaluated = evaluator.evaluate(case.expected, invocation.output)
+                if exact_evaluator:
+                    evaluated = evaluator.evaluate(case.expected, invocation.output)
+                    sample_correct = evaluated.correct
+                    reason = evaluated.reason
+                else:
+                    sample_correct = True
+                    reason = None
+                    if not warmup:
+                        quality_values.append((case.expected, invocation.output))
                 sample = Sample(
                     index,
                     case.case_id,
@@ -268,7 +304,7 @@ def run_benchmark(
                     block,
                     warmup,
                     "completed",
-                    evaluated.correct,
+                    sample_correct,
                     invocation.output,
                     invocation.function_latency_ns,
                     invocation.process_latency_ns,
@@ -276,9 +312,9 @@ def run_benchmark(
                     invocation.peak_rss_bytes,
                     time.perf_counter_ns() - sample_start,
                     None,
-                    evaluated.reason,
+                    reason,
                 )
-                if not evaluated.correct:
+                if not sample_correct:
                     correctness_state = "failed"
             except DomainError as exc:
                 code = exc.code.value
@@ -323,6 +359,38 @@ def run_benchmark(
             adapter.__exit__(None, None, None)
             teardown = time.monotonic() - close_started
         _ = started
+    quality_metrics: list[tuple[str, float, str, int]] = []
+    if status == "completed" and correctness_state == "passed" and not exact_evaluator:
+        block_size = len(selected)
+        if not block_size or len(quality_values) % block_size:
+            correctness_state = "failed"
+            warnings.append(
+                "quality evaluation did not receive complete workload blocks"
+            )
+        else:
+            for block_index, offset in enumerate(
+                range(0, len(quality_values), block_size)
+            ):
+                group = quality_values[offset : offset + block_size]
+                evaluated = evaluator.evaluate_many(
+                    [expected for expected, _ in group],
+                    [actual for _, actual in group],
+                )
+                if not evaluated.correct:
+                    correctness_state = "failed"
+                    warnings.append(evaluated.reason or "quality evaluation failed")
+                    quality_metrics.clear()
+                    break
+                for metric, value in (evaluated.metrics or {}).items():
+                    unit = (evaluated.metric_units or {}).get(metric)
+                    if unit is None:
+                        correctness_state = "failed"
+                        warnings.append(f"quality metric {metric} has no unit")
+                        quality_metrics.clear()
+                        break
+                    quality_metrics.append((metric, value, unit, block_index))
+                if correctness_state == "failed":
+                    break
     return BenchmarkResult(
         status,
         correctness_state,
@@ -331,4 +399,5 @@ def run_benchmark(
         startup,
         setup,
         teardown,
+        tuple(quality_metrics),
     )
