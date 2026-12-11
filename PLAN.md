@@ -696,7 +696,7 @@ Preserve the local-first, agent-agnostic architecture and use the existing bench
 - [ ] Approve and enforce the complete pilot budget. The 36 real agent runs may not begin without explicit host authorization; the installed CLI exposes no documented hard per-trial token ceiling, and actual billing telemetry may be unavailable.
 - [ ] Run 6 tasks × 3 independent repetitions × Conditions A and B (36 real agent trials), and retain failures as well as successes. Run Condition C separately where applicable.
 - [ ] Produce the predeclared paired report, overhead and uncertainty analysis; update documentation with measured results only.
-- [ ] Pass all existing/new tests, Ruff, strict mypy, package build, and Linux/Windows CI while preserving MCP/CLI behavior.
+- [x] Pass all existing/new tests, Ruff, strict mypy, package build, and Linux/Windows CI while preserving MCP/CLI behavior.
 - **Gate:** do not mark M10 complete until all gates pass. If the pilot cannot safely execute or budget telemetry cannot be enforced, record the genuine blocker and leave M10 incomplete. M8 remains deferred.
 
 ## 13. Test matrix and quality standards
