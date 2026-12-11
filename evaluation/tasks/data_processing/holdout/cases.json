@@ -1,0 +1,40 @@
+[
+  {
+    "expected": [
+      [
+        "z",
+        7
+      ]
+    ],
+    "id": "hold-01",
+    "input": {
+      "kind": "open",
+      "records": [
+        {
+          "active": true,
+          "group": "z",
+          "kind": "open",
+          "value": 6
+        },
+        {
+          "active": false,
+          "group": "a",
+          "kind": "open",
+          "value": 5
+        },
+        {
+          "active": true,
+          "group": "z",
+          "kind": "open",
+          "value": 1
+        },
+        {
+          "active": true,
+          "group": "m",
+          "kind": "close",
+          "value": 9
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,20 @@
+protocol_version = "1.0"
+suite_manifest = "evaluation/tasks/evaluation-manifest.json"
+agent_client = "codex"
+reasoning_effort = "medium"
+repetitions_per_task_per_condition = 3
+randomization_seed = 20261211
+conditions = ["A", "B", "C"]
+task_count = 6
+minimum_real_agent_trials = 36
+planned_deterministic_trials = 18
+condition_c_status = "schema-and-schedule-only; deterministic search/evaluation adapter is not implemented"
+host_authorization_required = true
+status = "prepared; awaiting model selection and host budget authorization"
+
+# A and B use the same Codex model, reasoning effort, prompt, initial files,
+# machine, dependencies, seeds, and time limits. B adds the host-configured
+# Marginal MCP server and the pinned Marginal skill. No API key belongs here.
+# Per-task budgets are proposed ceilings, not aggregate host authorization.
+# The pilot has no approved total spend/token ceiling. Obtain explicit host
+# approval before invoking the Codex adapter.

@@ -1,0 +1,53 @@
+[
+  {
+    "expected": [
+      [
+        "east",
+        7
+      ],
+      [
+        "north",
+        9
+      ],
+      [
+        "west",
+        2
+      ],
+      [
+        "south",
+        0
+      ]
+    ],
+    "id": "hold-01",
+    "input": {
+      "regions": [
+        "east",
+        "north",
+        "west",
+        "south"
+      ],
+      "rows": [
+        [
+          "east",
+          11
+        ],
+        [
+          "west",
+          2
+        ],
+        [
+          "east",
+          -5
+        ],
+        [
+          "east",
+          1
+        ],
+        [
+          "north",
+          9
+        ]
+      ]
+    }
+  }
+]

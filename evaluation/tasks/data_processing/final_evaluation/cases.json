@@ -1,0 +1,44 @@
+[
+  {
+    "expected": [
+      [
+        "g1",
+        -2
+      ],
+      [
+        "g2",
+        9
+      ]
+    ],
+    "id": "final-01",
+    "input": {
+      "kind": "submit",
+      "records": [
+        {
+          "active": true,
+          "group": "g2",
+          "kind": "submit",
+          "value": 9
+        },
+        {
+          "active": true,
+          "group": "g1",
+          "kind": "submit",
+          "value": -2
+        },
+        {
+          "active": true,
+          "group": "g2",
+          "kind": "view",
+          "value": 40
+        },
+        {
+          "active": false,
+          "group": "g1",
+          "kind": "submit",
+          "value": 3
+        }
+      ]
+    }
+  }
+]

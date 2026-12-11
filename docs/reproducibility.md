@@ -1,0 +1,56 @@
+# M10 reproducibility record
+
+## Current preparation
+
+The prepared pilot is described by `evaluation/configs/pilot.toml` and
+`evaluation/tasks/evaluation-manifest.json`. The task manifest fixes six
+task IDs, input hashes, seeds, budgets, split references, and scoring policies.
+The deterministic order seed is recorded in the pilot configuration. The
+fixture checks have no dependency on an agent client and do not measure
+performance.
+
+## Reproduce local fixture and harness checks
+
+From the repository root in PowerShell:
+
+```powershell
+uv sync --locked --all-groups
+uv run python -m unittest discover -s evaluation/tasks -p 'test_*.py'
+uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py tests/unit/test_evaluation_harness_persistence.py
+uv run ruff check src/marginal_evaluation tests/unit/test_evaluation_*.py evaluation/tasks/test_task_suite.py
+uv run mypy src/marginal_evaluation
+uv build
+```
+
+The test suite must not be described as a pilot. It does not invoke Codex or
+measure agent-created implementations.
+
+## Requirements before any pilot run
+
+1. Choose a Codex model identifier and record its resolved version, reasoning
+   effort, CLI version, exact initial prompt hash, Marginal package/commit, and
+   skill/MCP configuration hashes.
+2. Create and approve a host-side authorization that names the manifest hash,
+   trial count, maximum monetary exposure, and execution account. The
+   authorization must cover 36 model-agent trials (18 each in A and B). The 18
+   deterministic C trials are separately identified and do not count as model
+   calls.
+3. Verify the OS/client boundary using a harmless canary: from the experimental
+   workspace, demonstrate that the agent cannot read the repository task
+   fixtures, evaluator data, or scoring implementation. Until that check passes,
+   repository fixtures cannot be considered protected holdouts and the pilot
+   must not run.
+4. Review each executable artifact and host-approve it before any independent
+   benchmark execution. Do not grant approval through an MCP request.
+5. Preserve the complete redacted JSONL trace, every failed trial, final
+   candidate hashes, measured correctness and objective values, condition
+   order, resource samples, and provenance. Mark token/cost telemetry
+   unavailable when the installed client does not reliably report it. Never
+   write an inferred zero.
+6. If the installed client cannot enforce the authorized maximum monetary
+   exposure and reports no reliable billing usage, stop after a trial and do
+   not launch the next paid trial. Record this as a genuine blocker.
+
+The JSONL journal is append-only and fingerprints each record. Keep the exact
+manifest and report fingerprints alongside the journal. Do not edit, remove,
+or omit failed evidence when preparing the final statistical report.

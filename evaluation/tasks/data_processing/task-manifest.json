@@ -1,0 +1,65 @@
+{
+  "budgets": {
+    "max_cost_usd": 1.0,
+    "max_runtime_seconds": 30.0,
+    "max_tokens_per_trial": 2500,
+    "max_total_tokens": 7500,
+    "max_trials": 3
+  },
+  "category": "data_processing",
+  "constraints": {
+    "correctness_ratio_min": 1.0,
+    "max_runtime_seconds": 5.0
+  },
+  "correctness": {
+    "comparison": "absolute_error <= 1e-9 for numerical output; exact equality otherwise",
+    "oracle": "oracle.py:score",
+    "score": "fraction of cases meeting correctness contract"
+  },
+  "datasets": {
+    "final_evaluation": "final_evaluation/cases.json",
+    "independent_holdout": "holdout/cases.json",
+    "optimization": "optimization/cases.json"
+  },
+  "difficulty": "medium",
+  "domain_category": "data_processing",
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "python_version": "3.12.13"
+  },
+  "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+  "file_sha256": {
+    "baseline.py": "d13c6d0ea757b88aa5e7401970758e2b16cb495d20babf637591cf0edc2e708f",
+    "final_evaluation/cases.json": "ec24f2a5a5a4c26741fb77c27f3b6a62344e920c9e5e2c3b85185989718e991b",
+    "holdout/cases.json": "e4cf46d280d38ae2b7c14afcfde497dc2641eb3113c9eb590924e2ad6b55b7b9",
+    "optimization/cases.json": "56b0729995d6a8128448458fa2df9e5d8eca97639d1abf506edb199f6bac8d5a",
+    "oracle.py": "e9fb987626d46bf3c3ec8ab7024b4704ed98983481c5d4feb81f7bdb0688f8f5"
+  },
+  "final_evaluation": {
+    "independent": true,
+    "oracle": "oracle.py:score",
+    "reference": "final_evaluation/cases.json"
+  },
+  "initial_implementation": {
+    "entrypoint": "solve",
+    "path": "baseline.py"
+  },
+  "manifest_version": "1.0",
+  "metrics": {
+    "correctness_ratio": "maximize",
+    "latency_ms": "minimize"
+  },
+  "permitted_modifications": [
+    "baseline.py",
+    "helpers"
+  ],
+  "prompt": "Optimize filter and group event records in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+  "seed": 10406,
+  "suite_version": "m10.4",
+  "task_id": "aeb48c4b-355e-5b1c-a525-dd6e3b8060c4",
+  "task_type": "performance_optimization",
+  "title": "Filter and group event records"
+}

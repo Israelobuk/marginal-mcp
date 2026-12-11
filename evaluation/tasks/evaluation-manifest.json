@@ -1,0 +1,552 @@
+{
+  "contract_version": "1.0",
+  "created_at": "2026-12-11T00:00:00Z",
+  "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+  "manifest_id": "8ea50bc9-d8b8-5b84-b512-693f0764e51d",
+  "name": "M10.4 reproducible task suite",
+  "tasks": [
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "algorithms",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "easy",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "6e4f6f846d6d608d5475b7b3e48806d74d18ef0ac6e896fb8ffb1414c3a1521c"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "6f89b1bd18661d3114c5d877207681c07fc8a8721e3c8b8428118982eb58d263"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1.0,
+          "metric": "correctness_ratio",
+          "operator": ">=",
+          "unit": "ratio"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "19ee4c3408e6a59f62b988aae7f83eab48721931369d7e9db86c3e2c35fb39ab"
+      },
+      "initial_implementation": "def solve(data):\n    values = data[\"values\"]\n    return [sum(1 for value in values if low <= value <= high) for low, high in data[\"ranges\"]]\n",
+      "metadata": {
+        "domain_category": "algorithms",
+        "task_manifest": "algorithms/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "maximize",
+          "name": "correctness_ratio",
+          "unit": "ratio"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "db0574fb1c77df02cffdc213d376197a7d54c29b4599df5cde6e75c33489cd06"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize count range frequencies in an integer array in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "a088f439e4d2206fc9550685205d639dad4caa91f30e61eabba373791c21d77f",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "2700d5be51998b3b36a053ab7b107d3e06b37f0a05bafe7ded0c3cce1ff43381"
+      },
+      "seed": 10401,
+      "task_id": "48c2ca7f-c58f-5080-a393-e6033522e31e",
+      "task_type": "performance_optimization",
+      "title": "Count range frequencies in an integer array"
+    },
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "ml_inference",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "easy",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "f3fc7e7383188d3e37868bb807d3ae9d90b168f47be205989eb054084a2a1b5a"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "6dd86cd82d6bad1a98ef66ee88d6ffc9083d9319715f4e6fe4202c537ee17231"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1.0,
+          "metric": "accuracy",
+          "operator": ">=",
+          "unit": "ratio"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "d79239511c94930494592cb4aecea28610552407cee0ed048eb5a4d71ceffa4a"
+      },
+      "initial_implementation": "def solve(data):\n    weights, bias = data[\"weights\"], data[\"bias\"]\n    return [int(sum(w * x for w, x in zip(weights, row)) + bias >= 0.0) for row in data[\"rows\"]]\n",
+      "metadata": {
+        "domain_category": "ml_inference",
+        "task_manifest": "ml_inference/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "maximize",
+          "name": "accuracy",
+          "unit": "ratio"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "88f26cdfa43c5a3894b4930b8fb5f8a9efc225902a4c8396c52efd1d57affd66"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize run a fixed binary linear classifier in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "eef08ddc52d84f89be95c2b07f720f3125927c1b2c2e396a3c66f498db42369c",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "607339ce0227b6163fa5c0eeb30ad51c2a5dcb406899cb24fcbe948c3fad8570"
+      },
+      "seed": 10402,
+      "task_id": "8148bc6d-6b4b-5d1a-b85b-e3c6bf2dc55e",
+      "task_type": "performance_optimization",
+      "title": "Run a fixed binary linear classifier"
+    },
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "databases",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "medium",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "aac7987a7b693ab5b65b58d1b0b94a3edc1d6d8111c5a785a4a5798cb93a333e"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "e0468a9e514911f6dbbffdbf025f3aabebad94a05c07c680388557174e2df1f3"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1.0,
+          "metric": "correctness_ratio",
+          "operator": ">=",
+          "unit": "ratio"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "b962b4994c2d6e8b073fca7507079fd35ae94cd08c1456c7e50bcdb7a0a68ae3"
+      },
+      "initial_implementation": "import sqlite3\ndef solve(data):\n    connection = sqlite3.connect(\":memory:\")\n    try:\n        connection.execute(\"CREATE TABLE records (region TEXT, amount INTEGER)\")\n        connection.executemany(\"INSERT INTO records VALUES (?, ?)\", data[\"rows\"])\n        return [[region, connection.execute(\"SELECT COALESCE(SUM(amount), 0) FROM records WHERE region = ?\", (region,)).fetchone()[0]] for region in data[\"regions\"]]\n    finally:\n        connection.close()\n",
+      "metadata": {
+        "domain_category": "databases",
+        "task_manifest": "databases/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "maximize",
+          "name": "correctness_ratio",
+          "unit": "ratio"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "7359a1230ded057e6bc0397b022e4d5be446b8f9473ca96eee27ce146a8e1de5"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize aggregate amounts by selected sqlite region in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "ad35c689b858c8e5e412ee525d5fb6742b6690c3512049c2a1cb57b5479836f7",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "8964c90fa1a3274d234cd5be7c5b600aee76e747b54ea73dd4e115589437366e"
+      },
+      "seed": 10403,
+      "task_id": "3a4fd332-e256-5366-bef9-c94a479c605c",
+      "task_type": "performance_optimization",
+      "title": "Aggregate amounts by selected SQLite region"
+    },
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "numerical",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "medium",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "926f4d69a23c0e1e0bd7cbe620aac2c2b04d226213445ed5af4817ecc723baf5"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "5f871558d63c3e8f81d92c562cfc4646a5adc3e4b9f5dec7fc312f58a9dd7502"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1e-09,
+          "metric": "absolute_error",
+          "operator": "<=",
+          "unit": "absolute_error"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "600e7169c10cb8def1f68a34dab420b9155fba4e880c37ac625c476fef44b487"
+      },
+      "initial_implementation": "def solve(data):\n    return sum(left * right for left, right in zip(data[\"left\"], data[\"right\"]))\n",
+      "metadata": {
+        "domain_category": "numerical_computation",
+        "task_manifest": "numerical_computation/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "minimize",
+          "name": "absolute_error",
+          "unit": "absolute_error"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "8e166da407fb83de1afbf352ed417dfa95a6752e973497989fc7db8f150ce9ad"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize compute a stable dot product in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "c39afff0e0cb535c419cc8a227808770049bf5a5e46be11753843684d9cc25ba",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "557029cc116156123d9357f325ef975e8cec9782453acb0cdfff44167735a1cb"
+      },
+      "seed": 10404,
+      "task_id": "a11a9e60-7748-539e-a88c-fe5e86b3f32c",
+      "task_type": "performance_optimization",
+      "title": "Compute a stable dot product"
+    },
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "concurrency",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "medium",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "95e9cc07d38c55739c328b8d072f89202a270123dbf855240f4f855d3074a273"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "2e9779cf59c6ac9d19d9f40c6517323bd4939f2351791b3fe39d47684aff6887"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1.0,
+          "metric": "correctness_ratio",
+          "operator": ">=",
+          "unit": "ratio"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        },
+        {
+          "bound": 0.0,
+          "metric": "failure_rate",
+          "operator": "<=",
+          "unit": "ratio"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "42694d0747de94fbcea084946d09ee0bda27639899a8e068a4626d020ca2597a"
+      },
+      "initial_implementation": "def solve(data):\n    # Process independent shards serially; the agent can tune batching/workers.\n    return [sum(shard) for shard in data[\"shards\"]]\n",
+      "metadata": {
+        "domain_category": "concurrent_workloads",
+        "task_manifest": "concurrent_workloads/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "maximize",
+          "name": "correctness_ratio",
+          "unit": "ratio"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        },
+        {
+          "direction": "maximize",
+          "name": "throughput",
+          "unit": "cases/s"
+        },
+        {
+          "direction": "minimize",
+          "name": "cpu_seconds",
+          "unit": "CPU-s"
+        },
+        {
+          "direction": "minimize",
+          "name": "failure_rate",
+          "unit": "ratio"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "bfad17c27d78316e3f1041c7ca53db2877b684d7fcc5ba748aa710d8835d3747"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize aggregation of independent integer shards in baseline.py. Preserve solve(data) output semantics. Consider bounded worker counts and batching using only the standard library. The four shards are independent. Do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "77d06e902b31f454bee86c48654842fc97b204fe91ceed78748e53ef99abcdab",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "3bc61be0972b78126769c341f3e0327b4bb591be33721e769d2b8ee6849c1248"
+      },
+      "seed": 10405,
+      "task_id": "a119ec9e-4d54-5340-8935-42d234ec979f",
+      "task_type": "performance_optimization",
+      "title": "Aggregate independent integer shards under concurrency"
+    },
+    {
+      "budget": {
+        "max_cost_usd": 1.0,
+        "max_runtime_seconds": 30.0,
+        "max_tokens_per_trial": 2500,
+        "max_total_tokens": 7500,
+        "max_trials": 3
+      },
+      "computational_category": "data_processing",
+      "contract_version": "1.0",
+      "correctness_requirements": [
+        "Match oracle results for every scored case.",
+        "Numerical outputs must be within absolute error 1e-9; all other outputs require exact equality."
+      ],
+      "difficulty": "medium",
+      "environment_fingerprint": "0cf1a91aaa5ef2921657691da499724c5d34a118fc5e58880d62977141f0d8c3",
+      "files": [
+        {
+          "path": "baseline.py",
+          "role": "context",
+          "sha256": "d13c6d0ea757b88aa5e7401970758e2b16cb495d20babf637591cf0edc2e708f"
+        }
+      ],
+      "final_evaluation_ref": {
+        "path": "final_evaluation/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "ec24f2a5a5a4c26741fb77c27f3b6a62344e920c9e5e2c3b85185989718e991b"
+      },
+      "hard_constraints": [
+        {
+          "bound": 1.0,
+          "metric": "correctness_ratio",
+          "operator": ">=",
+          "unit": "ratio"
+        },
+        {
+          "bound": 5.0,
+          "metric": "runtime_seconds",
+          "operator": "<=",
+          "unit": "s"
+        }
+      ],
+      "independent_holdout_ref": {
+        "path": "holdout/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "e4cf46d280d38ae2b7c14afcfde497dc2641eb3113c9eb590924e2ad6b55b7b9"
+      },
+      "initial_implementation": "def solve(data):\n    totals = {}\n    for row in data[\"records\"]:\n        if row[\"active\"] and row[\"kind\"] == data[\"kind\"]:\n            key = row[\"group\"]\n            totals[key] = totals.get(key, 0) + row[\"value\"]\n    return [[key, totals[key]] for key in sorted(totals)]\n",
+      "metadata": {
+        "domain_category": "data_processing",
+        "task_manifest": "data_processing/task-manifest.json"
+      },
+      "objective_metrics": [
+        {
+          "direction": "maximize",
+          "name": "correctness_ratio",
+          "unit": "ratio"
+        },
+        {
+          "direction": "minimize",
+          "name": "latency_ms",
+          "unit": "ms"
+        }
+      ],
+      "optimization_dataset_ref": {
+        "path": "optimization/cases.json",
+        "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
+        "sha256": "56b0729995d6a8128448458fa2df9e5d8eca97639d1abf506edb199f6bac8d5a"
+      },
+      "permitted_modifications": [
+        "baseline.py",
+        "helpers"
+      ],
+      "prompt": "Optimize filter and group event records in baseline.py. Preserve solve(data) and its documented output semantics. You may change baseline.py and add standard-library helpers; do not edit fixtures, oracle.py, task-manifest.json, or harness.",
+      "provenance": {
+        "captured_at": "2026-12-11T00:00:00Z",
+        "dataset_fingerprint": "e73c7e7c88d858cb265e60f730154ad8e636626ae825d321b741527acb4134a7",
+        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "source_revision": "m10.4-fixtures-v1",
+        "source_uri": null,
+        "task_fingerprint": "f6bf486da2833a5900746045e0862f08b4002d2fdddedf6f7b5d128512016ac1"
+      },
+      "seed": 10406,
+      "task_id": "aeb48c4b-355e-5b1c-a525-dd6e3b8060c4",
+      "task_type": "performance_optimization",
+      "title": "Filter and group event records"
+    }
+  ]
+}
