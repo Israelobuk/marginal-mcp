@@ -690,7 +690,7 @@ Preserve the local-first, agent-agnostic architecture and use the existing bench
 - [x] Add six small reproducible task fixtures across algorithms, ML inference, databases, numerical computation, concurrency, and data processing. Their repository-visible holdouts are fixtures, not secure secrets.
 - [x] Add evaluator-owned hash-checked data loading and direction-aware scoring helpers that do not execute candidate code; preserve unavailable token/cost telemetry as unavailable.
 - [x] Add paired task-level statistics, seeded bootstrap intervals, exact paired binary tests, trial planning, workspace staging, Codex JSONL adapter, and append-only evidence journal.
-- [ ] Implement the Condition C deterministic search/evaluation adapter over the same approved candidate space and task budgets; current code only defines and schedules C.
+- [x] Implement the Condition C deterministic search/evaluation adapter over a fixed, fingerprinted approved strategy set; measure declared objectives on hash-checked optimization data and enforce hard constraints. No pilot trials have been run.
 - [ ] Verify a supported OS boundary prevents the experimental agent from reading holdouts/scoring logic and prevent unsafe candidate execution while retaining host approval.
 - [ ] Select and record the exact Codex model/version, reasoning effort, client version, MCP/skill hashes, repository commit, and runtime environment for the pilot.
 - [ ] Approve and enforce the complete pilot budget. The 36 real agent runs may not begin without explicit host authorization; the installed CLI exposes no documented hard per-trial token ceiling, and actual billing telemetry may be unavailable.

@@ -144,13 +144,21 @@ def _authorization(
         approved_max_cost_usd=cost,
         approver="unit-test host",
         authorized_at=NOW,
+        execution_billing_boundary="unit-test fixed-spend boundary",
     )
 
 
 def _harness(
-    *, authorization: ExperimentAuthorization | None = None
+    *,
+    authorization: ExperimentAuthorization | None = None,
+    reservation_journal: TrialJournal | None = None,
 ) -> EvaluationHarness:
-    return EvaluationHarness(_manifest(), _conditions(), authorization=authorization)
+    return EvaluationHarness(
+        _manifest(),
+        _conditions(),
+        authorization=authorization,
+        reservation_journal=reservation_journal,
+    )
 
 
 def _deterministic_plan(harness: EvaluationHarness) -> tuple[PlannedTrial, ...]:
@@ -201,6 +209,15 @@ def test_authorization_is_required_and_must_match_manifest() -> None:
         _harness().authorize_plan(trials)
     with pytest.raises(ValueError, match="different evaluation manifest"):
         _harness(authorization=_authorization(fingerprint="f" * 64))
+    with pytest.raises(ValueError, match="explicit execution and billing boundary"):
+        ExperimentAuthorization(
+            manifest_fingerprint=MANIFEST_HASH,
+            approved_trial_count=1,
+            approved_max_cost_usd=1.0,
+            execution_billing_boundary="",
+            approver="unit-test host",
+            authorized_at=NOW,
+        )
 
 
 def test_authorization_rejects_trial_count_cost_and_task_budget_overruns() -> None:
@@ -222,43 +239,68 @@ def test_authorization_rejects_trial_count_cost_and_task_budget_overruns() -> No
         ).authorize_plan(over_task_budget)
 
 
-def test_unknown_usage_is_not_zero_and_prevents_next_paid_trial() -> None:
-    harness = _harness(authorization=_authorization(trial_count=10, cost=5.0))
+def test_empty_completed_history_cannot_replay_durable_trial_reservation(
+    tmp_path: Path,
+) -> None:
+    journal = TrialJournal(tmp_path / "trials.jsonl")
+    harness = _harness(
+        authorization=_authorization(trial_count=1, cost=0.5),
+        reservation_journal=journal,
+    )
     plans = _deterministic_plan(harness)
     paid = next(trial for trial in plans if trial.arm == ConditionArm.A)
     next_paid = next(
         trial
         for trial in plans
-        if trial.arm == ConditionArm.B and trial.pair_key == paid.pair_key
+        if trial.arm == ConditionArm.A and trial.trial_id != paid.trial_id
     )
-    prior = harness.record_execution(
-        paid,
-        status=TrialStatus.COMPLETED,
-        started_at=NOW,
-        duration_seconds=1.0,
-        input_tokens=None,
-        output_tokens=None,
-        cost_usd=None,
-    )
+    harness.authorize_next(paid)
+    with pytest.raises(
+        PermissionError, match="reserved trials exceed host authorization"
+    ):
+        # There is deliberately no caller-provided completed-history argument.
+        harness.authorize_next(next_paid)
 
-    assert prior.input_tokens is None
-    assert prior.output_tokens is None
-    assert prior.cost_usd is None
-    assert prior.input_tokens_unavailable_reason
-    assert prior.output_tokens_unavailable_reason
-    assert prior.cost_unavailable_reason
-    with pytest.raises(PermissionError, match="billing usage is unavailable"):
-        harness.authorize_next(next_paid, completed=(prior,))
 
-    known_cost_unknown_tokens = harness.record_execution(
-        paid,
-        status=TrialStatus.COMPLETED,
-        started_at=NOW,
-        duration_seconds=1.0,
-        cost_usd=0.1,
+def test_repeated_reservation_of_same_trial_is_rejected(tmp_path: Path) -> None:
+    journal = TrialJournal(tmp_path / "trials.jsonl")
+    harness = _harness(authorization=_authorization(), reservation_journal=journal)
+    plan = next(
+        trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
     )
-    with pytest.raises(PermissionError, match="prior token usage is unavailable"):
-        harness.authorize_next(next_paid, completed=(known_cost_unknown_tokens,))
+    harness.authorize_next(plan)
+
+    with pytest.raises(PermissionError, match="already has a durable reservation"):
+        harness.authorize_next(plan)
+
+
+def test_concurrent_reservations_cannot_exceed_authorized_trial_count(
+    tmp_path: Path,
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    journal = TrialJournal(tmp_path / "trials.jsonl")
+    harness = _harness(
+        authorization=_authorization(trial_count=1, cost=0.5),
+        reservation_journal=journal,
+    )
+    plans = [
+        trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
+    ][:2]
+
+    def reserve(plan: PlannedTrial) -> str:
+        try:
+            harness.authorize_next(plan)
+        except PermissionError:
+            return "rejected"
+        return "reserved"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = tuple(pool.map(reserve, plans))
+
+    assert outcomes.count("reserved") == 1
+    assert outcomes.count("rejected") == 1
+    assert len(journal.reservation_records()) == 1
 
 
 def test_journal_appends_failed_evidence_deduplicates_and_verifies_integrity(
@@ -342,8 +384,12 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
         }
     )
     manifest = _manifest(task_count=1).model_copy(update={"tasks": (task,)})
+    journal = TrialJournal(tmp_path / "journal.jsonl")
     harness = EvaluationHarness(
-        manifest, _conditions(), authorization=_authorization(trial_count=1, cost=0.5)
+        manifest,
+        _conditions(),
+        authorization=_authorization(trial_count=1, cost=0.5),
+        reservation_journal=journal,
     )
     plan = next(
         trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
@@ -351,7 +397,6 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
     source = tmp_path / "task-source"
     (source / "data").mkdir(parents=True)
     (source / "data" / "optimization-0.jsonl").write_bytes(optimization_content)
-    journal = TrialJournal(tmp_path / "journal.jsonl")
     codex_run = CodexRun(
         returncode=0,
         timed_out=False,
@@ -367,7 +412,6 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
     ) as mocked:
         execution = harness.run_agent_trial(
             plan,
-            completed=(),
             source_root=source,
             results_root=tmp_path / "artifacts",
             journal=journal,
@@ -388,6 +432,15 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
     assert provenance["client_version"] == "mock-client-1"
     assert provenance["manifest_fingerprint"] == MANIFEST_HASH
     assert rows[0]["trace_events"] == [{"type": "turn.completed", "text": "done"}]
+    assert rows[0]["artifact_root"] == str(
+        (tmp_path / "artifacts" / str(plan.trial_id)).resolve()
+    )
+    artifact_path = Path(rows[0]["artifact_root"]) / "src" / "app.py"
+    assert (
+        rows[0]["artifacts"]["src/app.py"]
+        == hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+    )
+    assert len(journal.reservation_records()) == 1
 
 
 def json_fingerprint_from_line(line: bytes) -> str:

@@ -223,8 +223,9 @@ general hardware performance claim is implied.
 
 No agent trials were run for M10 during implementation. In particular, there are
 no measured A/B comparisons, agent traces, token totals, or Marginal overhead
-results to report. The M10 pilot remains unexecuted pending a host-selected
-Codex model and explicit total budget authorization. The task fixtures are
+results to report. The M10 pilot remains unexecuted pending verified isolation,
+a host-selected Codex model, and explicit execution/billing authorization. The
+trusted Condition C adapter is implemented but has not been run as a pilot. The task fixtures are
 repository-visible and therefore are not described as secure holdouts. See
 [`evaluation-methodology.md`](evaluation-methodology.md) for controls, supported
 claims, and the remaining execution gates.

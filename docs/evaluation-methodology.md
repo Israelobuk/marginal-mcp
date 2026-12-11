@@ -3,10 +3,11 @@
 ## Status
 
 The harness, versioned contracts, evaluator-side scoring helpers, statistical
-utilities, and six local task fixtures are under development. No real agent
-trials have been run, and this repository contains no results comparing Codex
-with and without Marginal. The pilot is prepared but not authorized: selecting a
-model and approving the total trial budget are required first. M10 is incomplete.
+utilities, six local task fixtures, and fixed-strategy deterministic Condition C
+adapter are implemented. No real agent or pilot Condition C trials have been
+run, and this repository contains no results comparing Codex with and without
+Marginal. M10 remains incomplete: the pilot requires verified isolation, a
+selected model, and explicit host execution/billing authorization.
 
 M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
 model/provider dependency.
@@ -68,12 +69,13 @@ a hard guarantee against an in-flight provider charge.
 `evaluation/configs/pilot.toml` specifies six task categories, three independent
 repetitions per task for each agent condition, and a deterministic order seed.
 That is 18 Condition A plus 18 Condition B trials, the 36-real-agent-trial
-minimum. The scheduler also creates 18 Condition C slots, but the deterministic
-search/evaluation adapter is not implemented; no C result can be collected yet.
-Condition C remains separate and does not count toward the 36.
+minimum. The separate Condition C adapter evaluates two fixed trusted strategies
+for each of six task categories (12 deterministic candidate evaluations), using
+three measurements per optimization case. It reads only hash-checked optimization
+data and does not execute agent-produced code. No Condition C pilot execution has
+occurred, and it does not count toward the 36 agent trials.
 
-Before launching any pilot trial, implement and review the Condition C adapter,
-then record and approve the exact Codex model identifier
+Before launching any pilot trial, record and approve the exact Codex model identifier
 and version, reasoning setting, client version, MCP server and skill hashes,
 repository commit, environment fingerprint, trial and cost ceilings, and the
 actual paid or subscription execution boundary. Stop rather than silently

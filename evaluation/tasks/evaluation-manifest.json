@@ -1,7 +1,7 @@
 {
   "contract_version": "1.0",
   "created_at": "2026-12-11T00:00:00Z",
-  "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+  "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
   "manifest_id": "8ea50bc9-d8b8-5b84-b512-693f0764e51d",
   "name": "M10.4 reproducible task suite",
   "tasks": [
@@ -82,7 +82,7 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "a088f439e4d2206fc9550685205d639dad4caa91f30e61eabba373791c21d77f",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
         "task_fingerprint": "2700d5be51998b3b36a053ab7b107d3e06b37f0a05bafe7ded0c3cce1ff43381"
@@ -169,7 +169,7 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "eef08ddc52d84f89be95c2b07f720f3125927c1b2c2e396a3c66f498db42369c",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
         "task_fingerprint": "607339ce0227b6163fa5c0eeb30ad51c2a5dcb406899cb24fcbe948c3fad8570"
@@ -256,7 +256,7 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "ad35c689b858c8e5e412ee525d5fb6742b6690c3512049c2a1cb57b5479836f7",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
         "task_fingerprint": "8964c90fa1a3274d234cd5be7c5b600aee76e747b54ea73dd4e115589437366e"
@@ -343,7 +343,7 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "c39afff0e0cb535c419cc8a227808770049bf5a5e46be11753843684d9cc25ba",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
         "task_fingerprint": "557029cc116156123d9357f325ef975e8cec9782453acb0cdfff44167735a1cb"
@@ -379,7 +379,7 @@
       "final_evaluation_ref": {
         "path": "final_evaluation/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "2e9779cf59c6ac9d19d9f40c6517323bd4939f2351791b3fe39d47684aff6887"
+        "sha256": "67514609b5b1745b656363abf380d9011ba5f873ff458320da2d1b96d0239bc4"
       },
       "hard_constraints": [
         {
@@ -404,7 +404,7 @@
       "independent_holdout_ref": {
         "path": "holdout/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "42694d0747de94fbcea084946d09ee0bda27639899a8e068a4626d020ca2597a"
+        "sha256": "8dbc68d8acdd9ebda2c9d37c67e287abe7289d55dfee9d83d56299ad46625a1a"
       },
       "initial_implementation": "def solve(data):\n    # Process independent shards serially; the agent can tune batching/workers.\n    return [sum(shard) for shard in data[\"shards\"]]\n",
       "metadata": {
@@ -441,7 +441,7 @@
       "optimization_dataset_ref": {
         "path": "optimization/cases.json",
         "score_policy": "independent oracle; exact match except numerical absolute error <= 1e-9",
-        "sha256": "bfad17c27d78316e3f1041c7ca53db2877b684d7fcc5ba748aa710d8835d3747"
+        "sha256": "e9eccd0dbb60cd2905fde0e5bb50c47ce6361cdd49d97bd17503fa3f49b7d75e"
       },
       "permitted_modifications": [
         "baseline.py",
@@ -451,10 +451,10 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "77d06e902b31f454bee86c48654842fc97b204fe91ceed78748e53ef99abcdab",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
-        "task_fingerprint": "3bc61be0972b78126769c341f3e0327b4bb591be33721e769d2b8ee6849c1248"
+        "task_fingerprint": "03cedba8d526b7c64c9311f4cc8677ab09104906b6c24ac1bf8b75c44524e9ed"
       },
       "seed": 10405,
       "task_id": "a119ec9e-4d54-5340-8935-42d234ec979f",
@@ -538,7 +538,7 @@
       "provenance": {
         "captured_at": "2026-12-11T00:00:00Z",
         "dataset_fingerprint": "e73c7e7c88d858cb265e60f730154ad8e636626ae825d321b741527acb4134a7",
-        "manifest_fingerprint": "551a79d1695f2a38a76d42fc85ae4067139a260436080a834eea741a5f7cc296",
+        "manifest_fingerprint": "da8e23738e37df876f93b120d93f28716cc3d3e598ec520e773a6b53ea111847",
         "source_revision": "m10.4-fixtures-v1",
         "source_uri": null,
         "task_fingerprint": "f6bf486da2833a5900746045e0862f08b4002d2fdddedf6f7b5d128512016ac1"

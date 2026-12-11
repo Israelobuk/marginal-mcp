@@ -46,6 +46,7 @@ class ExperimentAuthorization:
     manifest_fingerprint: str
     approved_trial_count: int
     approved_max_cost_usd: float
+    execution_billing_boundary: str
     approver: str
     authorized_at: datetime
 
@@ -53,6 +54,10 @@ class ExperimentAuthorization:
         if self.approved_trial_count <= 0 or self.approved_max_cost_usd <= 0:
             raise ValueError(
                 "authorization must provide positive trial and cost limits"
+            )
+        if not self.execution_billing_boundary.strip():
+            raise ValueError(
+                "authorization must name an explicit execution and billing boundary"
             )
         if not self.approver.strip():
             raise ValueError("authorization must name the approving host")
@@ -87,11 +92,13 @@ class EvaluationHarness:
         conditions: tuple[ExperimentalCondition, ...],
         *,
         authorization: ExperimentAuthorization | None = None,
+        reservation_journal: TrialJournal | None = None,
     ) -> None:
         validate_conditions(conditions)
         self.manifest = manifest
         self.conditions = conditions
         self.authorization = authorization
+        self.reservation_journal = reservation_journal
         if (
             authorization is not None
             and authorization.manifest_fingerprint != manifest.manifest_fingerprint
@@ -198,123 +205,70 @@ class EvaluationHarness:
                     "worst-case configured task cost exceeds host authorization"
                 )
 
-    def authorize_next(
-        self, plan: PlannedTrial, completed: tuple[TrialExecution, ...] = ()
-    ) -> None:
-        """Reserve one run; stop if telemetry cannot enforce remaining limits."""
+    def authorize_next(self, plan: PlannedTrial) -> None:
+        """Durably reserve one run before launch; caller history is never trusted."""
         self.authorize_plan((plan,))
+        authorization = self.authorization
+        if authorization is None:
+            raise PermissionError(
+                "host authorization is required before agent execution"
+            )
+        if not authorization.execution_billing_boundary.strip():
+            raise PermissionError(
+                "authorization lacks an explicit execution and billing boundary"
+            )
         condition_by_id = {
             condition.condition_id: condition for condition in self.conditions
         }
         condition = condition_by_id[plan.condition_id]
-        completed_model_trials = sum(
-            1
-            for execution in completed
-            if condition_by_id.get(execution.plan.condition_id) is not None
-            and condition_by_id[execution.plan.condition_id].agent.agent_kind
-            == "model_agent"
-        )
         is_model_trial = condition.agent.agent_kind == "model_agent"
-        if (
-            self.authorization is None
-            or completed_model_trials + int(is_model_trial)
-            > self.authorization.approved_trial_count
-        ):
-            raise PermissionError("trial count exceeds host authorization")
         if not is_model_trial:
-            return
-        total_cost = 0.0
-        total_tokens: dict[str, int] = {}
-        task_tokens: dict[tuple[UUID, ConditionArm], int] = {}
-        task_cost: dict[tuple[UUID, ConditionArm], float] = {}
-        condition_cost: dict[str, float] = {}
-        condition_trials: dict[str, int] = {}
-        for execution in completed:
-            prior_condition = condition_by_id[execution.plan.condition_id]
-            if prior_condition.agent.agent_kind != "model_agent":
-                continue
-            if execution.cost_usd is None:
-                raise PermissionError(
-                    "cannot safely continue paid trials because prior billing usage is unavailable"
-                )
-            if execution.input_tokens is None or execution.output_tokens is None:
-                raise PermissionError(
-                    "cannot safely continue trials because prior token usage is unavailable"
-                )
-            total_cost += execution.cost_usd
-            condition_trials[prior_condition.condition_id] = (
-                condition_trials.get(prior_condition.condition_id, 0) + 1
-            )
-            total_tokens[prior_condition.condition_id] = (
-                total_tokens.get(prior_condition.condition_id, 0)
-                + execution.input_tokens
-                + execution.output_tokens
-            )
-            task_key = (execution.plan.task_id, execution.plan.arm)
-            task_tokens[task_key] = (
-                task_tokens.get(task_key, 0)
-                + execution.input_tokens
-                + execution.output_tokens
-            )
-            task_cost[task_key] = task_cost.get(task_key, 0.0) + execution.cost_usd
-            condition_cost[prior_condition.condition_id] = (
-                condition_cost.get(prior_condition.condition_id, 0.0)
-                + execution.cost_usd
+            raise PermissionError(
+                "deterministic trials require the Condition C adapter"
             )
         task = next(
             item for item in self.manifest.tasks if item.task_id == plan.task_id
         )
-        same_task_prior = [
-            execution
-            for execution in completed
-            if execution.plan.task_id == plan.task_id and execution.plan.arm == plan.arm
-        ]
-        if len(same_task_prior) >= task.budget.max_trials:
-            raise PermissionError("task trial count exceeds its configured budget")
-        task_key = (plan.task_id, plan.arm)
         trial_token_cap = min(
             task.budget.max_tokens_per_trial,
             condition.budget.max_tokens_per_trial,
         )
-        if (
-            task_tokens.get(task_key, 0) + trial_token_cap
-            > task.budget.max_total_tokens
-        ):
-            raise PermissionError("task token usage exceeds its aggregate budget")
-        if (
-            task_cost.get(task_key, 0.0)
-            + task.budget.max_cost_usd / task.budget.max_trials
-            > task.budget.max_cost_usd
-        ):
-            raise PermissionError("task cost budget has been exhausted")
-        if (
-            condition_trials.get(condition.condition_id, 0)
-            >= condition.budget.max_trials
-        ):
-            raise PermissionError("condition trial count exceeds its aggregate budget")
-        if (
-            total_tokens.get(condition.condition_id, 0) + trial_token_cap
-            > condition.budget.max_total_tokens
-        ):
-            raise PermissionError("condition token usage exceeds its aggregate budget")
         estimated_trial_cost = min(
             task.budget.max_cost_usd / task.budget.max_trials,
             condition.budget.max_cost_usd / max(condition.budget.max_trials, 1),
         )
-        if (
-            task_cost.get(task_key, 0.0) + estimated_trial_cost
-            > task.budget.max_cost_usd
-        ):
-            raise PermissionError("task cost usage exceeds its aggregate budget")
-        if (
-            condition_cost.get(condition.condition_id, 0.0) + estimated_trial_cost
-            > condition.budget.max_cost_usd
-        ):
-            raise PermissionError("condition cost usage exceeds its aggregate budget")
-        if total_cost + estimated_trial_cost > self.authorization.approved_max_cost_usd:
+        journal = self.reservation_journal
+        if journal is None:
             raise PermissionError(
-                "worst-case remaining trial cost exceeds host authorization"
+                "a host-owned durable reservation journal is required before execution"
             )
+        journal.reserve_trial(
+            trial_id=plan.trial_id,
+            task_id=plan.task_id,
+            condition_id=condition.condition_id,
+            arm=plan.arm.value,
+            manifest_fingerprint=self.manifest.manifest_fingerprint,
+            authorization_fingerprint=canonical_fingerprint(
+                {
+                    "manifest_fingerprint": authorization.manifest_fingerprint,
+                    "approved_trial_count": authorization.approved_trial_count,
+                    "approved_max_cost_usd": authorization.approved_max_cost_usd,
+                    "execution_billing_boundary": authorization.execution_billing_boundary,
+                    "approver": authorization.approver,
+                    "authorized_at": authorization.authorized_at.isoformat(),
+                }
+            ),
+            approved_trial_count=authorization.approved_trial_count,
+            approved_max_cost_usd=authorization.approved_max_cost_usd,
+            reserved_cost_usd=estimated_trial_cost,
+            task_max_trials=task.budget.max_trials,
+            task_max_total_tokens=task.budget.max_total_tokens,
+            task_max_cost_usd=task.budget.max_cost_usd,
+            condition_max_trials=condition.budget.max_trials,
+            condition_max_total_tokens=condition.budget.max_total_tokens,
+            condition_max_cost_usd=condition.budget.max_cost_usd,
+            reserved_tokens=trial_token_cap,
+        )
 
     def record_execution(
         self,
@@ -410,7 +364,6 @@ class EvaluationHarness:
         self,
         plan: PlannedTrial,
         *,
-        completed: tuple[TrialExecution, ...],
         source_root: Path,
         results_root: Path,
         journal: TrialJournal,
@@ -430,7 +383,14 @@ class EvaluationHarness:
         """
         from marginal_evaluation.workspace import TrialWorkspace
 
-        self.authorize_next(plan, completed)
+        if (
+            self.reservation_journal is None
+            or journal.path != self.reservation_journal.path
+        ):
+            raise PermissionError(
+                "evidence journal must match the host-owned reservation journal"
+            )
+        self.authorize_next(plan)
         condition = next(
             (
                 item
@@ -462,6 +422,7 @@ class EvaluationHarness:
         failure_reason: str | None = None
         status = TrialStatus.FAILED
         artifact_hashes: dict[str, str] = {}
+        artifact_root: Path | None = None
         skill_hash: str | None = None
         workspace: TrialWorkspace | None = None
         task_prompt = trial_prompt(task, condition.arm)
@@ -532,6 +493,7 @@ class EvaluationHarness:
                 artifact_hashes = workspace.preserve_candidate(
                     results_root / str(plan.trial_id)
                 )
+                artifact_root = results_root / str(plan.trial_id)
             except (OSError, RuntimeError, TypeError, ValueError) as exc:
                 failure_reason = (
                     failure_reason or ""
@@ -555,6 +517,7 @@ class EvaluationHarness:
             trace_events=codex_run.events if codex_run is not None else (),
             artifacts=artifact_hashes,
             provenance=provenance,
+            artifact_root=artifact_root,
         )
         return execution
 
@@ -565,6 +528,7 @@ def host_authorization(
     trial_count: int,
     max_cost_usd: float,
     approver: str,
+    execution_billing_boundary: str,
 ) -> ExperimentAuthorization:
     """Create a host-side authorization record after an explicit human decision."""
     return ExperimentAuthorization(
@@ -573,4 +537,5 @@ def host_authorization(
         approved_max_cost_usd=max_cost_usd,
         approver=approver,
         authorized_at=datetime.now(UTC),
+        execution_billing_boundary=execution_billing_boundary,
     )

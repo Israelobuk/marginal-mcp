@@ -32,9 +32,10 @@ measure agent-created implementations.
    skill/MCP configuration hashes.
 2. Create and approve a host-side authorization that names the manifest hash,
    trial count, maximum monetary exposure, and execution account. The
-   authorization must cover 36 model-agent trials (18 each in A and B). The 18
-   deterministic C trials are separately identified and do not count as model
-   calls.
+   authorization must cover 36 model-agent trials (18 each in A and B).
+   Condition C's deterministic candidate evaluations are separately identified
+   and do not count as model calls. The current plan has two strategies in each
+   of six categories and three measurements per optimization case.
 3. Verify the OS/client boundary using a harmless canary: from the experimental
    workspace, demonstrate that the agent cannot read the repository task
    fixtures, evaluator data, or scoring implementation. Until that check passes,

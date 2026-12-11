@@ -10,7 +10,7 @@ The project is backend-only and local-first, with Python candidates and local st
 
 M9 adds approved workload discovery, non-executing project preparation, explicit host approval, and reusable evaluation across algorithm, classification, and database workloads. M9 is complete; see [the M9 demonstrations](examples/m9/README.md) and [measured results](docs/results.md#m9-general-purpose-workloads).
 
-M10 is in progress. The controlled evaluation contracts, task suite, scoring, and paired statistics are under development, but no real A/B agent trials have been run. The pilot awaits host selection of the Codex model and explicit execution budget authorization; repository-visible fixtures are not secure holdouts. See [the M10 methodology](docs/evaluation-methodology.md) and [results status](docs/results.md#m10-controlled-agent-evaluation-status).
+M10's controlled evaluation framework and deterministic Condition C adapter are implemented, but no real A/B agent trials have been run. The pilot awaits a verified isolation boundary, host selection of the Codex model and explicit execution/billing authorization; repository-visible fixtures are not secure holdouts. See [the M10 methodology](docs/evaluation-methodology.md) and [results status](docs/results.md#m10-controlled-agent-evaluation-status).
 
 ## Development
 

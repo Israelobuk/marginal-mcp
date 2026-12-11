@@ -17,9 +17,10 @@ document records the predeclared questions; it does not state findings.
 
 The prepared pilot covers the six tasks in `evaluation/tasks/evaluation-manifest.json`.
 The schedule includes three independent matched repetitions for Conditions A
-and B per task, for 36 real agent trials, and 18 Condition C slots. The C
-deterministic search/evaluation adapter is not implemented, so those slots
-cannot yet produce results. A and B receive the same model, reasoning effort, task prompt,
+and B per task, for 36 real agent trials. Condition C is separate: a fixed,
+fingerprinted set of two trusted strategies per category is measured on
+hash-checked optimization data, with three timing repeats per case. No C pilot
+execution has occurred. A and B receive the same model, reasoning effort, task prompt,
 starting implementation, dependencies, machine, input splits, seeds, and
 declared budgets. B adds the host-configured Marginal MCP and the pinned skill.
 
