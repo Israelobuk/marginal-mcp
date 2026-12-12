@@ -1,21 +1,29 @@
 protocol_version = "1.0"
 suite_manifest = "evaluation/tasks/evaluation-manifest.json"
 agent_client = "codex"
+model = "gpt-6-luna"
 reasoning_effort = "medium"
 repetitions_per_task_per_condition = 3
 randomization_seed = 20261211
-conditions = ["A", "B", "C"]
+conditions = ["A", "B"]
 task_count = 6
 minimum_real_agent_trials = 36
-planned_deterministic_trials = 12
-condition_c_status = "trusted deterministic adapter implemented; no pilot trials collected"
-condition_c_implementation_fingerprint = "fa108053769f2d3af5c5bcfa3cf1bcdc85762f5f8e907e3d3006960c67557a22"
+planned_deterministic_trials = 0
+max_runtime_per_trial_seconds = 600
+max_cumulative_trial_runtime_seconds = 21600
+max_pilot_wall_clock_seconds = 28800
+max_additional_monetary_spend_usd = 0
+subscription_only = true
+model_version_status = "must record exact resolved version at execution; not yet resolved"
 host_authorization_required = true
-status = "framework implemented; pilot blocked on verified isolation, model selection, and explicit host execution/billing authorization"
+host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
+status = "approved configuration; not run; blocked pending verified Windows isolation and exact model version capture"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured
 # Marginal MCP server and the pinned Marginal skill. No API key belongs here.
-# Per-task budgets are proposed ceilings, not aggregate host authorization.
-# The pilot has no approved total spend/token ceiling. Obtain explicit host
-# approval before invoking the Codex adapter.
+# The owner approved up to 36 sequential trials, at most 600 seconds per trial,
+# 21,600 seconds cumulative charged trial runtime, 28,800 seconds wall clock,
+# and $0 additional monetary spend. Stop if subscription access is unavailable.
+# These ceilings still need enforcement by the execution path before a trial.
+# Do not run until OS-level holdout/scorer isolation passes its synthetic canary.
