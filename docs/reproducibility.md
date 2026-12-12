@@ -77,6 +77,30 @@ from fixture-agent tests and present it as real-agent evidence.
    terminal stop reason, and do not launch another trial after exhaustion. Do
    not infer monetary cost from unavailable telemetry.
 
+### Model identity and diagnostic logging
+
+The provider-resolved model must come from a provider-authored identity field,
+not the requested catalog slug, `comp_hash`, or a client-side model setting.
+The currently available Codex catalog, JSONL completion events, and generated
+app-server turn schema do not provide that identity. The opt-in
+`codex_api::responses_websocket_timing=trace` diagnostic includes full WebSocket
+payloads, which can contain private request and response content. Codex may
+persist trace-level events in its local SQLite log database independently of
+`RUST_LOG`, and there is no verified pre-tool identity gate. Do not enable this
+trace for the pilot or retain a model label extracted from it as verified
+provenance. Revisit only when a supported per-turn field exposes the
+provider-reported model and a test proves raw payloads are not retained.
+
+Evidence checked 2026-12-12:
+
+- [Codex WebSocket trace implementation](https://github.com/openai/codex/blob/main/codex-rs/codex-api/src/endpoint/responses_websocket.rs)
+- [Codex trace persistence report](https://github.com/openai/codex/issues/30236)
+- [Codex served-model reporting issue](https://github.com/openai/codex/issues/47779)
+- [ChatGPT WebSocket missing-label report](https://github.com/openai/codex/issues/47354)
+
+These reports do not establish the behavior of every account or build; they
+are sufficient to reject trace logging as a safe, verified pilot path.
+
 The JSONL journal is append-only and fingerprints each record. Keep the exact
 manifest and report fingerprints alongside the journal. Do not edit, remove,
 or omit failed evidence when preparing the final statistical report.
