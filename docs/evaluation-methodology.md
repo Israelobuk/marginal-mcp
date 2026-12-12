@@ -13,10 +13,21 @@ verified denied reads for all 14 repository holdout, final-evaluation,
 manifest, and scorer files using Codex CLI 0.177.3; its temporary profile
 denies network access, repository-root reads, and shared temporary folders,
 and permits writes only in the trial workspace. The Codex 0.177.3 ChatGPT
-login and inference endpoint checks also succeeded. No model or candidate code
-has run. M10 remains incomplete because Codex's available catalog and JSONL
-telemetry do not provide an immutable provider-resolved model version, and the
-globally installed CLI remains 0.157.1.
+login and inference endpoint checks also succeeded. On December 12, the same
+14-file canary was revalidated with the app-bundled Codex CLI
+0.177.0-alpha.2.1 under a temporary no-secret profile (profile SHA-256
+`2a27c21d8d2c5bb599902d349ad9e055b5f4fc4fa5d41c5a13184248534bda9c`; protected
+path fingerprint
+`96f89abb2a84d15e856a9d90a23390f9635eac42a74ef8ce2c4d317b9585b343`). Its
+ChatGPT login and network-only diagnostics also passed, including WebSocket
+HTTP 101 and reachable provider HTTP endpoints. The globally installed `codex`
+command remains 0.157.1 and is not the approved pilot executable. No model or
+candidate code has run. M10 remains incomplete because Codex's available
+catalog, JSONL telemetry, and generated app-server schema do not provide an
+immutable provider-resolved model version or a supported pre-tool identity
+gate. The current catalog entry for `gpt-6-luna` at medium effort exposes
+`multi_agent_version=v2` and `comp_hash=3000`; neither is provider-served model
+identity.
 
 M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
 model/provider dependency.
@@ -56,10 +67,12 @@ denies repository-root and shared-temp access, disables network access, and
 allows writes only to the fresh trial workspace. Before any durable reservation
 or model launch, a harmless MXC process proves it cannot read the repository
 holdouts, final-evaluation files, manifest, or scorer. This host canary passed
-for 14 files using CLI 0.177.3. The harness fails closed if the CLI is older or
-any protected read succeeds. This verified boundary is specific to the tested
-Windows host and CLI; it is not a claim that subprocesses or Docker alone
-provide complete isolation.
+for 14 files using CLI 0.177.3 and revalidated with app-bundled CLI
+0.177.0-alpha.2.1. The harness fails closed if the CLI is older or any
+protected read succeeds. The pilot must use the explicitly pinned app-bundled
+executable; the PATH CLI is 0.157.1. This verified boundary is specific to the
+tested Windows host and CLI; it is not a claim that subprocesses or Docker
+alone provide complete isolation.
 
 The independent scoring helpers accept observations from a trusted evaluator,
 check evaluator-data path containment and hashes, calculate objective direction
