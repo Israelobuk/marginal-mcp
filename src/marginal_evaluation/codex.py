@@ -178,12 +178,17 @@ def require_chatgpt_subscription_auth(
         raise PermissionError(
             "cannot verify ChatGPT subscription authentication"
         ) from exc
-    status = result.stdout.strip().casefold()
-    stderr = result.stderr.casefold()
+    status_lines = {
+        line.strip().casefold()
+        for stream in (result.stdout, result.stderr)
+        for line in stream.splitlines()
+        if line.strip()
+    }
+    combined_status = "\n".join((result.stdout, result.stderr)).casefold()
     if (
         result.returncode != 0
-        or status != "logged in using chatgpt"
-        or "logged in using api key" in stderr
+        or "logged in using chatgpt" not in status_lines
+        or "logged in using api key" in combined_status
     ):
         raise PermissionError(
             "subscription-only execution requires a verified ChatGPT login"

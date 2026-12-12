@@ -77,6 +77,17 @@ def test_subscription_auth_accepts_chatgpt_login_without_exposing_output() -> No
         require_chatgpt_subscription_auth()
 
 
+def test_subscription_auth_accepts_chatgpt_status_on_stderr() -> None:
+    completed = subprocess.CompletedProcess(
+        args=["codex", "login", "status"],
+        returncode=0,
+        stdout="",
+        stderr="WARNING: PATH alias unavailable\nLogged in using ChatGPT\n",
+    )
+    with patch("marginal_evaluation.codex.subprocess.run", return_value=completed):
+        require_chatgpt_subscription_auth()
+
+
 def test_subscription_auth_rejects_api_login_and_api_key_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
