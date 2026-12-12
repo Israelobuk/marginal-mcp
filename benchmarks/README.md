@@ -21,6 +21,10 @@ enforce those resource limits; only declared timeouts are enforced. No
 cross-domain result should be reported until experiments have run through MCP
 and their persisted evidence has been retrieved.
 
+Dataset generators write UTF-8 JSON with LF line endings so artifact hashes
+remain stable across Windows and Linux checkouts. NumPy-using workloads pin
+the NumPy version through a fingerprinted requirements artifact.
+
 The transaction aggregation fixture is synthetic event processing. It does
 not embed financial policy or introduce financial assumptions into Marginal's
 core engine.

@@ -258,10 +258,10 @@ database index-storage metrics for these workloads.
 
 | Category | Workload | Main alternatives | Input variation | Prepared manifest SHA-256 |
 |---|---|---|---|---|
-| Algorithms | `m11-sorting-scalability-v1` | Built-in, merge, heap, NumPy, incorrect control | 256, 8,192, 65,536 values; random and duplicate-heavy | `9ab2f7bd20620d183f9a9a1a46b8c07a89bcf1429419fb0f08d966eef9173900` |
+| Algorithms | `m11-sorting-scalability-v1` | Built-in, merge, heap, NumPy, incorrect control | 256, 8,192, 65,536 values; random and duplicate-heavy | `117203bc3e909898fc3ea4e570b46389b34b53326d66f22a12451ecb98b2b31f` |
 | Data processing | `m11-transaction-event-aggregation-v1` | Materialized, fused, chunked, sorted groups | 512, 2,048, 8,192 events | `abfa6d27b91ecab2638c8863109adaab90835773745748bd04173063f713f1fd` |
-| Inference | `m11-transaction-scoring-inference-v1` | Float64 scalar, float32 vectorized/scalar, float64 vectorized | Batch sizes 1, 16, 128, 512 | `5bf98314bfc36010a0936f5c36486e1e772ba8ff2dbb3a5255a415bf2d71cbc3` |
-| Databases | `m11-sqlite-region-aggregation-v1` | Table scan, region index, covering index, Python aggregate | 1,000, 5,000, 20,000 events | `3f4f908481d54ce882a46caaceb1b2a4be85f0f8b643868b387d797c553ae66f` |
+| Inference | `m11-transaction-scoring-inference-v1` | Float64 scalar, float32 vectorized/scalar, float64 vectorized | Batch sizes 1, 16, 128, 512 | `06164b17c7e2daf195c14d86b26b1b44c74e3dc8d2e506e021d2b7caecf97a36` |
+| Databases | `m11-sqlite-region-aggregation-v1` | Table scan, region index, covering index, Python aggregate | 1,000, 5,000, 20,000 events | `c5c5ca26e985f6398b59e5170a8c3d8dad298bd2b7bed4693bef39859f766d85` |
 | Numerical | `m11-numerical-integration-v1` | Scalar, compensated, chunked NumPy midpoint, trapezoid | 256–65,536 intervals across independent ranges | `ce2d74cbe5face3ce1caf551c2d39096df4beb34abf411ea03aa7bb57aeb6f56` |
 | Concurrency | `concurrent-shard-aggregation-v1` | Serial baseline, thread pool with 9 worker/batch combinations | 8–64 shards; 512–4,096 values per shard | `33bce207737be2166634c5f2d87750b252f50278d84b276e8b98acf6f838cfcf` |
 

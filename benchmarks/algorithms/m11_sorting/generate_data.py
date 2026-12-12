@@ -33,7 +33,7 @@ def _split(seed: int, prefix: str) -> list[dict[str, Any]]:
 def main() -> None:
     for name, seed in (("optimization", 20261212), ("holdout", 20261213)):
         payload = json.dumps(_split(seed, name), separators=(",", ":"), allow_nan=False)
-        (ROOT / f"{name}.json").write_text(payload + "\n", encoding="utf-8")
+        (ROOT / f"{name}.json").write_bytes((payload + "\n").encode("utf-8"))
 
 
 if __name__ == "__main__":

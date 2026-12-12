@@ -53,7 +53,7 @@ def main() -> None:
         payload = json.dumps(
             _split(seed, split), separators=(",", ":"), allow_nan=False
         )
-        (ROOT / f"{split}.json").write_text(payload + "\n", encoding="utf-8")
+        (ROOT / f"{split}.json").write_bytes((payload + "\n").encode("utf-8"))
 
 
 if __name__ == "__main__":
