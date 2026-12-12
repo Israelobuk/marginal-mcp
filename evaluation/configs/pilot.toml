@@ -17,7 +17,7 @@ subscription_only = true
 model_version_status = "must record exact resolved version at execution; not yet resolved"
 host_authorization_required = true
 host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
-status = "approved configuration; not run; blocked pending verified Windows isolation and exact model version capture"
+status = "approved configuration; not run; blocked pending verified Windows isolation, Codex endpoint reachability, and exact model version capture"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured

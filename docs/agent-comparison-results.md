@@ -32,8 +32,9 @@ seconds wall clock, and $0 additional spend using the existing subscription
 only. No paid API, purchased credits, or automatic billing is authorized. The
 exact resolved model version must be captured at execution. The pilot remains
 not run: Windows isolation has not passed its synthetic read-denial canary,
-and the currently managed shell cannot perform the elevated sandbox setup. No
-agent or candidate code has executed. See
+the managed shell cannot perform the elevated sandbox setup, and `codex doctor`
+reports DNS failure reaching the ChatGPT inference endpoint. No agent or
+candidate code has executed. See
 [`evaluation-methodology.md`](evaluation-methodology.md) and
 [`reproducibility.md`](reproducibility.md) for safeguards and the remaining
 gates.
