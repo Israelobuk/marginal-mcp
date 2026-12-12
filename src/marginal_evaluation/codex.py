@@ -201,20 +201,25 @@ def command_for(
     executable: str,
     reasoning_effort: str,
     marginal_mcp: dict[str, object] | None,
+    permission_profile: str,
 ) -> list[str]:
     """Build a constrained CLI invocation; B receives one explicit MCP server."""
     if agent.agent_kind != "model_agent" or not agent.model_name:
         raise ValueError("Codex adapter requires a model-agent configuration")
     if reasoning_effort not in {"low", "medium", "high", "xhigh"}:
         raise ValueError("unsupported Codex reasoning effort")
+    if not re.fullmatch(r"marginal_m10_[a-z0-9_-]{1,64}", permission_profile):
+        raise ValueError("M10 requires a host-created isolated permission profile")
     args = [
         executable,
+        "--profile",
+        permission_profile,
+        "--config",
+        'windows.sandbox="mxc"',
         "exec",
         "--json",
         "--ephemeral",
         "--ignore-user-config",
-        "--sandbox",
-        "workspace-write",
         "--cd",
         os.fspath(workspace),
         "--model",
@@ -255,6 +260,7 @@ def command_for_condition(
     reasoning_effort: str,
     marginal_mcp: dict[str, object] | None,
     skill_installed: bool,
+    permission_profile: str,
 ) -> list[str]:
     """Enforce the A/B capability difference before creating a client process."""
     if condition.arm == ConditionArm.C:
@@ -275,6 +281,7 @@ def command_for_condition(
         executable=executable,
         reasoning_effort=reasoning_effort,
         marginal_mcp=marginal_mcp,
+        permission_profile=permission_profile,
     )
 
 
@@ -335,6 +342,7 @@ def run_codex(
     reasoning_effort: str = "medium",
     marginal_mcp: dict[str, object] | None = None,
     skill_installed: bool = False,
+    permission_profile: str,
 ) -> CodexRun:
     """Run one already host-authorized trial; this function can incur model cost.
 
@@ -353,6 +361,7 @@ def run_codex(
         reasoning_effort=reasoning_effort,
         marginal_mcp=marginal_mcp,
         skill_installed=skill_installed,
+        permission_profile=permission_profile,
     )
     environment = {"PATH": os.environ.get("PATH", "")}
     for key in (

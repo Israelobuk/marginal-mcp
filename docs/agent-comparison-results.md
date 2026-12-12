@@ -30,11 +30,13 @@ reasoning effort for both conditions and approved a maximum of 36 sequential
 trials, 600 seconds per trial, 21,600 seconds cumulative trial runtime, 28,800
 seconds wall clock, and $0 additional spend using the existing subscription
 only. No paid API, purchased credits, or automatic billing is authorized. The
-exact resolved model version must be captured at execution. The pilot remains
-not run: Windows isolation has not passed its synthetic read-denial canary,
-the managed shell cannot perform the elevated sandbox setup, and `codex doctor`
-reports DNS failure reaching the ChatGPT inference endpoint. No agent or
-candidate code has executed. See
+exact resolved model version must be captured at execution. A no-model Windows
+MXC canary passed for all 14 protected manifest, holdout, final-evaluation,
+and scorer files using CLI 0.177.3; the same CLI confirmed ChatGPT login and
+endpoint reachability. The global CLI remains 0.157.1. Its available model
+catalog and JSONL events do not provide an immutable provider-resolved version,
+so no model or candidate workload has executed and the pilot remains blocked.
+See
 [`evaluation-methodology.md`](evaluation-methodology.md) and
 [`reproducibility.md`](reproducibility.md) for safeguards and the remaining
 gates.

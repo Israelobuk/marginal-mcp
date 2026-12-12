@@ -455,8 +455,62 @@ def test_subscription_trial_rejects_paid_auth_before_reservation_or_client_run(
     assert journal.reservation_records() == ()
 
 
+def test_isolation_failure_stops_before_reservation_or_client_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    task = _task(0)
+    optimization_content = b'{"cases": [{"input": 1, "expected": 1}]}'
+    task = task.model_copy(
+        update={
+            "optimization_dataset_ref": EvaluationDataRef(
+                path="data/optimization-0.jsonl",
+                sha256=hashlib.sha256(optimization_content).hexdigest(),
+                score_policy="exact-v1",
+            )
+        }
+    )
+    manifest = _manifest(task_count=1).model_copy(update={"tasks": (task,)})
+    journal = TrialJournal(tmp_path / "journal.jsonl")
+    harness = EvaluationHarness(
+        manifest,
+        _conditions(),
+        authorization=_authorization(trial_count=1, cost=0.5),
+        reservation_journal=journal,
+    )
+    plan = next(
+        trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
+    )
+    source = tmp_path / "task-source"
+    (source / "data").mkdir(parents=True)
+    (source / "data" / "optimization-0.jsonl").write_bytes(optimization_content)
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+
+    with (
+        patch(
+            "marginal_evaluation.harness.verify_mxc_deny_read",
+            side_effect=PermissionError("MXC canary failed closed"),
+        ) as canary,
+        patch("marginal_evaluation.harness.run_codex") as run_client,
+        pytest.raises(PermissionError, match="canary failed closed"),
+    ):
+        harness.run_agent_trial(
+            plan,
+            source_root=source,
+            results_root=tmp_path / "artifacts",
+            journal=journal,
+            repository_root=Path.cwd(),
+            client_version="test-client",
+        )
+
+    canary.assert_called_once()
+    run_client.assert_not_called()
+    assert journal.reservation_records() == ()
+
+
 def test_subscription_quota_failure_is_retained_and_stops_next_reservation(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     task = _task(0)
     optimization_content = b'{"cases": [{"input": 1, "expected": 1}]}'
@@ -484,6 +538,9 @@ def test_subscription_quota_failure_is_retained_and_stops_next_reservation(
     source = tmp_path / "task-source"
     (source / "data").mkdir(parents=True)
     (source / "data" / "optimization-0.jsonl").write_bytes(optimization_content)
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
     quota_run = CodexRun(
         returncode=1,
         timed_out=False,
@@ -503,6 +560,10 @@ def test_subscription_quota_failure_is_retained_and_stops_next_reservation(
 
     with (
         patch("marginal_evaluation.harness.require_chatgpt_subscription_auth"),
+        patch(
+            "marginal_evaluation.harness.verify_mxc_deny_read",
+            return_value={"backend": "mxc", "canary": "denied"},
+        ),
         patch("marginal_evaluation.harness.run_codex", return_value=quota_run),
     ):
         execution = harness.run_agent_trial(
@@ -908,6 +969,7 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
     tmp_path: Path,
     reported_version: str,
     expected_status: TrialStatus,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     task = _task(0)
     optimization_content = b'{"cases": [{"input": 1, "expected": 1}]}'
@@ -934,6 +996,9 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
     source = tmp_path / "task-source"
     (source / "data").mkdir(parents=True)
     (source / "data" / "optimization-0.jsonl").write_bytes(optimization_content)
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
     codex_run = CodexRun(
         returncode=0,
         timed_out=False,
@@ -945,9 +1010,15 @@ def test_authorized_agent_trial_uses_mock_client_and_persists_provenance(
         resolved_model_version=reported_version,
     )
 
-    with patch(
-        "marginal_evaluation.harness.run_codex", return_value=codex_run
-    ) as mocked:
+    with (
+        patch(
+            "marginal_evaluation.harness.verify_mxc_deny_read",
+            return_value={"backend": "mxc", "canary": "denied"},
+        ),
+        patch(
+            "marginal_evaluation.harness.run_codex", return_value=codex_run
+        ) as mocked,
+    ):
         execution = harness.run_agent_trial(
             plan,
             source_root=source,

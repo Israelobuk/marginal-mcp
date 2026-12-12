@@ -20,9 +20,9 @@ execution_billing_boundary = "existing subscription only; no paid API; no purcha
 model_version_status = "exact resolved version not recorded; no real trial has run"
 host_authorization_required = true
 host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
-isolation_status = "blocked; Windows holdout/scorer read-denial canary has not passed"
-endpoint_status = "blocked; current execution environment cannot resolve chatgpt.com"
-status = "approved A/B configuration; not run; blocked pending verified isolation, endpoint reachability, exact model version, and enforced budgets"
+isolation_status = "passed; Codex CLI 0.177.3 MXC denied reads to 14 protected files on Windows; temporary profile denies network and shared-temp access and allows writes only to trial workspace"
+endpoint_status = "passed using Codex CLI 0.177.3 ChatGPT login and endpoint diagnostics; global installed CLI remains 0.157.1"
+status = "approved A/B configuration; not run; serial budgets enforced; blocked pending immutable provider-resolved model version and approved execution CLI"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured
@@ -30,5 +30,6 @@ status = "approved A/B configuration; not run; blocked pending verified isolatio
 # The owner approved up to 36 sequential trials, at most 600 seconds per trial,
 # 21,600 seconds cumulative charged trial runtime, 28,800 seconds wall clock,
 # and $0 additional monetary spend. Stop if subscription access is unavailable.
-# These ceilings still need enforcement by the execution path before a trial.
-# Do not run until OS-level holdout/scorer isolation passes its synthetic canary.
+# Serial budget ceilings are enforced by the execution path. The no-model
+# Windows MXC read-denial canary passed on 2026-12-12 with Codex CLI 0.177.3.
+# Do not run until the immutable provider-resolved model version is capturable.
