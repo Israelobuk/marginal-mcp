@@ -184,7 +184,7 @@ def require_chatgpt_subscription_auth(
         for line in stream.splitlines()
         if line.strip()
     }
-    combined_status = "\n".join((result.stdout, result.stderr)).casefold()
+    combined_status = f"{result.stdout}\n{result.stderr}".casefold()
     if (
         result.returncode != 0
         or "logged in using chatgpt" not in status_lines
