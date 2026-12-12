@@ -1,0 +1,42 @@
+{
+  "protocol_version": 1,
+  "workload_id": "concurrent-shard-aggregation-v1",
+  "description": "Compare serial and bounded thread-pool scheduling for deterministic independent integer shards across four increasing workload sizes.",
+  "candidates": {
+    "serial": ["serial.py"],
+    "thread_pool": ["thread_pool.py"]
+  },
+  "entrypoints": {
+    "serial": "serial.py:execute",
+    "thread_pool": "thread_pool.py:execute"
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "splits": {
+    "optimization": "optimization.json",
+    "holdout": "holdout.json"
+  },
+  "configurations": {
+    "serial": {},
+    "thread_pool": {
+      "workers": [2, 4, 8],
+      "batch_size": [1, 4, 8]
+    }
+  },
+  "warmups": 2,
+  "repetitions": 24,
+  "max_repetitions": 96,
+  "resource_limits": {
+    "max_runtime_seconds": 20.0
+  },
+  "seed": 11721,
+  "allowed_seeds": [11721],
+  "evaluator": {
+    "type": "exact"
+  },
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}

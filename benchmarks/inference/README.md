@@ -4,7 +4,8 @@ This workload compares one fixed six-feature logistic-regression model using a
 float64 Python reference and a NumPy float32 vectorized candidate. It is a small
 synthetic methodology fixture, not a claim about general model or quantization
 performance. The float32 path uses the existing NumPy dependency; no model is
-downloaded and no training step is run.
+downloaded and no training step is run. The larger M11 workload is in
+[`m11_transaction_scoring/`](m11_transaction_scoring/README.md).
 
 ## Data and measurement boundaries
 

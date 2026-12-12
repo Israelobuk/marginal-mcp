@@ -1,0 +1,43 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m11-sorting-scalability-v1",
+  "description": "Compare built-in, merge, heap and NumPy sorting at three input sizes; retain an incorrect control.",
+  "adapter": "python",
+  "candidates": {
+    "builtin_sort": ["builtin_sort.py"],
+    "merge_sort": ["merge_sort.py"],
+    "heap_sort": ["heap_sort.py"],
+    "numpy_sort": ["numpy_sort.py"],
+    "incorrect_reverse": ["incorrect_reverse.py"]
+  },
+  "entrypoints": {
+    "builtin_sort": "builtin_sort.py",
+    "merge_sort": "merge_sort.py",
+    "heap_sort": "heap_sort.py",
+    "numpy_sort": "numpy_sort.py",
+    "incorrect_reverse": "incorrect_reverse.py"
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "dependencies": ["requirements.txt"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "configurations": {
+    "builtin_sort": {},
+    "merge_sort": {},
+    "heap_sort": {},
+    "numpy_sort": {},
+    "incorrect_reverse": {}
+  },
+  "warmups": 2,
+  "repetitions": 16,
+  "max_repetitions": 64,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 20261212,
+  "allowed_seeds": [20261212],
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}

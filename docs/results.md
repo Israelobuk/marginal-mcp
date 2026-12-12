@@ -232,3 +232,43 @@ implemented but has not been run as a pilot. Task fixtures remain
 repository-visible and are protected only by the tested OS boundary. See
 [`evaluation-methodology.md`](evaluation-methodology.md) for controls, supported
 claims, and the remaining execution gates.
+
+## M11 cross-domain benchmark status
+
+M11 workload drafts now cover algorithms/data structures, transaction event
+processing, machine-learning inference, database aggregation, numerical
+integration, and concurrent shard processing. The data-processing, inference,
+database, numerical, and concurrency workloads have a baseline plus three or
+more implementation alternatives or approved configurations and deterministic
+optimization/holdout fixtures. These files are drafts only: no host approval
+has been granted, no candidate has been executed, and no MCP session or
+persisted M11 experiment exists. Consequently, there are no measured M11
+latency, throughput, memory, quality, feasibility, Pareto, or independent
+validation outcomes to report. Do not infer a winner or performance gain from
+the implementation structure. The Python adapter does not enforce CPU or
+memory limits, and the planned repetition counts do not establish reliable P99
+tails. See [`benchmarks/README.md`](../benchmarks/README.md) and the individual
+workload READMEs for reproducible preparation instructions and scope limits.
+
+Prepared manifest hashes below identify the exact unapproved workload bytes;
+they are not host-approval records. Objectives and hard constraints must be
+selected in the approved MCP session. The shell adapter reports latency,
+sampled peak RSS, and CPU time; it does not expose persistent throughput or
+database index-storage metrics for these workloads.
+
+| Category | Workload | Main alternatives | Input variation | Prepared manifest SHA-256 |
+|---|---|---|---|---|
+| Algorithms | `m11-sorting-scalability-v1` | Built-in, merge, heap, NumPy, incorrect control | 256, 8,192, 65,536 values; random and duplicate-heavy | `9ab2f7bd20620d183f9a9a1a46b8c07a89bcf1429419fb0f08d966eef9173900` |
+| Data processing | `m11-transaction-event-aggregation-v1` | Materialized, fused, chunked, sorted groups | 512, 2,048, 8,192 events | `abfa6d27b91ecab2638c8863109adaab90835773745748bd04173063f713f1fd` |
+| Inference | `m11-transaction-scoring-inference-v1` | Float64 scalar, float32 vectorized/scalar, float64 vectorized | Batch sizes 1, 16, 128, 512 | `5bf98314bfc36010a0936f5c36486e1e772ba8ff2dbb3a5255a415bf2d71cbc3` |
+| Databases | `m11-sqlite-region-aggregation-v1` | Table scan, region index, covering index, Python aggregate | 1,000, 5,000, 20,000 events | `3f4f908481d54ce882a46caaceb1b2a4be85f0f8b643868b387d797c553ae66f` |
+| Numerical | `m11-numerical-integration-v1` | Scalar, compensated, chunked NumPy midpoint, trapezoid | 256–65,536 intervals across independent ranges | `ce2d74cbe5face3ce1caf551c2d39096df4beb34abf411ea03aa7bb57aeb6f56` |
+| Concurrency | `concurrent-shard-aggregation-v1` | Serial baseline, thread pool with 9 worker/batch combinations | 8–64 shards; 512–4,096 values per shard | `33bce207737be2166634c5f2d87750b252f50278d84b276e8b98acf6f838cfcf` |
+
+The inference accuracy evaluator scores generated synthetic labels, not a
+real transaction-risk outcome; set and report an explicit accuracy floor. The
+database measurement includes in-memory table setup and index construction
+because the protocol supplies the rows to each candidate call; it does not
+isolate steady-state SQL latency or index storage size. Thread-based parallelism
+may regress on CPU-bound Python because of the GIL. These limitations must
+remain visible in any later report.

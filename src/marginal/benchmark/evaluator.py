@@ -388,6 +388,67 @@ class ClassificationEvaluator(QualityEvaluator):
         return super().evaluate_many(expected, actual)
 
 
+class BatchClassificationEvaluator(QualityEvaluator):
+    """Score flat label arrays returned by batched inference calls.
+
+    Each workload case carries one expected and actual label sequence. The
+    evaluator flattens aligned per-case arrays before applying the registered
+    scalar classification metrics, so larger batches contribute each example
+    to quality rather than counting one whole batch as a single prediction.
+    """
+
+    DEFAULT_METRICS = ClassificationEvaluator.DEFAULT_METRICS
+
+    def __init__(
+        self,
+        *,
+        metrics: Sequence[str] = DEFAULT_METRICS,
+        positive_label: Any = 1,
+        registry: MetricRegistry = DEFAULT_METRIC_REGISTRY,
+    ) -> None:
+        if isinstance(positive_label, (dict, list)):
+            raise TypeError("positive_label must be a scalar JSON value")
+        super().__init__(
+            metrics, options={"positive_label": positive_label}, registry=registry
+        )
+
+    def evaluate(self, expected: Any, actual: Any) -> EvaluationResult:
+        return self.evaluate_many((expected,), (actual,))
+
+    def evaluate_many(
+        self, expected: Sequence[Any], actual: Sequence[Any]
+    ) -> EvaluationResult:
+        if not _paired(expected, actual):
+            return EvaluationResult(
+                False, "expected and actual must be non-empty aligned sequences"
+            )
+        expected_labels: list[Any] = []
+        actual_labels: list[Any] = []
+        for expected_batch, actual_batch in zip(expected, actual, strict=True):
+            if (
+                not isinstance(expected_batch, Sequence)
+                or isinstance(expected_batch, (str, bytes))
+                or not isinstance(actual_batch, Sequence)
+                or isinstance(actual_batch, (str, bytes))
+                or not expected_batch
+                or len(expected_batch) != len(actual_batch)
+            ):
+                return EvaluationResult(
+                    False,
+                    "each expected and actual batch must be non-empty and aligned",
+                )
+            if any(
+                isinstance(value, (dict, list)) or value is None
+                for value in (*expected_batch, *actual_batch)
+            ):
+                return EvaluationResult(
+                    False, "classification batch labels must be scalar JSON values"
+                )
+            expected_labels.extend(expected_batch)
+            actual_labels.extend(actual_batch)
+        return super().evaluate_many(expected_labels, actual_labels)
+
+
 class RegressionEvaluator(QualityEvaluator):
     """Common scalar regression metrics over finite numeric predictions."""
 
@@ -435,6 +496,15 @@ def create_evaluator(
             raise ValueError("classification evaluator has unknown settings")
         return ClassificationEvaluator(
             metrics=metrics or ClassificationEvaluator.DEFAULT_METRICS,
+            positive_label=specification.get("positive_label", 1),
+            registry=registry,
+        )
+    if kind == "classification_batch":
+        allowed = {"type", "metrics", "positive_label"}
+        if set(specification) - allowed:
+            raise ValueError("classification batch evaluator has unknown settings")
+        return BatchClassificationEvaluator(
+            metrics=metrics or BatchClassificationEvaluator.DEFAULT_METRICS,
             positive_label=specification.get("positive_label", 1),
             registry=registry,
         )
