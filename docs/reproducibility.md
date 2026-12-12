@@ -104,3 +104,21 @@ are sufficient to reject trace logging as a safe, verified pilot path.
 The JSONL journal is append-only and fingerprints each record. Keep the exact
 manifest and report fingerprints alongside the journal. Do not edit, remove,
 or omit failed evidence when preparing the final statistical report.
+
+### Host preflight revalidation (December 12, 2026)
+
+The current app-bundled Codex CLI is `0.177.0-alpha.2.1` and is authenticated
+through ChatGPT. The no-model Windows MXC deny-read canary passed for all 14
+protected files using a temporary no-secret profile. The profile SHA-256 is
+`2a27c21d8d2c5bb599902d349ad9e055b5f4fc4fa5d41c5a13184248534bda9c`; the
+protected-path fingerprint is
+`96f89abb2a84d15e856a9d90a23390f9635eac42a74ef8ce2c4d317b9585b343`. A
+network-only diagnostic also passed: the Codex WebSocket returned HTTP 101
+and provider HTTP endpoints were reachable. These checks executed no model or
+candidate code. The globally installed `codex` command still resolves to
+`0.157.1`; any future eligible run must explicitly pin the reviewed
+app-bundled executable. Exact provider-served model identity and a supported
+pre-tool identity gate remain unavailable, so the pilot remains stopped. The
+catalog entry for `gpt-6-luna` at medium effort currently includes
+`multi_agent_version=v2` and `comp_hash=3000`; neither value identifies the
+provider-served model build.

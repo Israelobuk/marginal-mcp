@@ -17,12 +17,12 @@ max_additional_monetary_spend_usd = 0
 subscription_only = true
 billing_mode = "existing_subscription"
 execution_billing_boundary = "existing subscription only; no paid API; no purchased credits; no automatic billing"
-model_version_status = "exact resolved version not recorded; no real trial has run"
+model_version_status = "blocked; app CLI catalog resolves gpt-6-luna with medium effort but exposes only multi_agent_version=v2 and comp_hash=3000, neither is provider-served immutable identity; no real trial has run"
 host_authorization_required = true
 host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
-isolation_status = "passed; Codex CLI 0.177.3 MXC denied reads to 14 protected files on Windows; temporary profile denies network and shared-temp access and allows writes only to trial workspace"
-endpoint_status = "passed using Codex CLI 0.177.3 ChatGPT login and endpoint diagnostics; global installed CLI remains 0.157.1"
-status = "approved A/B configuration; not run; serial budgets enforced; blocked pending immutable provider-resolved model version and approved execution CLI"
+isolation_status = "passed; Windows MXC no-model canary denied reads to all 14 protected files using CLI 0.177.3 and was revalidated using app-bundled CLI 0.177.0-alpha.2.1; temporary profile denies network and shared-temp access and allows writes only to trial workspace; latest profile SHA-256 2a27c21d8d2c5bb599902d349ad9e055b5f4fc4fa5d41c5a13184248534bda9c; protected-path fingerprint 96f89abb2a84d15e856a9d90a23390f9635eac42a74ef8ce2c4d317b9585b343"
+endpoint_status = "passed using app-bundled Codex CLI 0.177.0-alpha.2.1: ChatGPT login, WebSocket HTTP 101, and provider HTTP endpoints reachable; global PATH CLI remains 0.157.1 and must not be used for pilot"
+status = "approved A/B configuration; not run; serial budgets enforced; blocked pending immutable provider-resolved model version and a supported pre-tool identity gate"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured
@@ -31,5 +31,8 @@ status = "approved A/B configuration; not run; serial budgets enforced; blocked 
 # 21,600 seconds cumulative charged trial runtime, 28,800 seconds wall clock,
 # and $0 additional monetary spend. Stop if subscription access is unavailable.
 # Serial budget ceilings are enforced by the execution path. The no-model
-# Windows MXC read-denial canary passed on 2026-12-12 with Codex CLI 0.177.3.
-# Do not run until the immutable provider-resolved model version is capturable.
+# Windows MXC read-denial canary passed on 2026-12-12 with Codex CLI 0.177.3
+# and was revalidated with app-bundled 0.177.0-alpha.2.1. The bare `codex`
+# command resolves to older 0.157.1; any eligible future pilot must pin the
+# reviewed app-bundled executable explicitly. Do not run until the immutable
+# provider-resolved model version and a supported pre-tool identity gate exist.

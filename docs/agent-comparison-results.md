@@ -32,10 +32,15 @@ seconds wall clock, and $0 additional spend using the existing subscription
 only. No paid API, purchased credits, or automatic billing is authorized. The
 exact resolved model version must be captured at execution. A no-model Windows
 MXC canary passed for all 14 protected manifest, holdout, final-evaluation,
-and scorer files using CLI 0.177.3; the same CLI confirmed ChatGPT login and
-endpoint reachability. The global CLI remains 0.157.1. Its available model
-catalog and JSONL events do not provide an immutable provider-resolved version,
-so no model or candidate workload has executed and the pilot remains blocked.
+and scorer files using CLI 0.177.3 and was revalidated with app-bundled CLI
+0.177.0-alpha.2.1 under a temporary no-secret profile. ChatGPT login and
+endpoint checks passed with the app-bundled CLI, including WebSocket HTTP 101
+and reachable provider HTTP endpoints. The global CLI remains 0.157.1. The
+current catalog entry for `gpt-6-luna` at medium effort exposes
+`multi_agent_version=v2` and `comp_hash=3000`, while the available JSONL events
+and generated app-server schema still do not provide an immutable
+provider-resolved version or a pre-tool identity gate. No model or candidate
+workload has executed and the pilot remains blocked.
 See
 [`evaluation-methodology.md`](evaluation-methodology.md) and
 [`reproducibility.md`](reproducibility.md) for safeguards and the remaining
