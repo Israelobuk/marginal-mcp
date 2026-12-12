@@ -8,16 +8,21 @@ randomization_seed = 20261211
 conditions = ["A", "B"]
 task_count = 6
 minimum_real_agent_trials = 36
+maximum_real_agent_trials = 36
 planned_deterministic_trials = 0
 max_runtime_per_trial_seconds = 600
 max_cumulative_trial_runtime_seconds = 21600
 max_pilot_wall_clock_seconds = 28800
 max_additional_monetary_spend_usd = 0
 subscription_only = true
-model_version_status = "must record exact resolved version at execution; not yet resolved"
+billing_mode = "existing_subscription"
+execution_billing_boundary = "existing subscription only; no paid API; no purchased credits; no automatic billing"
+model_version_status = "exact resolved version not recorded; no real trial has run"
 host_authorization_required = true
 host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
-status = "approved configuration; not run; blocked pending verified Windows isolation, Codex endpoint reachability, and exact model version capture"
+isolation_status = "blocked; Windows holdout/scorer read-denial canary has not passed"
+endpoint_status = "blocked; current execution environment cannot resolve chatgpt.com"
+status = "approved A/B configuration; not run; blocked pending verified isolation, endpoint reachability, exact model version, and enforced budgets"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured

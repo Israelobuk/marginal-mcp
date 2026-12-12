@@ -45,6 +45,7 @@ class CodexRun:
     output_tokens: int | None
     token_budget_exceeded: bool = False
     client_error: str | None = None
+    resolved_model_version: str | None = None
 
 
 def _redact(value: object) -> object:
@@ -104,6 +105,89 @@ def parse_codex_jsonl(
                         out if output_tokens is None else output_tokens + out
                     )
     return tuple(events), input_tokens, output_tokens
+
+
+def resolved_model_version(events: tuple[dict[str, object], ...]) -> str | None:
+    """Return one provider-reported model id from successful turn metadata.
+
+    The requested model alias is deliberately not used as a substitute. Older
+    Codex JSONL event schemas do not report the effective provider model; in that
+    case callers must retain ``None`` and treat exact model provenance as
+    unavailable.
+    """
+    reported: set[str] = set()
+    for event in events:
+        if event.get("type") != "turn.completed":
+            continue
+        for key in ("resolved_model_version", "model_version"):
+            value = event.get(key)
+            if isinstance(value, str) and value.strip() and len(value) <= 200:
+                reported.add(value.strip())
+        usage = event.get("usage")
+        if isinstance(usage, dict):
+            for key in ("resolved_model_version", "model_version"):
+                value = usage.get(key)
+                if isinstance(value, str) and value.strip() and len(value) <= 200:
+                    reported.add(value.strip())
+    if len(reported) == 1:
+        return reported.pop()
+    return None
+
+
+def require_chatgpt_subscription_auth(
+    executable: str = "codex", *, timeout_seconds: float = 10.0
+) -> None:
+    """Fail closed unless the CLI uses the existing ChatGPT subscription.
+
+    This local status check does not contact the model endpoint. API-key
+    environment variables are rejected before checking the CLI's stored login,
+    and raw command output is never returned or persisted.
+    """
+    if timeout_seconds <= 0 or timeout_seconds > 30:
+        raise ValueError("authentication status timeout must be between 0 and 30s")
+    if any(os.environ.get(name) for name in ("OPENAI_API_KEY", "CODEX_API_KEY")):
+        raise PermissionError(
+            "subscription-only execution forbids API-key environment variables"
+        )
+    environment = {"PATH": os.environ.get("PATH", "")}
+    for name in (
+        "CODEX_HOME",
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "SYSTEMROOT",
+        "WINDIR",
+        "TEMP",
+        "TMP",
+    ):
+        value = os.environ.get(name)
+        if value:
+            environment[name] = value
+    try:
+        result = subprocess.run(
+            [executable, "login", "status"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            shell=False,
+            env=environment,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise PermissionError(
+            "cannot verify ChatGPT subscription authentication"
+        ) from exc
+    status = result.stdout.strip().casefold()
+    stderr = result.stderr.casefold()
+    if (
+        result.returncode != 0
+        or status != "logged in using chatgpt"
+        or "logged in using api key" in stderr
+    ):
+        raise PermissionError(
+            "subscription-only execution requires a verified ChatGPT login"
+        )
 
 
 def _toml_string(value: str) -> str:
@@ -367,4 +451,5 @@ def run_codex(
         token_budget_exceeded=(
             total_tokens is not None and total_tokens > budget.max_tokens_per_trial
         ),
+        resolved_model_version=resolved_model_version(events),
     )

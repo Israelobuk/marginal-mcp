@@ -9,15 +9,24 @@ from marginal_evaluation.v1 import ConditionArm, EvaluationTask, ExperimentalCon
 
 
 def validate_conditions(conditions: Sequence[ExperimentalCondition]) -> None:
-    """Require a fair A/B comparison and a distinct deterministic baseline."""
+    """Require matched model conditions A/B and optionally deterministic C."""
     by_arm = {condition.arm: condition for condition in conditions}
-    if len(by_arm) != 3 or set(by_arm) != {
-        ConditionArm.A,
-        ConditionArm.B,
-        ConditionArm.C,
-    }:
-        raise ValueError("exactly one condition for each of A, B, and C is required")
-    conventional, marginal, baseline = (by_arm[arm] for arm in ConditionArm)
+    active_arms = set(by_arm)
+    valid_arms = {ConditionArm.A, ConditionArm.B}
+    if len(conditions) != len(by_arm) or active_arms not in (
+        valid_arms,
+        valid_arms | {ConditionArm.C},
+    ):
+        raise ValueError(
+            "exactly one condition for each of A and B is required; C is optional"
+        )
+    conventional = by_arm[ConditionArm.A]
+    marginal = by_arm[ConditionArm.B]
+    if (
+        conventional.agent.agent_kind != "model_agent"
+        or marginal.agent.agent_kind != "model_agent"
+    ):
+        raise ValueError("Conditions A and B must be model agents")
     if conventional.matched_pair_key != marginal.matched_pair_key:
         raise ValueError("A and B must use the same matched-pair configuration")
     if conventional.agent.model_name != marginal.agent.model_name:
@@ -29,15 +38,29 @@ def validate_conditions(conditions: Sequence[ExperimentalCondition]) -> None:
         raise ValueError("A and B must use the same system prompt")
     if conventional.agent.settings != marginal.agent.settings:
         raise ValueError("A and B must use the same agent settings")
-    if conventional.budget != marginal.budget or conventional.budget != baseline.budget:
-        raise ValueError("all three conditions must use the same trial budget")
-    if baseline.agent.agent_kind != "deterministic_baseline":
+    if conventional.budget != marginal.budget:
+        raise ValueError("A and B must use the same trial budget")
+    if ConditionArm.C in by_arm and (
+        by_arm[ConditionArm.C].agent.agent_kind != "deterministic_baseline"
+    ):
         raise ValueError("C must use a deterministic baseline")
 
 
-def task_order(task: EvaluationTask, *, seed: int) -> tuple[ConditionArm, ...]:
-    """Return a deterministic randomized arm order for one matched task block."""
-    arms = list(ConditionArm)
+def task_order(
+    task: EvaluationTask,
+    *,
+    seed: int,
+    active_arms: Sequence[ConditionArm] = tuple(ConditionArm),
+) -> tuple[ConditionArm, ...]:
+    """Return a deterministic randomized order of the configured condition arms."""
+    arms_set = set(active_arms)
+    required_arms = {ConditionArm.A, ConditionArm.B}
+    if len(active_arms) != len(arms_set) or arms_set not in (
+        required_arms,
+        required_arms | {ConditionArm.C},
+    ):
+        raise ValueError("task order requires unique A and B arms; C is optional")
+    arms = sorted(arms_set, key=lambda arm: arm.value)
     random.Random(f"{task.task_id}:{task.seed}:{seed}").shuffle(arms)
     return tuple(arms)
 

@@ -203,6 +203,71 @@ def test_condition_guard_requires_matched_pair_model_and_settings() -> None:
         validate_conditions((conditions[0], conditions[0], conditions[2]))
 
 
+def test_condition_guard_accepts_ab_only_and_optional_c_with_separate_budget() -> None:
+    condition_a = _condition(ConditionArm.A)
+    condition_b = _condition(ConditionArm.B)
+    condition_c = _condition(ConditionArm.C).model_copy(
+        update={"budget": _budget().model_copy(update={"max_trials": 1})}
+    )
+
+    validate_conditions((condition_a, condition_b))
+    validate_conditions((condition_a, condition_b, condition_c))
+
+
+def test_condition_guard_rejects_missing_or_duplicate_agent_arms() -> None:
+    condition_a = _condition(ConditionArm.A)
+    condition_b = _condition(ConditionArm.B)
+    condition_c = _condition(ConditionArm.C)
+
+    for invalid in (
+        (condition_a,),
+        (condition_b,),
+        (condition_a, condition_c),
+        (condition_b, condition_c),
+        (condition_a, condition_b, condition_a),
+        (condition_a, condition_b, condition_c, condition_c),
+    ):
+        with pytest.raises(ValueError, match="exactly one condition"):
+            validate_conditions(invalid)
+
+
+def test_condition_guard_rejects_non_agent_a_or_b_and_nonbaseline_c() -> None:
+    condition_a = _condition(ConditionArm.A)
+    condition_b = _condition(ConditionArm.B)
+    condition_c = _condition(ConditionArm.C)
+
+    with pytest.raises(ValueError, match="A and B must be model agents"):
+        validate_conditions(
+            (
+                condition_a.model_copy(
+                    update={
+                        "agent": condition_a.agent.model_copy(
+                            update={
+                                "agent_kind": "deterministic_baseline",
+                                "model_name": None,
+                            }
+                        )
+                    }
+                ),
+                condition_b,
+            )
+        )
+    with pytest.raises(ValueError, match="C must use a deterministic baseline"):
+        validate_conditions(
+            (
+                condition_a,
+                condition_b,
+                condition_c.model_copy(
+                    update={
+                        "agent": condition_c.agent.model_copy(
+                            update={"agent_kind": "model_agent", "model_name": "x"}
+                        )
+                    }
+                ),
+            )
+        )
+
+
 def test_trial_prompts_preserve_shared_task_and_add_only_marginal_treatment() -> None:
     task = _task()
     prompt_a = trial_prompt(task, ConditionArm.A)
@@ -237,6 +302,31 @@ def test_task_order_is_deterministic_and_counterbalances_a_b() -> None:
     )
     assert a_before_b and b_before_a
     assert all(set(order) == set(ConditionArm) for order in orders)
+
+
+def test_task_order_returns_only_active_arms_and_rejects_invalid_sets() -> None:
+    task = _task()
+    active_arms = (ConditionArm.A, ConditionArm.B)
+
+    ab_order = task_order(task, seed=81, active_arms=active_arms)
+    assert set(ab_order) == set(active_arms)
+    assert len(ab_order) == 2
+    assert task_order(task, seed=81, active_arms=active_arms) == ab_order
+    assert set(
+        task_order(
+            task,
+            seed=81,
+            active_arms=(ConditionArm.A, ConditionArm.B, ConditionArm.C),
+        )
+    ) == set(ConditionArm)
+
+    for invalid_arms in (
+        (ConditionArm.A,),
+        (ConditionArm.B, ConditionArm.C),
+        (ConditionArm.A, ConditionArm.A, ConditionArm.B),
+    ):
+        with pytest.raises(ValueError, match="requires unique A and B arms"):
+            task_order(task, seed=81, active_arms=invalid_arms)
 
 
 def test_provenance_hash_helpers_are_stable_and_validate_git_calls(
