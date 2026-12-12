@@ -16,6 +16,7 @@ from marginal_evaluation.harness import (
     ExperimentAuthorization,
     PlannedTrial,
     _authorization_fingerprint,
+    _detected_model_reroute,
     _subscription_quota_exhausted,
 )
 from marginal_evaluation.persistence import TrialJournal
@@ -145,6 +146,7 @@ def _authorization(
     cost: float = 6.0,
     billing_mode: str = "paid_api",
     resolved_model_version: str = MODEL_VERSION,
+    evaluation_mode: str = "confirmatory_model",
     max_trial_runtime_seconds: float = 600.0,
     max_total_trial_runtime_seconds: float = 21_600.0,
     max_wall_clock_seconds: float = 28_800.0,
@@ -166,6 +168,7 @@ def _authorization(
         approved_max_total_trial_runtime_seconds=max_total_trial_runtime_seconds,
         approved_max_wall_clock_seconds=max_wall_clock_seconds,
         resolved_model_version=resolved_model_version,
+        evaluation_mode=evaluation_mode,  # type: ignore[arg-type]
     )
 
 
@@ -251,6 +254,49 @@ def test_plan_rejects_requested_model_alias_as_exact_model_version() -> None:
 
     with pytest.raises(PermissionError, match="cannot be the configured model alias"):
         harness.authorize_plan(plans)
+
+
+def test_exploratory_client_plan_allows_unavailable_served_model_and_balances_order() -> (
+    None
+):
+    authorization = _authorization(
+        cost=0,
+        billing_mode="existing_subscription",
+        resolved_model_version=None,  # type: ignore[arg-type]
+        evaluation_mode="exploratory_client",
+    )
+    conditions = tuple(
+        condition.model_copy(
+            update={
+                "agent": condition.agent.model_copy(
+                    update={
+                        "model_name": "gpt-6-luna",
+                        "settings": {"reasoning_effort": "medium"},
+                    }
+                )
+            }
+        )
+        for condition in _conditions()[:2]
+    )
+    harness = EvaluationHarness(_manifest(), conditions, authorization=authorization)
+    trials = _deterministic_plan(harness)
+    harness.authorize_plan(trials)
+    first_arms = [trials[index].arm for index in range(0, len(trials), 2)]
+    assert len(trials) == 36
+    assert first_arms.count(ConditionArm.A) == 9
+    assert first_arms.count(ConditionArm.B) == 9
+
+
+def test_exploratory_reroute_signal_is_detected() -> None:
+    assert _detected_model_reroute(
+        ({"type": "model.rerouted", "from": "gpt-6-luna", "to": "other"},)
+    )
+    assert not _detected_model_reroute(({"type": "turn.completed"},))
+
+
+def test_confirmatory_authorization_still_requires_served_model_version() -> None:
+    with pytest.raises(ValueError, match="exact resolved model version"):
+        _authorization(resolved_model_version=None)  # type: ignore[arg-type]
 
 
 def test_authorization_is_required_and_must_match_manifest() -> None:
@@ -638,6 +684,36 @@ def test_terminal_stop_in_failed_evidence_survives_stop_ledger_write_crash(
     assert evidence_row["auth_fingerprint"] == _authorization_fingerprint(auth)
     assert evidence_row["terminal_stop_reason"] == "subscription_quota_exhausted"
     assert not journal.stop_path.exists()
+    with pytest.raises(PermissionError, match="terminally stopped"):
+        harness.authorize_next(plans[1])
+
+
+def test_model_reroute_stop_is_retained_and_blocks_following_trials(
+    tmp_path: Path,
+) -> None:
+    auth = _authorization(cost=0.0, billing_mode="existing_subscription")
+    journal = TrialJournal(tmp_path / "reroute-trials.jsonl")
+    harness = _harness(authorization=auth, reservation_journal=journal)
+    plans = [
+        trial for trial in _deterministic_plan(harness) if trial.arm == ConditionArm.A
+    ][:2]
+    harness.authorize_next(plans[0])
+    failed = harness.record_execution(
+        plans[0],
+        status=TrialStatus.FAILED,
+        started_at=NOW,
+        duration_seconds=1.0,
+        failure_reason="Codex emitted a structured model reroute signal",
+    )
+    fingerprint = _authorization_fingerprint(auth)
+    journal.append(
+        failed,
+        authorization_fingerprint=fingerprint,
+        terminal_stop_reason="detected_model_reroute",
+    )
+    journal.stop_authorization(fingerprint, "detected_model_reroute")
+    assert journal.records()[0]["terminal_stop_reason"] == "detected_model_reroute"
+    assert journal._stop_records()[0]["reason"] == "detected_model_reroute"
     with pytest.raises(PermissionError, match="terminally stopped"):
         harness.authorize_next(plans[1])
 

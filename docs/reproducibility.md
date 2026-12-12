@@ -47,9 +47,14 @@ from fixture-agent tests and present it as real-agent evidence.
 
 ## Requirements before any pilot run
 
-1. Choose a Codex model identifier and record its resolved version, reasoning
-   effort, CLI version, exact initial prompt hash, Marginal package/commit, and
-   skill/MCP configuration hashes.
+1. This pilot is exploratory at the client-configuration level. Request
+   `gpt-6-luna` at medium reasoning in both conditions. Pin and record the
+   exact app-bundled Codex executable path, verified client version and
+   executable SHA-256. Record available catalog metadata, effective client
+   configuration, initial prompt hash, Marginal package/commit, skill/MCP
+   configuration hashes, UTC timestamps and repository commit. Record
+   provider-served model identity as unavailable; never substitute the
+   requested alias for a verified served-model version.
 2. Create and approve a host-side authorization that names the manifest hash,
    exactly 36 planned model-agent trials (18 each in A and B), a maximum of 36
    combined trials, runtime ceilings, and the execution account. The owner has
@@ -76,20 +81,38 @@ from fixture-agent tests and present it as real-agent evidence.
    use an API key. Preserve quota/usage exhaustion as a failed trial, persist a
    terminal stop reason, and do not launch another trial after exhaustion. Do
    not infer monetary cost from unavailable telemetry.
+7. Randomize matched pair order and counterbalance first-run condition across
+   the 18 A/B pairs (nine A-first, nine B-first). Stop and preserve evidence if
+   structured client telemetry explicitly reports model substitution or
+   rerouting. Absence of such a signal does not establish that provider-side
+   routing did not occur.
+8. Verify provider connectivity under the exact reviewed per-trial isolation
+   profile before model launch. The currently documented MXC profile disables
+   network access. Do not relax that profile to make inference work; if the
+   client cannot reach the provider under the approved controls, stop and retain
+   the failed preflight.
 
-### Model identity and diagnostic logging
+### Exploratory client provenance and strict confirmatory model gate
 
-The provider-resolved model must come from a provider-authored identity field,
-not the requested catalog slug, `comp_hash`, or a client-side model setting.
-The currently available Codex catalog, JSONL completion events, and generated
-app-server turn schema do not provide that identity. The opt-in
+The upstream Codex limitation remains explicit: the available catalog, JSONL
+completion events, and generated app-server turn schema do not provide a
+provider-served model version. The exploratory pilot records this identity as
+unavailable and records the requested alias, catalog metadata, and client
+configuration in separate fields. It must not claim model-specific superiority
+or verified served-model equivalence. This limitation does not waive any
+security, isolation, artifact approval, holdout protection, independent
+scoring, subscription authentication, or budget gate.
+
+For future confirmatory model-specific evaluation, the provider-resolved model
+must come from a provider-authored identity field, not the requested catalog
+slug, `comp_hash`, or a client-side model setting. The opt-in
 `codex_api::responses_websocket_timing=trace` diagnostic includes full WebSocket
 payloads, which can contain private request and response content. Codex may
 persist trace-level events in its local SQLite log database independently of
-`RUST_LOG`, and there is no verified pre-tool identity gate. Do not enable this
-trace for the pilot or retain a model label extracted from it as verified
-provenance. Revisit only when a supported per-turn field exposes the
-provider-reported model and a test proves raw payloads are not retained.
+`RUST_LOG`. Do not enable this trace for the pilot or retain a model label
+extracted from it as verified provenance. Confirmatory evaluation remains
+blocked until a supported per-turn field exposes the provider-reported model
+and a safe pre-tool identity gate is verified.
 
 Evidence checked 2026-12-12:
 
@@ -117,8 +140,19 @@ network-only diagnostic also passed: the Codex WebSocket returned HTTP 101
 and provider HTTP endpoints were reachable. These checks executed no model or
 candidate code. The globally installed `codex` command still resolves to
 `0.157.1`; any future eligible run must explicitly pin the reviewed
-app-bundled executable. Exact provider-served model identity and a supported
-pre-tool identity gate remain unavailable, so the pilot remains stopped. The
-catalog entry for `gpt-6-luna` at medium effort currently includes
+app-bundled executable and record its binary fingerprint. The catalog entry
+for `gpt-6-luna` at medium effort currently includes
 `multi_agent_version=v2` and `comp_hash=3000`; neither value identifies the
-provider-served model build.
+provider-served model build. Under the prospective December 12 protocol
+amendment, this missing identity no longer blocks exploratory client-level
+evaluation but continues to block confirmatory model-specific work. No pilot
+run is asserted here; all other gates must be revalidated before the first
+trial.
+
+The executable was rechecked on December 12, 2026: the approved path is
+`C:\Program Files\WindowsApps\OpenAI.Codex_26.1209.2433.0_x64__2p2nqsd0c76g0\app\resources\codex.exe`, its `--version` output is
+`codex-cli 0.177.0-alpha.2.1`, and its SHA-256 is
+`583d607f3edbd96a29623ee14758594b3108965332513b951be53d03cd7d1f22`. The
+version probe succeeded while reporting denied temporary PATH-alias creation
+and cleanup; that host behavior and provider connectivity under the exact
+isolation profile require preflight review before a trial.
