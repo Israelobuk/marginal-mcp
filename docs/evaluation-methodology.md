@@ -7,9 +7,16 @@ utilities, six local task fixtures, and fixed-strategy deterministic Condition C
 adapter are implemented. No real agent or pilot Condition C trials have been
 run, and this repository contains no results comparing Codex with and without
 Marginal. The owner selected `gpt-6-luna` with medium reasoning and authorized
-the 36-run A/B pilot with subscription-only $0 additional spend. M10 remains
-incomplete pending enforced budgets, a provider-reported exact model version,
-verified isolation, and reachable subscription execution.
+the 36-run A/B pilot with subscription-only $0 additional spend. Durable
+serial budget enforcement is implemented. A no-model Windows MXC canary has
+verified denied reads for all 14 repository holdout, final-evaluation,
+manifest, and scorer files using Codex CLI 0.177.3; its temporary profile
+denies network access, repository-root reads, and shared temporary folders,
+and permits writes only in the trial workspace. The Codex 0.177.3 ChatGPT
+login and inference endpoint checks also succeeded. No model or candidate code
+has run. M10 remains incomplete because Codex's available catalog and JSONL
+telemetry do not provide an immutable provider-resolved model version, and the
+globally installed CLI remains 0.157.1.
 
 M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
 model/provider dependency.
@@ -42,13 +49,17 @@ already-running provider request.
 
 The task fixtures keep optimization, holdout, and final-evaluation files in
 separate locations. The task export omits evaluator references and scoring
-policy. `evaluation/tasks/README.md` documents the critical limitation: the
-fixtures are in the repository, so an agent with repository-wide read access
-could inspect their holdouts. They are not secret or secure holdouts. A pilot
-must execute from a separate fresh workspace and the installed Codex sandbox
-must be verified to deny access to the repository and evaluator store before
-the data can be considered protected. The harness does not claim that a
-subprocess or Docker is complete security isolation.
+policy. `evaluation/tasks/README.md` documents that fixtures are stored in the
+repository and are not protected unless the active OS sandbox denies access.
+The harness now creates a temporary, no-secret MXC profile for each trial,
+denies repository-root and shared-temp access, disables network access, and
+allows writes only to the fresh trial workspace. Before any durable reservation
+or model launch, a harmless MXC process proves it cannot read the repository
+holdouts, final-evaluation files, manifest, or scorer. This host canary passed
+for 14 files using CLI 0.177.3. The harness fails closed if the CLI is older or
+any protected read succeeds. This verified boundary is specific to the tested
+Windows host and CLI; it is not a claim that subprocesses or Docker alone
+provide complete isolation.
 
 The independent scoring helpers accept observations from a trusted evaluator,
 check evaluator-data path containment and hashes, calculate objective direction
@@ -56,15 +67,16 @@ and constraints, and never run candidate code. Candidate execution still
 requires host review and explicit approval under the existing approval model.
 An MCP request or agent-generated candidate cannot approve its own code.
 
-The Codex CLI currently exposes JSONL events and a workspace-write sandbox flag.
-The adapter starts it with a fresh workspace, `--ignore-user-config`, and an
-explicit model, recording redacted events and token counts when usage telemetry
-is supplied. Its documented CLI has no hard per-trial token ceiling. A wall-clock
-limit is enforced; observed token and cost limits are checked after a run, not
-atomically during a model request. Therefore no paid pilot may start until the
-host approves a concrete exposure and budget, and the report must say when
-provider billing telemetry is unavailable. The configured cost ceiling is not
-a hard guarantee against an in-flight provider charge.
+The adapter starts Codex with a fresh workspace, the verified MXC permission
+profile, `--ignore-user-config`, and an explicit model, recording redacted
+events and token counts when usage telemetry is supplied. Its JSONL completion
+events and available model catalog do not supply an immutable provider-resolved
+model version. The owner-approved `gpt-6-luna` must therefore remain blocked
+until that exact identity can be captured; no default or substitute model may
+be used. The CLI has no hard per-trial token ceiling. Wall-clock limits are
+enforced; observed token and cost limits are checked after a run, not atomically
+during a provider request. The report must say when billing telemetry is
+unavailable.
 
 ## Pilot design
 
@@ -114,7 +126,7 @@ Run fixture checks without invoking an agent or candidate:
 
 ```powershell
 uv run python -m unittest discover -s evaluation/tasks -p 'test_*.py'
-uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py
+uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py tests/unit/test_evaluation_isolation.py tests/unit/test_evaluation_harness_persistence.py
 ```
 
 These checks validate schemas, hashes, task fixtures, isolation exports,

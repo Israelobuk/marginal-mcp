@@ -223,9 +223,12 @@ general hardware performance claim is implied.
 
 No agent trials were run for M10 during implementation. In particular, there are
 no measured A/B comparisons, agent traces, token totals, or Marginal overhead
-results to report. The M10 pilot remains unexecuted pending verified isolation,
-a host-selected Codex model, and explicit execution/billing authorization. The
-trusted Condition C adapter is implemented but has not been run as a pilot. The task fixtures are
-repository-visible and therefore are not described as secure holdouts. See
+results to report. A no-model Windows MXC canary later verified denied reads to
+14 protected manifest, holdout, final-evaluation, and scorer files with Codex
+CLI 0.177.3; that CLI's ChatGPT authentication and endpoint diagnostics also
+passed. The exact provider-resolved version for the approved model remains
+unavailable, so the pilot has not run. The trusted Condition C adapter is
+implemented but has not been run as a pilot. Task fixtures remain
+repository-visible and are protected only by the tested OS boundary. See
 [`evaluation-methodology.md`](evaluation-methodology.md) for controls, supported
 claims, and the remaining execution gates.

@@ -19,6 +19,11 @@ from marginal_evaluation.codex import (
     run_codex,
 )
 from marginal_evaluation.conditions import task_order, trial_prompt, validate_conditions
+from marginal_evaluation.isolation import (
+    evaluation_protected_paths,
+    temporary_m10_permission_profile,
+    verify_mxc_deny_read,
+)
 from marginal_evaluation.persistence import TrialJournal
 from marginal_evaluation.provenance import (
     canonical_fingerprint,
@@ -635,138 +640,153 @@ class EvaluationHarness:
         }
         if authorization.billing_mode == "existing_subscription":
             require_chatgpt_subscription_auth(codex_executable)
-        self.authorize_next(plan)
-
-        started_at = datetime.now(UTC)
-        start_monotonic = time.monotonic()
-        duration = 0.0
-        codex_run: CodexRun | None = None
-        failure_reason: str | None = None
-        status = TrialStatus.FAILED
-        terminal_stop_reason: str | None = None
-        artifact_hashes: dict[str, str] = {}
-        artifact_root: Path | None = None
-        workspace: TrialWorkspace | None = None
-        try:
-            workspace = TrialWorkspace.prepare(task, source_root)
+        protected_paths = evaluation_protected_paths(repository_root)
+        profile_name = f"marginal_m10_{plan.trial_id.hex}"
+        with TrialWorkspace.prepare(task, source_root) as workspace:
             if marginal_skill is not None:
                 assert skill_hash is not None
                 workspace.install_skill(marginal_skill, expected_sha256=skill_hash)
-            setup_elapsed = time.monotonic() - start_monotonic
-            remaining_trial_seconds = (
-                min(
-                    task.budget.max_runtime_seconds,
-                    condition.budget.max_runtime_seconds,
-                    authorization.approved_max_trial_runtime_seconds,
+            with temporary_m10_permission_profile(profile_name) as profile:
+                isolation = verify_mxc_deny_read(
+                    codex_executable,
+                    profile,
+                    workspace.path,
+                    protected_paths,
                 )
-                - setup_elapsed
-            )
-            if remaining_trial_seconds <= 0:
-                raise TimeoutError("trial setup exhausted its authorized runtime")
-            effective_budget = task.budget.model_copy(
-                update={
-                    "max_runtime_seconds": remaining_trial_seconds,
-                    "max_tokens_per_trial": min(
-                        task.budget.max_tokens_per_trial,
-                        condition.budget.max_tokens_per_trial,
+                provenance["isolation"] = isolation
+                self.authorize_next(plan)
+
+                started_at = datetime.now(UTC)
+                start_monotonic = time.monotonic()
+                duration = 0.0
+                codex_run: CodexRun | None = None
+                failure_reason: str | None = None
+                status = TrialStatus.FAILED
+                terminal_stop_reason: str | None = None
+                artifact_hashes: dict[str, str] = {}
+                artifact_root: Path | None = None
+                try:
+                    codex_run = run_codex(
+                        condition,
+                        workspace.path,
+                        task_prompt,
+                        task.budget.model_copy(
+                            update={
+                                "max_runtime_seconds": min(
+                                    task.budget.max_runtime_seconds,
+                                    condition.budget.max_runtime_seconds,
+                                    authorization.approved_max_trial_runtime_seconds,
+                                ),
+                                "max_tokens_per_trial": min(
+                                    task.budget.max_tokens_per_trial,
+                                    condition.budget.max_tokens_per_trial,
+                                ),
+                            }
+                        ),
+                        executable=codex_executable,
+                        reasoning_effort=reasoning_effort,
+                        marginal_mcp=marginal_mcp,
+                        skill_installed=skill_hash is not None,
+                        permission_profile=profile.name,
+                    )
+                    status = (
+                        TrialStatus.TIMED_OUT
+                        if codex_run.timed_out
+                        else TrialStatus.FAILED
+                        if codex_run.token_budget_exceeded
+                        else TrialStatus.COMPLETED
+                        if codex_run.returncode == 0
+                        else TrialStatus.FAILED
+                    )
+                    failure_reason = codex_run.stderr or (
+                        "Codex exited unsuccessfully"
+                        if status == TrialStatus.FAILED
+                        else None
+                    )
+                    if codex_run.token_budget_exceeded:
+                        failure_reason = (
+                            "Codex trial exceeded its configured token budget"
+                        )
+                    provenance["resolved_model_version"] = (
+                        codex_run.resolved_model_version
+                    )
+                    provenance["resolved_model_version_source"] = (
+                        "codex_jsonl"
+                        if codex_run.resolved_model_version is not None
+                        else "unavailable"
+                    )
+                    if (
+                        codex_run.resolved_model_version
+                        != authorization.resolved_model_version
+                    ):
+                        mismatch = "resolved model version differs from the host-authorized version"
+                        failure_reason = (
+                            f"{failure_reason}\n{mismatch}"
+                            if failure_reason
+                            else mismatch
+                        )
+                        status = TrialStatus.FAILED
+                    if (
+                        authorization.billing_mode == "existing_subscription"
+                        and _subscription_quota_exhausted(codex_run)
+                    ):
+                        terminal_stop_reason = "subscription_quota_exhausted"
+                        quota_failure = (
+                            "Codex subscription quota or usage limit was reached"
+                        )
+                        failure_reason = (
+                            f"{failure_reason}\n{quota_failure}"
+                            if failure_reason
+                            else quota_failure
+                        )
+                        status = TrialStatus.FAILED
+                except (OSError, RuntimeError, TypeError, ValueError) as exc:
+                    failure_reason = f"{type(exc).__name__}: {exc}"[:2000]
+                    provenance["resolved_model_version"] = None
+                    provenance["resolved_model_version_source"] = "unavailable"
+                finally:
+                    duration = max(duration, time.monotonic() - start_monotonic)
+                try:
+                    artifact_hashes = workspace.preserve_candidate(
+                        results_root / str(plan.trial_id)
+                    )
+                    artifact_root = results_root / str(plan.trial_id)
+                except (OSError, RuntimeError, TypeError, ValueError) as exc:
+                    failure_reason = (
+                        failure_reason or ""
+                    ) + f"\nArtifact preservation failed: {type(exc).__name__}: {exc}"
+                    status = TrialStatus.FAILED
+                duration = max(duration, time.monotonic() - start_monotonic)
+                execution = self.record_execution(
+                    plan,
+                    status=status,
+                    started_at=started_at,
+                    duration_seconds=duration,
+                    input_tokens=(
+                        codex_run.input_tokens if codex_run is not None else None
                     ),
-                }
-            )
-            codex_run = run_codex(
-                condition,
-                workspace.path,
-                task_prompt,
-                effective_budget,
-                executable=codex_executable,
-                reasoning_effort=reasoning_effort,
-                marginal_mcp=marginal_mcp,
-                skill_installed=skill_hash is not None,
-            )
-            status = (
-                TrialStatus.TIMED_OUT
-                if codex_run.timed_out
-                else TrialStatus.FAILED
-                if codex_run.token_budget_exceeded
-                else TrialStatus.COMPLETED
-                if codex_run.returncode == 0
-                else TrialStatus.FAILED
-            )
-            failure_reason = codex_run.stderr or (
-                "Codex exited unsuccessfully" if status == TrialStatus.FAILED else None
-            )
-            if codex_run.token_budget_exceeded:
-                failure_reason = "Codex trial exceeded its configured token budget"
-            provenance["resolved_model_version"] = codex_run.resolved_model_version
-            provenance["resolved_model_version_source"] = (
-                "codex_jsonl"
-                if codex_run.resolved_model_version is not None
-                else "unavailable"
-            )
-            if codex_run.resolved_model_version != authorization.resolved_model_version:
-                mismatch = (
-                    "resolved model version differs from the host-authorized version"
+                    output_tokens=(
+                        codex_run.output_tokens if codex_run is not None else None
+                    ),
+                    cost_usd=None,
+                    cost_unavailable_reason="Codex CLI did not provide reliable provider billing telemetry",
+                    failure_reason=failure_reason,
                 )
-                failure_reason = (
-                    f"{failure_reason}\n{mismatch}" if failure_reason else mismatch
+                journal.append(
+                    execution,
+                    trace_events=codex_run.events if codex_run is not None else (),
+                    artifacts=artifact_hashes,
+                    provenance=provenance,
+                    artifact_root=artifact_root,
+                    authorization_fingerprint=_authorization_fingerprint(authorization),
+                    terminal_stop_reason=terminal_stop_reason,
                 )
-                status = TrialStatus.FAILED
-            if (
-                authorization.billing_mode == "existing_subscription"
-                and _subscription_quota_exhausted(codex_run)
-            ):
-                terminal_stop_reason = "subscription_quota_exhausted"
-                quota_failure = "Codex subscription quota or usage limit was reached"
-                failure_reason = (
-                    f"{failure_reason}\n{quota_failure}"
-                    if failure_reason
-                    else quota_failure
-                )
-                status = TrialStatus.FAILED
-        except (OSError, RuntimeError, TypeError, ValueError) as exc:
-            failure_reason = f"{type(exc).__name__}: {exc}"[:2000]
-            provenance["resolved_model_version"] = None
-            provenance["resolved_model_version_source"] = "unavailable"
-        finally:
-            duration = max(duration, time.monotonic() - start_monotonic)
-        if workspace is not None:
-            try:
-                artifact_hashes = workspace.preserve_candidate(
-                    results_root / str(plan.trial_id)
-                )
-                artifact_root = results_root / str(plan.trial_id)
-            except (OSError, RuntimeError, TypeError, ValueError) as exc:
-                failure_reason = (
-                    failure_reason or ""
-                ) + f"\nArtifact preservation failed: {type(exc).__name__}: {exc}"
-                status = TrialStatus.FAILED
-            finally:
-                workspace.close()
-        duration = max(duration, time.monotonic() - start_monotonic)
-        execution = self.record_execution(
-            plan,
-            status=status,
-            started_at=started_at,
-            duration_seconds=duration,
-            input_tokens=codex_run.input_tokens if codex_run is not None else None,
-            output_tokens=codex_run.output_tokens if codex_run is not None else None,
-            cost_usd=None,
-            cost_unavailable_reason="Codex CLI did not provide reliable provider billing telemetry",
-            failure_reason=failure_reason,
-        )
-        journal.append(
-            execution,
-            trace_events=codex_run.events if codex_run is not None else (),
-            artifacts=artifact_hashes,
-            provenance=provenance,
-            artifact_root=artifact_root,
-            authorization_fingerprint=_authorization_fingerprint(authorization),
-            terminal_stop_reason=terminal_stop_reason,
-        )
-        if terminal_stop_reason is not None:
-            journal.stop_authorization(
-                _authorization_fingerprint(authorization), terminal_stop_reason
-            )
-        return execution
+                if terminal_stop_reason is not None:
+                    journal.stop_authorization(
+                        _authorization_fingerprint(authorization),
+                        terminal_stop_reason,
+                    )
+                return execution
 
 
 def host_authorization(

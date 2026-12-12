@@ -20,7 +20,7 @@ From the repository root in PowerShell:
 ```powershell
 uv sync --locked --all-groups
 uv run python -m unittest discover -s evaluation/tasks -p 'test_*.py'
-uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py tests/unit/test_evaluation_harness_persistence.py
+uv run pytest tests/unit/test_evaluation_contracts.py tests/unit/test_evaluation_scoring.py tests/unit/test_evaluation_statistics.py tests/unit/test_evaluation_conditions_workspace_codex.py tests/unit/test_evaluation_isolation.py tests/unit/test_evaluation_harness_persistence.py
 uv run ruff check src/marginal_evaluation tests/unit/test_evaluation_*.py evaluation/tasks/test_task_suite.py
 uv run mypy src/marginal_evaluation
 uv build
@@ -58,11 +58,13 @@ from fixture-agent tests and present it as real-agent evidence.
    provider cost telemetry remains unavailable, not zero. Condition C's
    deterministic adapter is excluded from this A/B pilot and is reported
    separately if later authorized.
-3. Verify the OS/client boundary using a harmless canary: from the experimental
-   workspace, demonstrate that the agent cannot read the repository task
-   fixtures, evaluator data, or scoring implementation. Until that check passes,
-   repository fixtures cannot be considered protected holdouts and the pilot
-   must not run.
+3. Use Codex CLI 0.162.0 or newer and the temporary M10 MXC profile. Before a
+   reservation or model launch, run the no-model canary from the experimental
+   workspace and verify reads are denied for every manifest, holdout,
+   final-evaluation, and scorer file. The profile disables network access,
+   denies repository-root and shared-temp access, and permits writes only to
+   the trial workspace. A failure or unsupported CLI version must stop the
+   pilot before reservation.
 4. Review each executable artifact and host-approve it before any independent
    benchmark execution. Do not grant approval through an MCP request.
 5. Preserve the complete redacted JSONL trace, every failed trial, final

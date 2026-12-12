@@ -445,6 +445,7 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
         executable="codex",
         reasoning_effort="medium",
         marginal_mcp=None,
+        permission_profile="marginal_m10_testprofile",
     )
     arm_b = command_for(
         agent,
@@ -452,11 +453,16 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
         executable="codex",
         reasoning_effort="medium",
         marginal_mcp={"name": "marginal", "command": "marginal-mcp", "args": ["serve"]},
+        permission_profile="marginal_m10_testprofile",
     )
 
-    assert "workspace-write" in arm_a
+    assert "--sandbox" not in arm_a
+    assert "--ignore-user-config" in arm_a
+    assert "--profile" in arm_a
+    assert "marginal_m10_testprofile" in arm_a
+    assert 'windows.sandbox="mxc"' in arm_a
     assert "mcp_servers.marginal.enabled=true" not in arm_a
-    assert "workspace-write" in arm_b
+    assert "--sandbox" not in arm_b
     assert arm_b.count("mcp_servers.marginal.enabled=true") == 1
     assert 'mcp_servers.marginal.command="marginal-mcp"' in arm_b
     assert 'mcp_servers.marginal.args=["serve"]' in arm_b
@@ -473,6 +479,7 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
             reasoning_effort="medium",
             marginal_mcp=None,
             skill_installed=True,
+            permission_profile="marginal_m10_testprofile",
         )
     with pytest.raises(ValueError, match="requires the explicit"):
         command_for_condition(
@@ -482,6 +489,7 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
             reasoning_effort="medium",
             marginal_mcp=None,
             skill_installed=False,
+            permission_profile="marginal_m10_testprofile",
         )
 
 
@@ -577,6 +585,7 @@ def test_codex_runner_uses_bounded_jsonl_and_redacts_stderr(
             workspace,
             "Run the declared task.",
             _budget().model_copy(update={"max_tokens_per_trial": 10}),
+            permission_profile="marginal_m10_testprofile",
         )
 
     assert fake_process.stdin.closed
