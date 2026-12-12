@@ -78,6 +78,16 @@ enforced; observed token and cost limits are checked after a run, not atomically
 during a provider request. The report must say when billing telemetry is
 unavailable.
 
+Do not work around the identity gap by enabling Codex's
+`codex_api::responses_websocket_timing=trace` diagnostic. It records full
+WebSocket payloads, and Codex's local SQLite log sink may persist trace-level
+events independently of the stderr log filter. A filtered stderr reader would
+not prove that raw prompts and responses were not written elsewhere. The
+available app-server turn schema also lacks a provider-served model field, and
+there is no verified gate that checks identity before task tools can execute.
+The pilot remains stopped until a supported, safe, per-turn model identity
+source is available. See the evidence links in `docs/reproducibility.md`.
+
 ## Pilot design
 
 `evaluation/configs/pilot.toml` specifies six task categories, three independent
