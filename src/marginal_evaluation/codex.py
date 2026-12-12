@@ -190,6 +190,28 @@ def require_chatgpt_subscription_auth(
         )
 
 
+def verify_codex_client_version(executable: str, expected_version: str) -> str:
+    """Verify the pinned Codex binary reports the exact reviewed client version."""
+    if not expected_version.strip() or len(expected_version) > 200:
+        raise ValueError("expected Codex client version is invalid")
+    try:
+        result = subprocess.run(
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PermissionError("cannot verify the pinned Codex client version") from exc
+    if result.returncode != 0:
+        raise PermissionError("pinned Codex client version check failed")
+    actual = result.stdout.strip()
+    if actual != expected_version:
+        raise PermissionError("Codex client version differs from the reviewed version")
+    return actual
+
+
 def _toml_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=True)
 

@@ -17,8 +17,9 @@ from marginal_evaluation.codex import (
     CodexRun,
     require_chatgpt_subscription_auth,
     run_codex,
+    verify_codex_client_version,
 )
-from marginal_evaluation.conditions import task_order, trial_prompt, validate_conditions
+from marginal_evaluation.conditions import trial_prompt, validate_conditions
 from marginal_evaluation.isolation import (
     evaluation_protected_paths,
     temporary_m10_permission_profile,
@@ -65,6 +66,9 @@ class ExperimentAuthorization:
     approved_max_total_trial_runtime_seconds: float = 21_600.0
     approved_max_wall_clock_seconds: float = 28_800.0
     resolved_model_version: str | None = None
+    evaluation_mode: Literal["exploratory_client", "confirmatory_model"] = (
+        "confirmatory_model"
+    )
 
     def __post_init__(self) -> None:
         if self.billing_mode not in {"paid_api", "existing_subscription"}:
@@ -122,12 +126,23 @@ class ExperimentAuthorization:
             or self.authorized_at.utcoffset() != UTC.utcoffset(None)
         ):
             raise ValueError("authorization timestamp must be UTC")
-        if (
+        if self.evaluation_mode not in {"exploratory_client", "confirmatory_model"}:
+            raise ValueError("authorization has an unknown evaluation mode")
+        if self.evaluation_mode == "confirmatory_model" and (
             self.resolved_model_version is None
             or not self.resolved_model_version.strip()
             or len(self.resolved_model_version) > 200
         ):
-            raise ValueError("authorization requires an exact resolved model version")
+            raise ValueError(
+                "confirmatory authorization requires an exact resolved model version"
+            )
+        if (
+            self.evaluation_mode == "exploratory_client"
+            and self.resolved_model_version is not None
+        ):
+            raise ValueError(
+                "exploratory authorization must not assert a served model version"
+            )
 
 
 def _authorization_fingerprint(authorization: ExperimentAuthorization) -> str:
@@ -144,8 +159,53 @@ def _authorization_fingerprint(authorization: ExperimentAuthorization) -> str:
             "approved_max_total_trial_runtime_seconds": authorization.approved_max_total_trial_runtime_seconds,
             "approved_max_wall_clock_seconds": authorization.approved_max_wall_clock_seconds,
             "resolved_model_version": authorization.resolved_model_version,
+            "evaluation_mode": authorization.evaluation_mode,
         }
     )
+
+
+def _require_authorized_model_provenance(
+    authorization: ExperimentAuthorization,
+) -> None:
+    if authorization.evaluation_mode == "confirmatory_model" and (
+        authorization.resolved_model_version is None
+        or not authorization.resolved_model_version.strip()
+    ):
+        raise PermissionError(
+            "confirmatory evaluation requires an exact provider-served model version"
+        )
+    if authorization.evaluation_mode == "exploratory_client" and (
+        authorization.resolved_model_version is not None
+    ):
+        raise PermissionError(
+            "exploratory evaluation cannot assert provider-served model identity"
+        )
+
+
+def _detected_model_reroute(events: tuple[dict[str, object], ...]) -> bool:
+    """Recognize explicit structured reroute signals; absence is not proof of none."""
+    reroute_types = {
+        "model.rerouted",
+        "model_rerouted",
+        "model.substituted",
+        "model_substituted",
+        "model.routing.changed",
+    }
+    for event in events:
+        event_type = event.get("type")
+        if isinstance(event_type, str) and event_type.casefold() in reroute_types:
+            return True
+        if (
+            event.get("model_rerouted") is True
+            or event.get("model_substituted") is True
+        ):
+            return True
+        routing = event.get("routing")
+        if isinstance(routing, dict) and (
+            routing.get("rerouted") is True or routing.get("substituted") is True
+        ):
+            return True
+    return False
 
 
 _SUBSCRIPTION_LIMIT_CODES = {
@@ -236,38 +296,59 @@ class EvaluationHarness:
     ) -> tuple[PlannedTrial, ...]:
         if repetitions <= 0:
             raise ValueError("repetitions must be positive")
-        condition_by_arm = {condition.arm: condition for condition in self.conditions}
         trials: list[PlannedTrial] = []
         order_index = 0
-        for task in self.manifest.tasks:
-            arm_rng = random.Random(f"{task.task_id}:{randomization_seed}")
-            for repetition in range(repetitions):
-                arm_order = list(
-                    task_order(
-                        task,
-                        seed=randomization_seed + repetition,
-                        active_arms=tuple(condition_by_arm),
+        configured_arms = tuple(condition.arm for condition in self.conditions)
+        pairs = [
+            (task, repetition)
+            for task in self.manifest.tasks
+            for repetition in range(repetitions)
+        ]
+        random.Random(randomization_seed).shuffle(pairs)
+        if set(configured_arms) == {ConditionArm.A, ConditionArm.B}:
+            first_arms = [ConditionArm.A] * (len(pairs) // 2)
+            first_arms.extend([ConditionArm.B] * (len(pairs) // 2))
+            if len(pairs) % 2:
+                first_arms.append(ConditionArm.A)
+            random.Random(f"counterbalance:{randomization_seed}").shuffle(first_arms)
+        else:
+            first_arms = []
+            for task, repetition in pairs:
+                arm_rng = random.Random(
+                    f"{task.task_id}:{repetition}:{randomization_seed}"
+                )
+                first_arms.append(arm_rng.choice(list(configured_arms)))
+        arm_for_condition = {condition.arm: condition for condition in self.conditions}
+        first_arm_by_pair = {
+            (task.task_id, repetition): first_arms[index]
+            for index, (task, repetition) in enumerate(pairs)
+        }
+        for task, repetition in pairs:
+            first_arm = first_arm_by_pair[(task.task_id, repetition)]
+            arm_order = [first_arm]
+            arm_order.extend(arm for arm in configured_arms if arm != first_arm)
+            if set(configured_arms) != {ConditionArm.A, ConditionArm.B}:
+                random.Random(
+                    f"order:{task.task_id}:{repetition}:{randomization_seed}"
+                ).shuffle(arm_order)
+            pair_key = f"{task.task_id}:{repetition}"
+            trial_seed = random.Random(pair_key + f":{randomization_seed}").randrange(
+                0, 2**32
+            )
+            for arm in arm_order:
+                condition = arm_for_condition[arm]
+                trials.append(
+                    PlannedTrial(
+                        trial_id=uuid4(),
+                        task_id=task.task_id,
+                        condition_id=condition.condition_id,
+                        arm=arm,
+                        seed=trial_seed,
+                        pair_key=pair_key,
+                        order_index=order_index,
                     )
                 )
-                arm_rng.shuffle(arm_order)
-                pair_key = f"{task.task_id}:{repetition}"
-                trial_seed = random.Random(
-                    pair_key + f":{randomization_seed}"
-                ).randrange(0, 2**32)
-                for arm in arm_order:
-                    condition = condition_by_arm[arm]
-                    trials.append(
-                        PlannedTrial(
-                            trial_id=uuid4(),
-                            task_id=task.task_id,
-                            condition_id=condition.condition_id,
-                            arm=arm,
-                            seed=trial_seed,
-                            pair_key=pair_key,
-                            order_index=order_index,
-                        )
-                    )
-                    order_index += 1
+                order_index += 1
         return tuple(trials)
 
     def authorize_plan(self, trials: tuple[PlannedTrial, ...]) -> None:
@@ -276,11 +357,21 @@ class EvaluationHarness:
             raise PermissionError(
                 "host authorization is required before agent execution"
             )
-        if (
-            authorization.resolved_model_version is None
-            or not authorization.resolved_model_version.strip()
-        ):
-            raise PermissionError("exact resolved model version is required")
+        _require_authorized_model_provenance(authorization)
+        if authorization.evaluation_mode == "exploratory_client":
+            configured_conditions = [
+                condition
+                for condition in self.conditions
+                if condition.arm in {ConditionArm.A, ConditionArm.B}
+            ]
+            if any(
+                condition.agent.model_name != "gpt-6-luna"
+                or condition.agent.settings.get("reasoning_effort") != "medium"
+                for condition in configured_conditions
+            ):
+                raise PermissionError(
+                    "exploratory pilot must use gpt-6-luna at medium reasoning in both arms"
+                )
         condition_by_id = {
             condition.condition_id: condition for condition in self.conditions
         }
@@ -372,11 +463,7 @@ class EvaluationHarness:
             raise PermissionError(
                 "host authorization is required before agent execution"
             )
-        if (
-            authorization.resolved_model_version is None
-            or not authorization.resolved_model_version.strip()
-        ):
-            raise PermissionError("exact resolved model version is required")
+        _require_authorized_model_provenance(authorization)
         if not authorization.execution_billing_boundary.strip():
             raise PermissionError(
                 "authorization lacks an explicit execution and billing boundary"
@@ -427,6 +514,7 @@ class EvaluationHarness:
             billing_mode=authorization.billing_mode,
             execution_billing_boundary=authorization.execution_billing_boundary,
             resolved_model_version=authorization.resolved_model_version,
+            evaluation_mode=authorization.evaluation_mode,
             reserved_cost_usd=estimated_trial_cost,
             reserved_runtime_seconds=reserved_runtime_seconds,
             approved_max_trial_runtime_seconds=authorization.approved_max_trial_runtime_seconds,
@@ -551,6 +639,8 @@ class EvaluationHarness:
         repository_root: Path,
         client_version: str,
         codex_executable: str = "codex",
+        codex_executable_sha256: str | None = None,
+        model_catalog_metadata: dict[str, str] | None = None,
         reasoning_effort: str = "medium",
         marginal_mcp: dict[str, object] | None = None,
         marginal_skill: Path | None = None,
@@ -599,11 +689,40 @@ class EvaluationHarness:
             raise PermissionError(
                 "host authorization is required before agent execution"
             )
-        if (
-            authorization.resolved_model_version is None
-            or not authorization.resolved_model_version.strip()
-        ):
-            raise PermissionError("exact resolved model version is required")
+        _require_authorized_model_provenance(authorization)
+        executable_path = Path(codex_executable)
+        executable_is_link = executable_path.is_symlink() or (
+            hasattr(executable_path, "is_junction") and executable_path.is_junction()
+        )
+        executable_hash = (
+            file_sha256(executable_path)
+            if executable_path.is_absolute()
+            and executable_path.is_file()
+            and not executable_is_link
+            else None
+        )
+        if authorization.evaluation_mode == "exploratory_client":
+            if (
+                codex_executable_sha256 is None
+                or executable_hash != codex_executable_sha256
+            ):
+                raise PermissionError(
+                    "exploratory evaluation requires the preverified Codex executable fingerprint"
+                )
+            if not client_version.strip() or model_catalog_metadata is None:
+                raise PermissionError(
+                    "exploratory evaluation requires the verified client version and captured model catalog metadata"
+                )
+            verify_codex_client_version(codex_executable, client_version)
+            if executable_hash is None:
+                raise PermissionError("pinned Codex executable is not a regular file")
+            if (
+                condition.agent.model_name != "gpt-6-luna"
+                or reasoning_effort != "medium"
+            ):
+                raise PermissionError(
+                    "exploratory pilot requires requested model gpt-6-luna at medium reasoning"
+                )
         skill_hash: str | None = None
         task_prompt = trial_prompt(task, condition.arm)
         env_fingerprint, env_details = environment_fingerprint()
@@ -619,11 +738,21 @@ class EvaluationHarness:
             "environment_fingerprint": env_fingerprint,
             "environment": env_details,
             "model_name": condition.agent.model_name,
+            "requested_model": condition.agent.model_name,
+            "model_catalog_metadata": model_catalog_metadata,
+            "evaluation_mode": authorization.evaluation_mode,
             "authorized_model_version": authorization.resolved_model_version,
             "resolved_model_version": None,
             "resolved_model_version_source": "unavailable",
+            "provider_served_model_identity": None,
+            "provider_served_model_identity_status": "unavailable",
+            "provider_routing_limitation": (
+                "Codex does not expose verified per-turn served identity; undetected provider-side routing may confound results"
+            ),
             "system_prompt_fingerprint": condition.agent.system_prompt_fingerprint,
             "client_version": client_version,
+            "client_executable": str(Path(codex_executable).resolve()),
+            "client_binary_sha256": executable_hash,
             "reasoning_effort": reasoning_effort,
             "random_seed": plan.seed,
             "order_index": plan.order_index,
@@ -654,9 +783,20 @@ class EvaluationHarness:
                     protected_paths,
                 )
                 provenance["isolation"] = isolation
+                provenance["effective_client_configuration"] = {
+                    "requested_model": condition.agent.model_name,
+                    "reasoning_effort": reasoning_effort,
+                    "profile": profile.name,
+                    "ignore_user_config": True,
+                    "ephemeral": True,
+                    "mxc_sandbox": True,
+                    "marginal_mcp": marginal_mcp,
+                    "marginal_skill_sha256": skill_hash,
+                }
                 self.authorize_next(plan)
 
                 started_at = datetime.now(UTC)
+                provenance["started_at"] = started_at.isoformat()
                 start_monotonic = time.monotonic()
                 duration = 0.0
                 codex_run: CodexRun | None = None
@@ -709,13 +849,25 @@ class EvaluationHarness:
                         )
                     provenance["resolved_model_version"] = (
                         codex_run.resolved_model_version
+                        if authorization.evaluation_mode == "confirmatory_model"
+                        else None
                     )
                     provenance["resolved_model_version_source"] = (
                         "codex_jsonl"
-                        if codex_run.resolved_model_version is not None
+                        if authorization.evaluation_mode == "confirmatory_model"
+                        and codex_run.resolved_model_version is not None
                         else "unavailable"
                     )
-                    if (
+                    if authorization.evaluation_mode == "confirmatory_model":
+                        provenance["provider_served_model_identity"] = (
+                            codex_run.resolved_model_version
+                        )
+                        provenance["provider_served_model_identity_status"] = (
+                            "verified"
+                            if codex_run.resolved_model_version
+                            else "unavailable"
+                        )
+                    if authorization.evaluation_mode == "confirmatory_model" and (
                         codex_run.resolved_model_version
                         != authorization.resolved_model_version
                     ):
@@ -726,6 +878,15 @@ class EvaluationHarness:
                             else mismatch
                         )
                         status = TrialStatus.FAILED
+                    if _detected_model_reroute(codex_run.events):
+                        reroute = "Codex emitted a structured model substitution or reroute signal"
+                        failure_reason = (
+                            f"{failure_reason}\n{reroute}"
+                            if failure_reason
+                            else reroute
+                        )
+                        status = TrialStatus.FAILED
+                        terminal_stop_reason = "detected_model_reroute"
                     if (
                         authorization.billing_mode == "existing_subscription"
                         and _subscription_quota_exhausted(codex_run)
@@ -757,6 +918,7 @@ class EvaluationHarness:
                     ) + f"\nArtifact preservation failed: {type(exc).__name__}: {exc}"
                     status = TrialStatus.FAILED
                 duration = max(duration, time.monotonic() - start_monotonic)
+                provenance["ended_at"] = datetime.now(UTC).isoformat()
                 execution = self.record_execution(
                     plan,
                     status=status,
@@ -801,6 +963,9 @@ def host_authorization(
     max_wall_clock_seconds: float = 28_800.0,
     max_cost_usd: float | None = None,
     resolved_model_version: str | None = None,
+    evaluation_mode: Literal[
+        "exploratory_client", "confirmatory_model"
+    ] = "confirmatory_model",
 ) -> ExperimentAuthorization:
     """Create a host-side authorization record after an explicit human decision."""
     if billing_mode == "existing_subscription" and max_cost_usd not in (None, 0, 0.0):
@@ -825,4 +990,5 @@ def host_authorization(
         approved_max_total_trial_runtime_seconds=max_total_trial_runtime_seconds,
         approved_max_wall_clock_seconds=max_wall_clock_seconds,
         resolved_model_version=resolved_model_version,
+        evaluation_mode=evaluation_mode,
     )

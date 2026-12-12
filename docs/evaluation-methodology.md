@@ -22,12 +22,15 @@ path fingerprint
 ChatGPT login and network-only diagnostics also passed, including WebSocket
 HTTP 101 and reachable provider HTTP endpoints. The globally installed `codex`
 command remains 0.157.1 and is not the approved pilot executable. No model or
-candidate code has run. M10 remains incomplete because Codex's available
-catalog, JSONL telemetry, and generated app-server schema do not provide an
-immutable provider-resolved model version or a supported pre-tool identity
-gate. The current catalog entry for `gpt-6-luna` at medium effort exposes
-`multi_agent_version=v2` and `comp_hash=3000`; neither is provider-served model
-identity.
+candidate code has run. The owner prospectively amended the pilot on
+December 12, 2026 to distinguish exploratory client-level evaluation from
+confirmatory model-level evaluation. The exploratory pilot may proceed without
+an immutable served-model identity after all other launch gates pass. Codex's
+available catalog, JSONL telemetry, and generated app-server schema do not
+expose a provider-served version; the catalog currently exposes
+`multi_agent_version=v2` and `comp_hash=3000`, neither of which is that
+identity. This upstream limitation remains explicit. No pilot data has been
+collected under the amended protocol.
 
 M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
 model/provider dependency.
@@ -41,8 +44,10 @@ model/provider dependency.
 - **C:** a deterministic, non-LLM task-specific reference strategy when
   applicable. This is reported separately from the A/B agent comparison.
 
-The scheduler assigns one shared seed to each matched task/repetition block and
-randomizes arm order with a recorded seed. Each trial receives a fresh directory
+The scheduler assigns one shared seed to each matched task/repetition block,
+randomizes pair order, and counterbalances which arm runs first across the
+matched pairs (nine A-first and nine B-first for the 18-pair pilot). The seed
+and full schedule are recorded before execution. Each trial receives a fresh directory
 populated only from hash-checked declared task inputs. Condition B installs the
 hash-pinned skill and gets the host-configured Marginal server. Condition A does
 not receive that server or skill. Failed, timed-out, cancelled, and incomplete
@@ -81,12 +86,19 @@ requires host review and explicit approval under the existing approval model.
 An MCP request or agent-generated candidate cannot approve its own code.
 
 The adapter starts Codex with a fresh workspace, the verified MXC permission
-profile, `--ignore-user-config`, and an explicit model, recording redacted
-events and token counts when usage telemetry is supplied. Its JSONL completion
-events and available model catalog do not supply an immutable provider-resolved
-model version. The owner-approved `gpt-6-luna` must therefore remain blocked
-until that exact identity can be captured; no default or substitute model may
-be used. The CLI has no hard per-trial token ceiling. Wall-clock limits are
+profile, `--ignore-user-config`, and the explicit requested model, recording
+redacted events and token counts when usage telemetry is supplied. For this
+exploratory pilot, both conditions request `gpt-6-luna` with medium reasoning.
+The exact executable, client version, binary SHA-256, available catalog
+metadata, effective client configuration, timestamps, and repository commit
+must be recorded. `provider_served_model_identity` is recorded as unavailable;
+the requested alias is never copied into that field. A structured client
+signal explicitly identifying substitution or rerouting fails that trial and
+stops the pilot. Codex does not currently expose a verified per-turn model
+identity or reliable reroute signal, so undetected provider-side routing
+remains a possible confounder. Results therefore describe this Codex client
+configuration, not an identified immutable model build. The CLI has no hard
+per-trial token ceiling. Wall-clock limits are
 enforced; observed token and cost limits are checked after a run, not atomically
 during a provider request. The report must say when billing telemetry is
 unavailable.
@@ -98,8 +110,10 @@ events independently of the stderr log filter. A filtered stderr reader would
 not prove that raw prompts and responses were not written elsewhere. The
 available app-server turn schema also lacks a provider-served model field, and
 there is no verified gate that checks identity before task tools can execute.
-The pilot remains stopped until a supported, safe, per-turn model identity
-source is available. See the evidence links in `docs/reproducibility.md`.
+The exploratory pilot does not require a per-turn served-model identity source.
+The strict requirement remains in force for any future confirmatory,
+model-specific evaluation. See the evidence and upstream limitation in
+`docs/reproducibility.md`.
 
 ## Pilot design
 
@@ -114,16 +128,68 @@ three measurements per optimization case. It reads only hash-checked optimizatio
 data and does not execute agent-produced code. No Condition C pilot execution has
 occurred, and it does not count toward the 36 agent trials.
 
-Before launching any pilot trial, record and approve the exact Codex model
-identifier and provider-resolved version, reasoning setting, client version,
-MCP server and skill hashes, repository commit, environment fingerprint, trial
-and runtime ceilings, and the actual subscription execution boundary. The
+Before launching any exploratory pilot trial, record and approve the requested
+Codex model identifier, catalog metadata, medium reasoning setting, exact
+executable path and SHA-256, verified client version, MCP server and skill
+hashes, repository commit, environment fingerprint, trial and runtime ceilings,
+and the actual subscription execution boundary. Record provider-served model
+identity as unavailable. Keep the model-version launch gate mandatory for any
+future confirmatory evaluation. The
 owner-approved boundary is the existing ChatGPT subscription only: no paid API,
 purchased credits, or automatic billing, and $0 additional monetary spend.
 Unknown provider billing telemetry remains unknown, not zero. Stop if the
 subscription reports usage exhaustion; do not silently switch authentication or
 expand a budget. The 120-trial expanded study requires a separate protocol and
 fresh explicit authorization.
+
+Do not relax the verified MXC isolation profile to restore model connectivity.
+If the approved isolation boundary prevents the Codex client from reaching the
+provider, record that as a failed preflight and stop until a secure, reviewed
+boundary is available.
+
+## Acceptance criteria and launch gates
+
+The exploratory pilot may launch only when every criterion below passes:
+
+1. The prospective amendment is committed and merged before any pilot data is
+   collected, with this methodology, acceptance criteria, configuration and
+   `PLAN.md` updated together.
+2. Both conditions use requested model `gpt-6-luna`, medium reasoning, and the
+   same verified Codex executable, client version, task prompts, task inputs,
+   dependencies, machine and per-trial budgets. No silent model substitution
+   is allowed.
+3. The exact executable path, version and SHA-256 are pinned and recorded;
+   current catalog metadata and effective client configuration are retained.
+   Each trial records UTC timestamps and repository commit. The served-model
+   identity field is explicitly unavailable and never populated from the
+   requested alias.
+4. Six categories have three independent matched A/B repetitions each (36
+   maximum); paired seeds are shared and the 18 pairs are randomized and
+   counterbalanced nine A-first/nine B-first.
+5. The reviewed per-trial MXC deny-read canary passes for every protected
+   manifest, holdout, final-evaluation, and scoring file before reservation.
+   Each trial uses a fresh isolated workspace, with artifact hash approval,
+   independent scoring and holdout protections unchanged.
+6. Durable enforcement remains active for 600 seconds per trial, 21,600
+   seconds cumulative trial runtime, 28,800 seconds pilot wall clock, 36 total
+   trials, and $0 additional spend using the existing subscription only. No
+   paid API, purchased credits or automatic billing. Stop and persist a
+   terminal reason on subscription exhaustion.
+7. Any structured signal of model substitution or rerouting fails that trial,
+   is preserved, and stops further trials. The report states that undetected
+   provider-side routing remains a possible confounder.
+8. Preserve every failure, timeout and negative result; score independently;
+   analyze paired task outcomes with uncertainty and report missing telemetry
+   as unavailable. Make no model-specific superiority, served-model
+   equivalence, or universal-improvement claim.
+9. Verify that the pinned Codex client can reach its provider while running
+   under the already approved isolation profile. Do not loosen isolation to
+   enable connectivity; if the profile blocks inference, stop before launching
+   model trials and retain the failed preflight.
+
+For confirmatory model-specific evaluation, an immutable provider-authored
+served-model version and a safe pre-tool verification gate remain mandatory.
+An unavailable version fails that future launch gate.
 
 ## Outcomes and analysis
 

@@ -1,10 +1,12 @@
 protocol_version = "1.0"
+evaluation_mode = "exploratory_client"
 suite_manifest = "evaluation/tasks/evaluation-manifest.json"
 agent_client = "codex"
 model = "gpt-6-luna"
 reasoning_effort = "medium"
 repetitions_per_task_per_condition = 3
 randomization_seed = 20261211
+pair_order = "randomized; counterbalanced 9 A-first and 9 B-first matched pairs"
 conditions = ["A", "B"]
 task_count = 6
 minimum_real_agent_trials = 36
@@ -17,12 +19,31 @@ max_additional_monetary_spend_usd = 0
 subscription_only = true
 billing_mode = "existing_subscription"
 execution_billing_boundary = "existing subscription only; no paid API; no purchased credits; no automatic billing"
-model_version_status = "blocked; app CLI catalog resolves gpt-6-luna with medium effort but exposes only multi_agent_version=v2 and comp_hash=3000, neither is provider-served immutable identity; no real trial has run"
+provider_served_model_identity = "unavailable; never infer from requested model alias"
+model_catalog_metadata = "multi_agent_version=v2; comp_hash=3000; neither identifies a provider-served model version"
+codex_executable_status = "pin exact app-bundled executable path and SHA-256 before launch"
+client_version_status = "verify exact client version before launch"
+verified_codex_executable = "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1209.2433.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe"
+verified_codex_client_version = "codex-cli 0.177.0-alpha.2.1"
+verified_codex_binary_sha256 = "583d607f3edbd96a29623ee14758594b3108965332513b951be53d03cd7d1f22"
+client_version_probe_note = "--version succeeded; Codex warned that temp PATH alias creation/cleanup was denied"
+verified_codex_executable = "C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1209.2433.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe"
+verified_codex_client_version = "codex-cli 0.177.0-alpha.2.1"
+verified_codex_binary_sha256 = "583d607f3edbd96a29623ee14758594b3108965332513b951be53d03cd7d1f22"
+client_version_probe_note = "--version succeeded; Codex warned that temp PATH alias creation/cleanup was denied"
+client_catalog_model = "gpt-6-luna"
+client_catalog_reasoning_effort = "medium"
+client_catalog_multi_agent_version = "v2"
+client_catalog_comp_hash = "3000"
+client_catalog_identity_note = "catalog metadata does not identify provider-served model version"
+upstream_served_model_issue = "https://github.com/openai/codex/issues/47779"
+model_version_status = "unavailable for exploratory client-level evaluation; mandatory for future confirmatory model-specific evaluation"
 host_authorization_required = true
 host_execution_and_billing_authorization = "approved by project owner on 2026-12-12; existing subscription only; no paid API, purchased credits, or automatic billing"
 isolation_status = "passed; Windows MXC no-model canary denied reads to all 14 protected files using CLI 0.177.3 and was revalidated using app-bundled CLI 0.177.0-alpha.2.1; temporary profile denies network and shared-temp access and allows writes only to trial workspace; latest profile SHA-256 2a27c21d8d2c5bb599902d349ad9e055b5f4fc4fa5d41c5a13184248534bda9c; protected-path fingerprint 96f89abb2a84d15e856a9d90a23390f9635eac42a74ef8ce2c4d317b9585b343"
 endpoint_status = "passed using app-bundled Codex CLI 0.177.0-alpha.2.1: ChatGPT login, WebSocket HTTP 101, and provider HTTP endpoints reachable; global PATH CLI remains 0.157.1 and must not be used for pilot"
-status = "approved A/B configuration; not run; serial budgets enforced; blocked pending immutable provider-resolved model version and a supported pre-tool identity gate"
+isolated_provider_connectivity_status = "not verified; trial profile disables network; must prove client inference works under the exact reviewed profile without weakening isolation"
+status = "approved exploratory A/B configuration; not run; all security, isolation, artifact, holdout, independent-scoring and budget gates remain mandatory"
 
 # A and B use the same Codex model, reasoning effort, prompt, initial files,
 # machine, dependencies, seeds, and time limits. B adds the host-configured
@@ -34,5 +55,9 @@ status = "approved A/B configuration; not run; serial budgets enforced; blocked 
 # Windows MXC read-denial canary passed on 2026-12-12 with Codex CLI 0.177.3
 # and was revalidated with app-bundled 0.177.0-alpha.2.1. The bare `codex`
 # command resolves to older 0.157.1; any eligible future pilot must pin the
-# reviewed app-bundled executable explicitly. Do not run until the immutable
-# provider-resolved model version and a supported pre-tool identity gate exist.
+# reviewed app-bundled executable explicitly. Do not run until the exact client
+# executable, client version and binary fingerprint are verified and provider
+# connectivity is confirmed under the reviewed isolation profile;
+# provider-served model identity remains unavailable and must never be inferred
+# from this requested alias. Confirmatory model-specific evaluation still
+# requires an immutable provider-served model version and safe pre-tool gate.

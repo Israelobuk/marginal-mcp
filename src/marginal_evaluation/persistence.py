@@ -176,7 +176,7 @@ class TrialJournal:
 
     def stop_authorization(self, authorization_fingerprint: str, reason: str) -> None:
         """Persist an irreversible terminal stop for an authorization."""
-        if reason != "subscription_quota_exhausted":
+        if reason not in {"subscription_quota_exhausted", "detected_model_reroute"}:
             raise ValueError("unsupported terminal pilot stop reason")
         if _is_link(self.stop_path) or _is_link(self.lock_path):
             raise PermissionError("stop ledger or lock path is unsafe")
@@ -222,7 +222,8 @@ class TrialJournal:
         approved_max_cost_usd: float,
         billing_mode: str,
         execution_billing_boundary: str,
-        resolved_model_version: str,
+        resolved_model_version: str | None,
+        evaluation_mode: str = "confirmatory_model",
         reserved_cost_usd: float,
         reserved_runtime_seconds: float,
         approved_max_trial_runtime_seconds: float,
@@ -242,11 +243,22 @@ class TrialJournal:
             or not execution_billing_boundary.strip()
         ):
             raise PermissionError("trial reservation has no billing boundary")
-        if (
+        if evaluation_mode not in {"exploratory_client", "confirmatory_model"}:
+            raise PermissionError("trial reservation has an unknown evaluation mode")
+        if evaluation_mode == "confirmatory_model" and (
             not isinstance(resolved_model_version, str)
             or not resolved_model_version.strip()
         ):
-            raise PermissionError("trial reservation has no resolved model version")
+            raise PermissionError(
+                "confirmatory trial reservation has no resolved model version"
+            )
+        if (
+            evaluation_mode == "exploratory_client"
+            and resolved_model_version is not None
+        ):
+            raise PermissionError(
+                "exploratory reservation cannot assert served model identity"
+            )
         if billing_mode not in {"paid_api", "existing_subscription"}:
             raise PermissionError("trial reservation has an unknown billing mode")
         if billing_mode == "existing_subscription":
@@ -317,6 +329,7 @@ class TrialJournal:
             "billing_mode": billing_mode,
             "execution_billing_boundary": execution_billing_boundary,
             "resolved_model_version": resolved_model_version,
+            "evaluation_mode": evaluation_mode,
             "reserved_cost_usd": reserved_cost_usd,
             "reserved_runtime_seconds": reserved_runtime_seconds,
             "reserved_tokens": reserved_tokens,
@@ -493,7 +506,10 @@ class TrialJournal:
     ) -> str:
         trial_id = str(execution.plan.trial_id)
         if terminal_stop_reason is not None:
-            if terminal_stop_reason != "subscription_quota_exhausted":
+            if terminal_stop_reason not in {
+                "subscription_quota_exhausted",
+                "detected_model_reroute",
+            }:
                 raise ValueError("unsupported terminal pilot stop reason")
             if not authorization_fingerprint:
                 raise ValueError(
