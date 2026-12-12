@@ -6,8 +6,10 @@ The harness, versioned contracts, evaluator-side scoring helpers, statistical
 utilities, six local task fixtures, and fixed-strategy deterministic Condition C
 adapter are implemented. No real agent or pilot Condition C trials have been
 run, and this repository contains no results comparing Codex with and without
-Marginal. M10 remains incomplete: the pilot requires verified isolation, a
-selected model, and explicit host execution/billing authorization.
+Marginal. The owner selected `gpt-6-luna` with medium reasoning and authorized
+the 36-run A/B pilot with subscription-only $0 additional spend. M10 remains
+incomplete pending enforced budgets, a provider-reported exact model version,
+verified isolation, and reachable subscription execution.
 
 M8 remains deferred. M10 does not change Marginal's runtime or add a hosted
 model/provider dependency.
@@ -68,19 +70,25 @@ a hard guarantee against an in-flight provider charge.
 
 `evaluation/configs/pilot.toml` specifies six task categories, three independent
 repetitions per task for each agent condition, and a deterministic order seed.
-That is 18 Condition A plus 18 Condition B trials, the 36-real-agent-trial
-minimum. The separate Condition C adapter evaluates two fixed trusted strategies
+That is 18 Condition A plus 18 Condition B trials, exactly 36 planned model
+trials and the approved maximum. Condition C is excluded from this pilot and
+remains an independently available deterministic baseline. The separate
+Condition C adapter evaluates two fixed trusted strategies
 for each of six task categories (12 deterministic candidate evaluations), using
 three measurements per optimization case. It reads only hash-checked optimization
 data and does not execute agent-produced code. No Condition C pilot execution has
 occurred, and it does not count toward the 36 agent trials.
 
-Before launching any pilot trial, record and approve the exact Codex model identifier
-and version, reasoning setting, client version, MCP server and skill hashes,
-repository commit, environment fingerprint, trial and cost ceilings, and the
-actual paid or subscription execution boundary. Stop rather than silently
-expanding a budget. The 120-trial expanded study requires a separate protocol
-and fresh explicit authorization.
+Before launching any pilot trial, record and approve the exact Codex model
+identifier and provider-resolved version, reasoning setting, client version,
+MCP server and skill hashes, repository commit, environment fingerprint, trial
+and runtime ceilings, and the actual subscription execution boundary. The
+owner-approved boundary is the existing ChatGPT subscription only: no paid API,
+purchased credits, or automatic billing, and $0 additional monetary spend.
+Unknown provider billing telemetry remains unknown, not zero. Stop if the
+subscription reports usage exhaustion; do not silently switch authentication or
+expand a budget. The 120-trial expanded study requires a separate protocol and
+fresh explicit authorization.
 
 ## Outcomes and analysis
 

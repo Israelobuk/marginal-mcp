@@ -5,10 +5,12 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 import threading
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -65,10 +67,15 @@ class TrialJournal:
         self.reservation_path = self.path.with_name(
             self.path.name + ".reservations.jsonl"
         )
+        self.stop_path = self.path.with_name(self.path.name + ".stops.jsonl")
         self.lock_path = self.path.with_name(self.path.name + ".lock")
-        if _is_link(self.reservation_path) or _is_link(self.lock_path):
+        if (
+            _is_link(self.reservation_path)
+            or _is_link(self.stop_path)
+            or _is_link(self.lock_path)
+        ):
             raise ValueError(
-                "reservation ledger and lock must not be symlinks or junctions"
+                "reservation, stop ledger, and lock must not be symlinks or junctions"
             )
         self._lock_key = os.path.normcase(os.fspath(self.lock_path))
         with _LOCK_GUARD:
@@ -144,6 +151,64 @@ class TrialJournal:
         with self._exclusive_lock():
             return tuple(self._reservation_records())
 
+    def _stop_records(self) -> list[dict[str, Any]]:
+        if not self.stop_path.exists():
+            return []
+        rows: list[dict[str, Any]] = []
+        with self.stop_path.open("rb") as stream:
+            for line_number, line in enumerate(stream, start=1):
+                if len(line) > _RESERVATION_MAX_BYTES:
+                    raise ValueError(f"stop record {line_number} is oversized")
+                try:
+                    row = json.loads(line)
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"stop record {line_number} is malformed") from exc
+                fingerprint = row.pop("record_fingerprint", None)
+                if (
+                    not isinstance(fingerprint, str)
+                    or canonical_fingerprint(row) != fingerprint
+                ):
+                    raise ValueError(
+                        f"stop record {line_number} failed integrity validation"
+                    )
+                rows.append(row)
+        return rows
+
+    def stop_authorization(self, authorization_fingerprint: str, reason: str) -> None:
+        """Persist an irreversible terminal stop for an authorization."""
+        if reason != "subscription_quota_exhausted":
+            raise ValueError("unsupported terminal pilot stop reason")
+        if _is_link(self.stop_path) or _is_link(self.lock_path):
+            raise PermissionError("stop ledger or lock path is unsafe")
+        with self._exclusive_lock():
+            prior = self._stop_records()
+            existing = [
+                row
+                for row in prior
+                if row.get("authorization_fingerprint") == authorization_fingerprint
+            ]
+            if existing:
+                if any(row.get("reason") != reason for row in existing):
+                    raise PermissionError(
+                        "authorization already has a different stop reason"
+                    )
+                return
+            record = {
+                "authorization_fingerprint": authorization_fingerprint,
+                "reason": reason,
+                "stopped_at": datetime.now(UTC).isoformat(),
+            }
+            record["record_fingerprint"] = canonical_fingerprint(record)
+            payload = json.dumps(record, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
+            if len(payload) > _RESERVATION_MAX_BYTES:
+                raise ValueError("terminal stop record exceeds the record limit")
+            with self.stop_path.open("ab") as stream:
+                stream.write(payload + b"\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+
     def reserve_trial(
         self,
         *,
@@ -155,7 +220,14 @@ class TrialJournal:
         authorization_fingerprint: str,
         approved_trial_count: int,
         approved_max_cost_usd: float,
+        billing_mode: str,
+        execution_billing_boundary: str,
+        resolved_model_version: str,
         reserved_cost_usd: float,
+        reserved_runtime_seconds: float,
+        approved_max_trial_runtime_seconds: float,
+        approved_max_total_trial_runtime_seconds: float,
+        approved_max_wall_clock_seconds: float,
         task_max_trials: int,
         task_max_total_tokens: int,
         task_max_cost_usd: float,
@@ -164,10 +236,63 @@ class TrialJournal:
         condition_max_cost_usd: float,
         reserved_tokens: int,
     ) -> None:
-        """Atomically append a durable trial and cost reservation or reject it."""
-        if reserved_cost_usd <= 0 or approved_max_cost_usd <= 0:
-            raise PermissionError("trial reservation must have a positive cost ceiling")
-        if _is_link(self.reservation_path) or _is_link(self.lock_path):
+        """Atomically reserve a serialized trial within durable host limits."""
+        if (
+            not isinstance(execution_billing_boundary, str)
+            or not execution_billing_boundary.strip()
+        ):
+            raise PermissionError("trial reservation has no billing boundary")
+        if (
+            not isinstance(resolved_model_version, str)
+            or not resolved_model_version.strip()
+        ):
+            raise PermissionError("trial reservation has no resolved model version")
+        if billing_mode not in {"paid_api", "existing_subscription"}:
+            raise PermissionError("trial reservation has an unknown billing mode")
+        if billing_mode == "existing_subscription":
+            if approved_max_cost_usd != 0 or reserved_cost_usd != 0:
+                raise PermissionError(
+                    "subscription-only reservations must have zero additional spend"
+                )
+            boundary = execution_billing_boundary.casefold()
+            if any(
+                exclusion not in boundary
+                for exclusion in (
+                    "subscription",
+                    "no paid api",
+                    "no purchased credits",
+                    "no automatic billing",
+                )
+            ):
+                raise PermissionError(
+                    "subscription-only boundary must exclude paid API, credits, and billing"
+                )
+        elif reserved_cost_usd <= 0 or approved_max_cost_usd <= 0:
+            raise PermissionError(
+                "paid API trial reservations require positive cost headroom"
+            )
+        if any(
+            not math.isfinite(value)
+            for value in (approved_max_cost_usd, reserved_cost_usd)
+        ):
+            raise PermissionError("trial reservation cost limits must be finite")
+        runtime_limits = (
+            reserved_runtime_seconds,
+            approved_max_trial_runtime_seconds,
+            approved_max_total_trial_runtime_seconds,
+            approved_max_wall_clock_seconds,
+        )
+        if any(not math.isfinite(value) or value <= 0 for value in runtime_limits):
+            raise PermissionError("trial reservation runtime limits must be positive")
+        if reserved_runtime_seconds > approved_max_trial_runtime_seconds:
+            raise PermissionError(
+                "reserved runtime exceeds the per-trial authorization"
+            )
+        if (
+            _is_link(self.reservation_path)
+            or _is_link(self.stop_path)
+            or _is_link(self.lock_path)
+        ):
             raise PermissionError("reservation ledger or lock path is unsafe")
         if (
             min(
@@ -179,6 +304,9 @@ class TrialJournal:
             <= 0
         ):
             raise PermissionError("trial reservation limits must be positive")
+        reserved_at_epoch = datetime.now(UTC).timestamp()
+        if not math.isfinite(reserved_at_epoch):
+            raise PermissionError("trial reservation timestamp is invalid")
         reservation = {
             "trial_id": str(trial_id),
             "task_id": str(task_id),
@@ -186,8 +314,16 @@ class TrialJournal:
             "arm": arm,
             "manifest_fingerprint": manifest_fingerprint,
             "authorization_fingerprint": authorization_fingerprint,
+            "billing_mode": billing_mode,
+            "execution_billing_boundary": execution_billing_boundary,
+            "resolved_model_version": resolved_model_version,
             "reserved_cost_usd": reserved_cost_usd,
+            "reserved_runtime_seconds": reserved_runtime_seconds,
             "reserved_tokens": reserved_tokens,
+            "approved_max_trial_runtime_seconds": approved_max_trial_runtime_seconds,
+            "approved_max_total_trial_runtime_seconds": approved_max_total_trial_runtime_seconds,
+            "approved_max_wall_clock_seconds": approved_max_wall_clock_seconds,
+            "reserved_at_epoch": reserved_at_epoch,
         }
         with self._exclusive_lock():
             prior = self._reservation_records()
@@ -198,12 +334,40 @@ class TrialJournal:
                 for row in prior
                 if row.get("authorization_fingerprint") == authorization_fingerprint
             ]
+            stops = self._stop_records()
+            durable_stop = next(
+                (
+                    row.get("reason")
+                    for row in stops
+                    if row.get("authorization_fingerprint") == authorization_fingerprint
+                ),
+                None,
+            )
+            if durable_stop is None:
+                durable_stop = next(
+                    (
+                        row.get("terminal_stop_reason")
+                        for row in self.records()
+                        if row.get("auth_fingerprint") == authorization_fingerprint
+                        and row.get("terminal_stop_reason")
+                    ),
+                    None,
+                )
+            if durable_stop is not None:
+                raise PermissionError(
+                    f"authorization is terminally stopped: {durable_stop}"
+                )
             if any(
                 row.get("manifest_fingerprint") != manifest_fingerprint
                 for row in scoped
             ):
                 raise PermissionError(
                     "reservation ledger manifest does not match authorization"
+                )
+            completed_ids = self._existing_ids()
+            if any(row.get("trial_id") not in completed_ids for row in prior):
+                raise PermissionError(
+                    "an earlier reserved trial is incomplete; refusing to start another"
                 )
             if len(scoped) >= approved_trial_count:
                 raise PermissionError("reserved trials exceed host authorization")
@@ -213,6 +377,25 @@ class TrialJournal:
                 > approved_max_cost_usd
             ):
                 raise PermissionError("reserved cost exceeds host authorization")
+            if (
+                sum(float(row["reserved_runtime_seconds"]) for row in scoped)
+                + reserved_runtime_seconds
+                > approved_max_total_trial_runtime_seconds
+            ):
+                raise PermissionError(
+                    "reserved runtime exceeds the cumulative host authorization"
+                )
+            prior_epochs = [float(row["reserved_at_epoch"]) for row in scoped]
+            if any(not math.isfinite(epoch) for epoch in prior_epochs):
+                raise PermissionError("pilot reservation timestamp is invalid")
+            if prior_epochs and reserved_at_epoch < max(prior_epochs):
+                raise PermissionError("wall clock moved backwards during the pilot")
+            pilot_start = min(prior_epochs, default=reserved_at_epoch)
+            if (
+                reserved_at_epoch - pilot_start + reserved_runtime_seconds
+                > approved_max_wall_clock_seconds
+            ):
+                raise PermissionError("pilot wall-clock authorization is exhausted")
             same_task = [
                 row
                 for row in scoped
@@ -305,8 +488,17 @@ class TrialJournal:
         artifacts: dict[str, str] | None = None,
         provenance: dict[str, Any] | None = None,
         artifact_root: str | Path | None = None,
+        authorization_fingerprint: str | None = None,
+        terminal_stop_reason: str | None = None,
     ) -> str:
         trial_id = str(execution.plan.trial_id)
+        if terminal_stop_reason is not None:
+            if terminal_stop_reason != "subscription_quota_exhausted":
+                raise ValueError("unsupported terminal pilot stop reason")
+            if not authorization_fingerprint:
+                raise ValueError(
+                    "terminal stop evidence requires an authorization fingerprint"
+                )
         if trial_id in self._known_ids:
             raise ValueError(
                 "trial evidence is append-only and trial ids cannot be reused"
@@ -360,6 +552,8 @@ class TrialJournal:
             "artifacts": artifacts or {},
             "artifact_root": artifact_root_value,
             "provenance": provenance or {},
+            "auth_fingerprint": authorization_fingerprint,
+            "terminal_stop_reason": terminal_stop_reason,
         }
         record = _redact(record)
         record_fingerprint = canonical_fingerprint(record)
