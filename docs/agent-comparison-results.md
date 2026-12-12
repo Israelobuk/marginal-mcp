@@ -25,7 +25,16 @@ starting implementation, dependencies, machine, input splits, seeds, and
 declared budgets. B adds the host-configured Marginal MCP and the pinned skill.
 
 The repository fixtures and their holdouts are readable from the repository;
-they are not secure holdouts. The pilot has not been approved or executed. See
+they are not secure holdouts. The owner selected `gpt-6-luna` at medium
+reasoning effort for both conditions and approved a maximum of 36 sequential
+trials, 600 seconds per trial, 21,600 seconds cumulative trial runtime, 28,800
+seconds wall clock, and $0 additional spend using the existing subscription
+only. No paid API, purchased credits, or automatic billing is authorized. The
+exact resolved model version must be captured at execution. The pilot remains
+not run: Windows isolation has not passed its synthetic read-denial canary,
+the managed shell cannot perform the elevated sandbox setup, and `codex doctor`
+reports DNS failure reaching the ChatGPT inference endpoint. No agent or
+candidate code has executed. See
 [`evaluation-methodology.md`](evaluation-methodology.md) and
 [`reproducibility.md`](reproducibility.md) for safeguards and the remaining
 gates.
