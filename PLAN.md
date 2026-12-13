@@ -838,7 +838,7 @@ M8 learned performance models and M10 controlled agent evaluation remain deferre
 
 **Objective:** Extend Marginal's Python-owned orchestration and evidence pipeline to compare host-approved implementations written in multiple programming languages under common workload, measurement, correctness, budget, and statistical contracts. Native support is optional and local-first; it is not a claim that arbitrary code is safe. The trusted local runner is not an operating-system sandbox. No language-specific optimizer or statistical engine is in scope.
 
-**Starting point:** Begin on `milestone/m13-multi-language-execution`, after M12's final reliability and documentation commits are merged through PR #29. Preserve existing local workspace edits and history. Synchronize the M13 branch with merged M12 `main` before opening its PR; if GitHub DNS is unavailable from the shell, record that limitation rather than rewriting history.
+**Starting point:** Work on `milestone/m13-multi-language-execution` after M12's final reliability and documentation commits are merged through PR #29. Preserve existing local workspace edits and history. The branch was fast-forwarded to merged M12 `main` commit `fbe0933` without rewriting history; draft PR #30 is open.
 
 **Scope and priority:** Keep existing Python manifests and execution behavior compatible. Deliver one complete, tested C vertical slice first. Only after that gate passes, consider Rust, then C++, then Java. Include a later language only when its toolchain, artifact approval, protocol, correctness, timing boundaries, reliability, and actual MCP integration can be validated. Report unavailable compilers and platform constraints instead of silently downloading toolchains or executing unapproved artifacts.
 
@@ -859,6 +859,7 @@ M8 learned performance models and M10 controlled agent evaluation remain deferre
 **Acceptance gates:**
 
 - [x] Confirm PR #29 merged final M12 head into `main`, verify Ubuntu/Windows CI and Linux Docker result, and fast-forward the M13 branch to merged `main` without rewriting history. The local branch is synchronized at merge commit `fbe0933`; M12 CI run #119 passed.
+- [x] Verify the C happy-path vertical slice through actual MCP on Linux CI and graceful unsupported-platform behavior on Windows. Runs #131 and #132 passed both platform suites, source/wheel builds, installed-wheel smoke, and the Linux Docker probe; this does not constitute approved workload performance evidence.
 - [ ] Inventory compilers/runtimes, supported OS/architecture, approval prerequisites, Docker availability, and reproducible build conditions; do not fetch toolchains automatically.
 - [ ] Add a language-neutral adapter/build-provenance contract while preserving protocol v1 and Python compatibility.
 - [ ] Implement and verify one complete C vertical slice through actual MCP, host approval, compile/setup/run/teardown, correctness, budget, persistence, failure recovery, and holdout flow before adding another language.
