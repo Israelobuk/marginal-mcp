@@ -705,7 +705,50 @@ def _toolchain_metadata(
                     expected_version if isinstance(expected_version, str) else None
                 )
                 result.add(("c", compiler_name, state, version))
-    for language in languages - {"python", "c", "unknown"}:
+        elif language == "rust":
+            for spec in specs.values():
+                if not isinstance(spec, dict) or spec.get("language") != "rust":
+                    continue
+                compiler = spec.get("compiler")
+                expected_path = spec.get("compiler_path")
+                expected_path_value = (
+                    expected_path if isinstance(expected_path, str) else ""
+                )
+                expected_hash = spec.get("compiler_sha256")
+                expected_version = spec.get("compiler_version")
+                valid = (
+                    compiler == "rustc"
+                    and bool(expected_path_value)
+                    and Path(expected_path_value).is_absolute()
+                    and isinstance(expected_hash, str)
+                    and len(expected_hash) == 64
+                    and all(char in "0123456789abcdef" for char in expected_hash)
+                    and isinstance(expected_version, str)
+                    and bool(expected_version.strip())
+                    and isinstance(spec.get("target_triple"), str)
+                    and bool(spec["target_triple"])
+                )
+                compiler_name = compiler if compiler == "rustc" else "unknown"
+                if not valid:
+                    state = "invalid_approval"
+                else:
+                    found = shutil.which(compiler_name)
+                    if found is None:
+                        state = "unavailable"
+                    elif (
+                        Path(found).resolve() != Path(expected_path_value).resolve()
+                        or _file_fingerprint(Path(found)) != expected_hash
+                    ):
+                        state = "fingerprint_mismatch"
+                    elif sys.platform != "linux":
+                        state = "unsupported_platform"
+                    else:
+                        state = "fingerprint_matches"
+                version = (
+                    expected_version if isinstance(expected_version, str) else None
+                )
+                result.add(("rust", compiler_name, state, version))
+    for language in languages - {"python", "c", "rust", "unknown"}:
         result.add((language, "", "not_implemented", None))
     return tuple(sorted(result))
 

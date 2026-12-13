@@ -199,6 +199,37 @@ def test_candidate_catalog_is_available_before_session_registration(
         database.close()
 
 
+def test_rust_discovery_reports_the_pinned_compiler_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from marginal.discovery import service as discovery_service
+
+    compiler = tmp_path / "rustc"
+    compiler.write_bytes(b"approved rustc")
+    digest = hashlib.sha256(compiler.read_bytes()).hexdigest()
+    monkeypatch.setattr(
+        discovery_service.shutil, "which", lambda *_args, **_kwargs: str(compiler)
+    )
+    monkeypatch.setattr(discovery_service.sys, "platform", "linux")
+    manifest = {
+        "candidates": {"rust-sort": []},
+        "execution": {
+            "rust-sort": {
+                "language": "rust",
+                "compiler": "rustc",
+                "compiler_path": str(compiler),
+                "compiler_sha256": digest,
+                "compiler_version": "rustc 1.90.0",
+                "target_triple": "x86_64-unknown-linux-gnu",
+            }
+        },
+    }
+
+    metadata = discovery_service._toolchain_metadata(manifest)
+
+    assert metadata == (("rust", "rustc", "fingerprint_matches", "rustc 1.90.0"),)
+
+
 def test_compatible_history_groups_only_completed_benchmarks(discovery_setup) -> None:
     service, _config, repo, workload, _session, candidates, _ = discovery_setup
     environment = {
