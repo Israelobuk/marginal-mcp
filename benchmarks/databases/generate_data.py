@@ -28,6 +28,7 @@ def _case(seed: int, size: int, query_region: str) -> dict[str, Any]:
         "id": f"n{size}-{query_region}",
         "input": {"rows": rows, "query_region": query_region},
         "expected": {"count": count, "total": total},
+        "work_units": size,
     }
 
 

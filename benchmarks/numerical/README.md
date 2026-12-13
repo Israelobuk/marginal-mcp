@@ -13,8 +13,9 @@ Optimization and holdout intervals and resolutions are generated from
 different fixed seeds. The seed is recorded in both each case ID and the
 manifest; candidate calculations themselves are deterministic.
 
-The manifest measures function latency in milliseconds, worker process
-latency in milliseconds, sampled peak RSS in bytes, and CPU time in seconds.
+The manifest measures function and worker-process latency in milliseconds,
+intervals per second in both timing scopes, sampled peak RSS in bytes, and CPU
+time in seconds. Throughput uses the declared subinterval count for each case.
 The tolerance is an evaluator quality constraint, not a claim of exact
 arithmetic. The Python adapter samples resources but does not enforce OS-level
 CPU or memory caps. Repetitions are intended for paired candidate comparison;

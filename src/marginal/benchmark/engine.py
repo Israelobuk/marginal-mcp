@@ -52,6 +52,7 @@ class Sample:
     elapsed_ns: int
     error_code: str | None
     error_message: str | None
+    work_units: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +65,8 @@ class BenchmarkResult:
     setup_seconds: float
     teardown_seconds: float
     quality_metrics: tuple[tuple[str, float, str, int], ...] = ()
+    throughput_unit: str | None = None
+    throughput_metrics: tuple[str, ...] = ()
 
 
 AdapterFactory = Callable[[ApprovedSnapshot, str, float, Callable[[], bool]], Adapter]
@@ -109,6 +112,32 @@ def to_domain_result(
             "cpu_seconds": sample.cpu_seconds,
             "peak_rss_bytes": sample.peak_rss_bytes,
         }
+        if sample.work_units is not None and result.throughput_unit is not None:
+            throughput_unit = f"{result.throughput_unit}/s"
+            for metric in result.throughput_metrics:
+                latency_ns = (
+                    sample.function_latency_ns
+                    if metric == "function_throughput_per_second"
+                    else sample.process_latency_ns
+                )
+                if latency_ns is not None and latency_ns > 0:
+                    value = sample.work_units / (latency_ns / 1e9)
+                    measurements.append(
+                        Measurement(
+                            experiment_id=experiment_id,
+                            metric=metric,
+                            value=float(value),
+                            unit=throughput_unit,
+                            sample_index=sample.sample_index,
+                            input_id=sample.input_id,
+                            pair_id=sample.pair_id,
+                            measurement_scope=(
+                                "worker"
+                                if metric == "function_throughput_per_second"
+                                else "process"
+                            ),
+                        )
+                    )
         for metric, raw in raw_values.items():
             if raw is None:
                 continue
@@ -300,7 +329,7 @@ def run_benchmark(
                     index,
                     case.case_id,
                     case.case_id,
-                    case.case_id,
+                    case.pair_id,
                     block,
                     warmup,
                     "completed",
@@ -313,6 +342,7 @@ def run_benchmark(
                     time.perf_counter_ns() - sample_start,
                     None,
                     reason,
+                    case.work_units,
                 )
                 if not sample_correct:
                     correctness_state = "failed"
@@ -328,7 +358,7 @@ def run_benchmark(
                     index,
                     case.case_id,
                     case.case_id,
-                    case.case_id,
+                    case.pair_id,
                     block,
                     warmup,
                     status,
@@ -400,4 +430,13 @@ def run_benchmark(
         setup,
         teardown,
         tuple(quality_metrics),
+        workload.throughput_unit,
+        tuple(
+            metric
+            for metric in (
+                "function_throughput_per_second",
+                "process_throughput_per_second",
+            )
+            if metric in workload.metrics
+        ),
     )

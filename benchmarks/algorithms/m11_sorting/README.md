@@ -7,9 +7,10 @@ is included to confirm that the exact evaluator rejects invalid output. Each
 split includes random and duplicate-heavy input families. Optimization and
 holdout data use separate seeds.
 
-Function latency is measured in milliseconds, worker process latency in
-milliseconds, sampled peak RSS in bytes, and CPU seconds. Exact output equality
-is the correctness constraint. The host should set an explicit session
+Function and process latency are measured in milliseconds; the workload also
+persists items per second for each timing scope from the declared input length.
+Peak RSS and CPU seconds are sampled resource measurements. Exact output
+equality is the correctness constraint. The host should set an explicit session
 objective and any feasible resource limits using those units. The Python
 adapter samples CPU and memory but does not enforce OS-level caps. At the
 planned repetition count, P99 is not reliable.

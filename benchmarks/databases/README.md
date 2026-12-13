@@ -8,17 +8,25 @@ queries a region count and sum. Optimization and holdout use separate seeds.
 
 The query results must match exactly. Marginal records function latency in
 milliseconds, end-to-end worker latency in milliseconds, sampled peak RSS in
-bytes, and CPU seconds. Function latency includes table creation, row loading,
-index construction where applicable, and the query. This intentionally
-measures the complete local query preparation and aggregation path because the
-current workload contract supplies case input at `execute` time. It does not
-claim to isolate steady-state SQL execution or index storage overhead.
+bytes, CPU seconds, and rows per second. The function timing is one combined
+interval. It includes database initialization (table creation and row loading)
+for every SQLite candidate, index creation only for indexed candidates, and
+query execution for every candidate. The process timing additionally includes
+the worker protocol round trip. Protocol v1 does not emit separate numeric
+durations for those three database phases, so the function metric must not be
+reported as query-only latency. Index storage size is not measured.
 
-CPU and RSS are sampled measurements in the Python adapter, not enforced
-limits. The timeout is 30 seconds per experiment. The moderate synthetic table
-sizes do not represent production database scale. Repetition counts support
-aggregate comparisons, not reliable P99 estimates. Preserve a neutral or
-negative index result if setup cost exceeds query savings.
+CPU seconds and sampled peak RSS are observations from the Python adapter, not
+enforced CPU or memory limits. The manifest's 30-second runtime limit is
+enforced by the host deadline. The moderate synthetic table sizes do not
+represent production database scale. Repetition counts support aggregate
+comparisons, not reliable P99 estimates. In the approved M11 run, Python
+aggregation was the unique MCP Pareto choice and passed holdout validation. It
+reduced measured function latency by 94.5%, 96.1%, and 96.2% at 1,000, 5,000,
+and 20,000 rows relative to table scan; the interval includes setup as
+described above. Both index alternatives were slower than baseline over this
+tested range. Treat this as a local synthetic workload result, not a production
+database recommendation.
 
 `generate_data.py` is deterministic and imports no candidate code. Generate
 inputs with:

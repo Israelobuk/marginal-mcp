@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 from dataclasses import dataclass
 from typing import Any
@@ -23,6 +24,7 @@ class WorkloadCase:
     input_value: Any
     expected: Any
     pair_id: str
+    work_units: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +37,7 @@ class Workload:
     seed: int
     evaluator: dict[str, Any]
     metrics: dict[str, str]
+    throughput_unit: str | None
     cases: tuple[WorkloadCase, ...]
 
 
@@ -52,12 +55,26 @@ def load_workload(
             raise ValueError("unsupported workload protocol")
         candidate_id = snapshot.candidate_id
         entrypoint = manifest["entrypoints"][candidate_id]
-        if ":" not in entrypoint:
-            entrypoint = (
-                entrypoint.removesuffix(".py").replace("/", ".").replace("\\", ".")
-                + ":execute"
-            )
+        module, separator, function = entrypoint.partition(":")
+        if not separator:
+            function = "execute"
+        entrypoint = (
+            module.removesuffix(".py").replace("/", ".").replace("\\", ".")
+            + f":{function}"
+        )
         _validate_entrypoint(entrypoint, snapshot)
+        throughput = manifest.get("throughput")
+        throughput_unit: str | None = None
+        if throughput is not None:
+            if (
+                not isinstance(throughput, dict)
+                or set(throughput) != {"unit"}
+                or not isinstance(throughput["unit"], str)
+                or not throughput["unit"].strip()
+                or "/" in throughput["unit"]
+            ):
+                raise ValueError("throughput unit is invalid")
+            throughput_unit = throughput["unit"]
         records: dict[str, tuple[WorkloadCase, ...]] = {}
         for name, path in manifest["splits"].items():
             content = json.loads(snapshot.data_artifacts[path])
@@ -66,15 +83,36 @@ def load_workload(
             cases = []
             seen: set[str] = set()
             for row in content:
-                if not isinstance(row, dict) or set(row) != {"id", "input", "expected"}:
+                if not isinstance(row, dict) or set(row) not in (
+                    {"id", "input", "expected"},
+                    {"id", "input", "expected", "work_units"},
+                ):
                     raise ValueError("dataset record fields are invalid")
+                work_units = row.get("work_units")
+                if work_units is not None and (
+                    isinstance(work_units, bool)
+                    or not isinstance(work_units, (int, float))
+                    or not math.isfinite(work_units)
+                    or work_units <= 0
+                ):
+                    raise ValueError("dataset work_units must be a positive number")
+                if throughput_unit is not None and work_units is None:
+                    raise ValueError("throughput workloads require work_units per case")
+                if throughput_unit is None and work_units is not None:
+                    raise ValueError("work_units require a declared throughput unit")
                 if not isinstance(row["id"], str) or not row["id"] or row["id"] in seen:
                     raise ValueError(
                         "dataset case IDs must be unique non-empty strings"
                     )
                 seen.add(row["id"])
                 cases.append(
-                    WorkloadCase(row["id"], row["input"], row["expected"], row["id"])
+                    WorkloadCase(
+                        row["id"],
+                        row["input"],
+                        row["expected"],
+                        row["id"],
+                        float(work_units) if work_units is not None else None,
+                    )
                 )
             if not cases:
                 raise ValueError("dataset split cannot be empty")
@@ -109,6 +147,7 @@ def load_workload(
                 input_value=case.input_value,
                 expected=case.expected,
                 pair_id=case.case_id,
+                work_units=case.work_units,
             )
             for index, case in enumerate(
                 shuffled_cases[index % len(shuffled_cases)]
@@ -145,10 +184,16 @@ def load_workload(
             if metric in allowed_measurement_metrics:
                 if allowed_measurement_metrics[metric] != unit:
                     raise ValueError("metric unit is incompatible")
+            elif metric in {
+                "function_throughput_per_second",
+                "process_throughput_per_second",
+            }:
+                if throughput_unit is None or unit != f"{throughput_unit}/s":
+                    raise ValueError("throughput metric requires a matching unit")
             elif metric not in evaluator_metrics:
                 raise ValueError("manifest metric is unsupported by the evaluator")
         return Workload(
-            manifest["entrypoints"][candidate_id],
+            entrypoint,
             records,
             warmups,
             repetitions,
@@ -156,6 +201,7 @@ def load_workload(
             requested_seed,
             evaluator,
             dict(metrics),
+            throughput_unit,
             selected_cases,
         )
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:

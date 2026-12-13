@@ -23,6 +23,7 @@ def _cases(seed: int, sizes: tuple[int, ...], count: int) -> list[dict[str, obje
                 "id": f"seed-{seed}-n{n}-case-{index}",
                 "input": {"a": a, "b": b, "n": n},
                 "expected": math.cos(a) - math.cos(b),
+                "work_units": n,
             }
         )
     return rows

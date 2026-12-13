@@ -255,7 +255,7 @@ def test_workload_uses_pinned_split_and_stable_seeded_order() -> None:
         case.pair_id for case in second.cases
     ]
     assert len(holdout.cases) == 3
-    assert first.entrypoint == "candidate.py"
+    assert first.entrypoint == "candidate:execute"
     assert first.warmups == 2
 
 

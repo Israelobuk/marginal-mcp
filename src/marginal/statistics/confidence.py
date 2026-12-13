@@ -40,6 +40,7 @@ def bootstrap_interval(
     warnings: list[str] = []
     if block_ids is None:
         reps = arr[rng.integers(0, arr.size, size=(resamples, arr.size))]
+        estimates = np.asarray([statistic(row) for row in reps], dtype=np.float64)
         method = "seeded percentile bootstrap"
     else:
         if len(block_ids) != arr.size:
@@ -52,11 +53,20 @@ def bootstrap_interval(
         if len(blocks) < 2:
             warnings.append("fewer than two independent blocks; interval is unreliable")
         indices = rng.integers(0, len(blocks), size=(resamples, len(blocks)))
-        reps = np.stack(
-            [arr[np.concatenate([blocks[i] for i in row])] for row in indices]
-        )
+        if all(len(block) == len(blocks[0]) for block in blocks):
+            reps = np.stack(
+                [arr[np.concatenate([blocks[i] for i in row])] for row in indices]
+            )
+            estimates = np.asarray([statistic(row) for row in reps], dtype=np.float64)
+        else:
+            estimates = np.asarray(
+                [
+                    statistic(arr[np.concatenate([blocks[i] for i in row])])
+                    for row in indices
+                ],
+                dtype=np.float64,
+            )
         method = "seeded percentile block bootstrap"
-    estimates = np.asarray([statistic(row) for row in reps], dtype=np.float64)
     alpha = (1 - confidence_level) / 2
     lower, upper = np.quantile(estimates, [alpha, 1 - alpha], method="linear")
     return ConfidenceInterval(

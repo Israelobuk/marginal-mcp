@@ -25,6 +25,7 @@ def _split(seed: int, prefix: str) -> list[dict[str, Any]]:
                     "id": f"{prefix}-{family}-n{size}",
                     "input": values,
                     "expected": sorted(values),
+                    "work_units": size,
                 }
             )
     return cases

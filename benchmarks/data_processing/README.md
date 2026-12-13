@@ -19,8 +19,10 @@ is descriptive aggregation only.
 
 All four must return the same `{count, total_cents, daily_cents}` object. The evaluator is
 exact equality. Use `function_latency_ms` as the primary minimization metric;
-`process_latency_ms`, `peak_rss_bytes`, and `cpu_seconds` are also recorded by
-the Python adapter where supported. Suggested constraints are exact evaluator
+the workload also persists events per second for the function and process
+timing scopes using each case's event count. `process_latency_ms`, sampled
+`peak_rss_bytes`, and sampled `cpu_seconds` are also recorded by the Python
+adapter where supported. Suggested constraints are exact evaluator
 success and `peak_rss_bytes` below a host-selected budget. Python mode samples
 memory but does not enforce an OS memory cap. The per-experiment wall-time limit
 is 30 seconds.

@@ -36,6 +36,7 @@ def _case(
         "id": f"{split}-batch-{batch_size}-{index}",
         "input": {"features": features},
         "expected": labels,
+        "work_units": batch_size,
     }
 
 

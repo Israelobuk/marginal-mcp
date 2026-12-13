@@ -128,6 +128,99 @@ def test_stdio_rejects_invalid_optimize_policy_without_corrupting_session(
     asyncio.run(exercise())
 
 
+def test_stdio_allows_workload_scoped_units_for_generic_throughput(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifests = (
+            (
+                "m11-sorting-scalability-v1",
+                root
+                / "benchmarks"
+                / "algorithms"
+                / "m11_sorting"
+                / "m11-sorting-scalability-v1.manifest.json",
+            ),
+            (
+                "m11-transaction-event-aggregation-v1",
+                root
+                / "benchmarks"
+                / "data_processing"
+                / "m11-transaction-event-aggregation-v1.manifest.json",
+            ),
+        )
+        config = tmp_path / "host.toml"
+        lines = [
+            f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+            f"database_path = {json.dumps(str(tmp_path / 'marginal.duckdb'))}",
+        ]
+        for workload_id, manifest in manifests:
+            lines.extend(
+                (
+                    "",
+                    "[[approved_manifests]]",
+                    f"id = {json.dumps(workload_id)}",
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{hashlib.sha256(manifest.read_bytes()).hexdigest()}"',
+                )
+            )
+        config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            wrong_unit = await client.call_tool(
+                "create_session",
+                {
+                    "name": "reject cross-workload unit",
+                    "workload_id": "m11-sorting-scalability-v1",
+                    "objectives": [
+                        {
+                            "metric": "function_throughput_per_second",
+                            "direction": "maximize",
+                            "unit": "events/s",
+                        }
+                    ],
+                    "budget": {
+                        "max_trials": 1,
+                        "max_runtime_seconds": 120,
+                    },
+                },
+            )
+            assert wrong_unit.isError
+            result = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "generic throughput unit scope",
+                        "workload_id": "m11-sorting-scalability-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_throughput_per_second",
+                                "direction": "maximize",
+                                "unit": "items/s",
+                            }
+                        ],
+                        "budget": {
+                            "max_trials": 1,
+                            "max_runtime_seconds": 120,
+                        },
+                    },
+                )
+            )
+        assert result["accepted_metrics"]["function_throughput_per_second"] == "items/s"
+
+    asyncio.run(exercise())
+
+
 def test_stdio_client_discovers_and_executes_approved_workflow(
     tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
 ) -> None:

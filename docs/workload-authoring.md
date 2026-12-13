@@ -40,18 +40,21 @@ This is a structural example. Replace the names and paths with files you have re
   "resource_limits": {"max_runtime_seconds": 30.0},
   "seed": 42,
   "evaluator": {"type": "exact"},
+  "throughput": {"unit": "rows"},
   "metrics": {
     "function_latency_ms": "ms",
     "process_latency_ms": "ms",
+    "function_throughput_per_second": "rows/s",
+    "process_throughput_per_second": "rows/s",
     "peak_rss_bytes": "bytes",
     "cpu_seconds": "s"
   }
 }
 ```
 
-Each split is a non-empty JSON array of records with exactly `id`, `input`, and `expected` fields. IDs must be unique within a split. Keep the holdout independent from the optimization data; validation never accepts a caller-selected split. `marginal prepare` fills missing candidate/data/dependency hashes and verifies any hashes supplied. Artifacts and datasets must be regular files, at most 64 MiB each, and stay within the project root after resolving symlinks.
+Each split is a non-empty JSON array of records with `id`, `input`, and `expected` fields. IDs must be unique within a split. If `throughput` is declared, every row also requires a positive finite numeric `work_units` count. The `unit` names what one count represents (for example, rows, events, or requests); Marginal computes each requested throughput metric as work units divided by the corresponding measured function or process interval. These measurements are persisted with the same scope and sample identity as latency, so they can be compared or named as optimization objectives. Omit the throughput declaration and row field when there is no defensible work count. Keep the holdout independent from the optimization data; validation never accepts a caller-selected split. `marginal prepare` fills missing candidate/data/dependency hashes and verifies any hashes supplied. Artifacts and datasets must be regular files, at most 64 MiB each, and stay within the project root after resolving symlinks.
 
-`configurations` maps candidate references to parameter names and finite approved values. MCP can select only configurations represented by that manifest. `resource_limits.max_runtime_seconds`, when present, caps each benchmark or validation experiment in addition to the session-wide budget. The Python backend does not enforce CPU or memory ceilings; CPU and memory samples are measurements. A host-selected Docker backend applies the separately displayed host-owned image and container limits.
+`configurations` maps candidate references to parameter names and finite approved values. MCP can select only configurations represented by that manifest. `resource_limits.max_runtime_seconds`, when present, caps each benchmark or validation experiment in addition to the session-wide budget. On the Python backend, CPU seconds and peak RSS are sampled consumption; they are not enforced CPU or memory limits. A host-selected Docker backend applies the separately displayed host-owned image and container limits.
 
 ## Different domains, same engine
 

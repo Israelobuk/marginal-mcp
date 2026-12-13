@@ -13,15 +13,22 @@ grid. These are nine concrete scheduling configurations, all using a fixed
 thread pool that is created once per experiment and closed during teardown.
 The candidates use only the Python standard library.
 
-Marginal can measure `function_latency_ms` (milliseconds),
-`process_latency_ms` (milliseconds), `peak_rss_bytes` (bytes), and
-`cpu_seconds` (seconds). The declared per-experiment runtime limit is 20
+Marginal measures `function_latency_ms` and `process_latency_ms` (milliseconds),
+values per second in both timing scopes based on each case's total input size,
+sampled `peak_rss_bytes`, and sampled `cpu_seconds`. The declared per-experiment runtime limit is 20
 seconds. Exact result equality is the correctness constraint. Repetitions and
 seed are fixed in the draft manifest; warmups are two and the default is 24
 observations. These counts support aggregate comparisons, not reliable P99
-tail claims. A throughput value can be derived from shard count divided by
-function latency, but the current v1 engine does not persist derived throughput
-as a first-class metric.
+tail claims. Throughput is a first-class persisted metric and can be selected
+as an objective or compared through the shared metric interfaces. The approved
+M11 manifest was run through the actual MCP server across all four sizes and
+all nine thread-pool configurations. The global frontier retained the serial
+baseline and eight thread-pool points; no unique configuration was selected.
+At 4,096 values every thread-pool point was slower than serial. Some points
+were faster at 32,768 and 131,072, but only one independent case exists per
+size, so the repeated-call confidence intervals cannot establish a crossover.
+At 262,144 values the best latency point was only 0.2% faster, also
+inconclusive across cases. See [measured results](../../docs/results.md#m11-cross-domain-benchmark-status).
 
 ## Reproduce the inputs
 

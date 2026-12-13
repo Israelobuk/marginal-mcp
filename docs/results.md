@@ -235,40 +235,157 @@ claims, and the remaining execution gates.
 
 ## M11 cross-domain benchmark status
 
-M11 workload drafts now cover algorithms/data structures, transaction event
-processing, machine-learning inference, database aggregation, numerical
-integration, and concurrent shard processing. The data-processing, inference,
-database, numerical, and concurrency workloads have a baseline plus three or
-more implementation alternatives or approved configurations and deterministic
-optimization/holdout fixtures. These files are drafts only: no host approval
-has been granted, no candidate has been executed, and no MCP session or
-persisted M11 experiment exists. Consequently, there are no measured M11
-latency, throughput, memory, quality, feasibility, Pareto, or independent
-validation outcomes to report. Do not infer a winner or performance gain from
-the implementation structure. The Python adapter does not enforce CPU or
-memory limits, and the planned repetition counts do not establish reliable P99
-tails. See [`benchmarks/README.md`](../benchmarks/README.md) and the individual
-workload READMEs for reproducible preparation instructions and scope limits.
+M11 workloads cover algorithms/data structures, transaction event processing,
+machine-learning inference, database aggregation, numerical integration, and
+concurrent shard processing. On December 12, 2026, the refreshed cached
+Marginal MCP server verified all six host approvals and exact manifest
+fingerprints, then ran the approved candidates with deterministic clients.
+Optimization and holdout results were retrieved again through MCP and matched
+the persisted experiment IDs and result payloads in DuckDB. The final sessions
+and per-size analysis are retained in
+[`docs/evidence/m11-results-2026-12-12/`](evidence/m11-results-2026-12-12/).
 
-Prepared manifest hashes below identify the exact unapproved workload bytes;
-they are not host-approval records. Objectives and hard constraints must be
-selected in the approved MCP session. The shell adapter reports latency,
-sampled peak RSS, and CPU time; it does not expose persistent throughput or
-database index-storage metrics for these workloads.
+Throughput is a generic first-class metric. Approved dataset records declare a
+positive `work_units` count and the manifest declares the unit. Marginal
+computes and persists function-scoped and/or process-scoped throughput from the
+same measured intervals as the corresponding latency metrics. The existing
+metric-based comparison and optimization objective interfaces can use either
+throughput metric. CPU seconds and peak RSS are sampled observations, not
+enforced CPU or memory limits. The host enforces the declared runtime deadline.
+The planned repetition counts do not establish reliable P99 tails.
+
+The manifest hashes below identify the exact bytes reviewed and approved by
+the host and verified by the actual MCP server before execution. Candidate
+source, dependency and data file digests were checked against disk. See
+[`m11-approval-review.md`](m11-approval-review.md) for the complete inventory
+and execution/resource policy. Objectives and hard constraints are described
+with the measured session results.
 
 | Category | Workload | Main alternatives | Input variation | Prepared manifest SHA-256 |
 |---|---|---|---|---|
-| Algorithms | `m11-sorting-scalability-v1` | Built-in, merge, heap, NumPy, incorrect control | 256, 8,192, 65,536 values; random and duplicate-heavy | `117203bc3e909898fc3ea4e570b46389b34b53326d66f22a12451ecb98b2b31f` |
-| Data processing | `m11-transaction-event-aggregation-v1` | Materialized, fused, chunked, sorted groups | 512, 2,048, 8,192 events | `abfa6d27b91ecab2638c8863109adaab90835773745748bd04173063f713f1fd` |
-| Inference | `m11-transaction-scoring-inference-v1` | Float64 scalar, float32 vectorized/scalar, float64 vectorized | Batch sizes 1, 16, 128, 512 | `06164b17c7e2daf195c14d86b26b1b44c74e3dc8d2e506e021d2b7caecf97a36` |
-| Databases | `m11-sqlite-region-aggregation-v1` | Table scan, region index, covering index, Python aggregate | 1,000, 5,000, 20,000 events | `c5c5ca26e985f6398b59e5170a8c3d8dad298bd2b7bed4693bef39859f766d85` |
-| Numerical | `m11-numerical-integration-v1` | Scalar, compensated, chunked NumPy midpoint, trapezoid | 256–65,536 intervals across independent ranges | `ce2d74cbe5face3ce1caf551c2d39096df4beb34abf411ea03aa7bb57aeb6f56` |
-| Concurrency | `concurrent-shard-aggregation-v1` | Serial baseline, thread pool with 9 worker/batch combinations | 8–64 shards; 512–4,096 values per shard | `33bce207737be2166634c5f2d87750b252f50278d84b276e8b98acf6f838cfcf` |
+| Algorithms | `m11-sorting-scalability-v1` | Built-in, merge, heap, NumPy, incorrect control | 256, 8,192, 65,536 values; random and duplicate-heavy | `c1b2f52c410afd56e0151e2950d09743ed55e72aa0c4384d1fd20342745164b0` |
+| Data processing | `m11-transaction-event-aggregation-v1` | Materialized, fused, chunked, sorted groups | 512, 2,048, 8,192 events | `91ec54077b410d25cb565b67e0c9406da2faa380e05e2e74ad5f8a16f0e4a22f` |
+| Inference | `m11-transaction-scoring-inference-v1` | Float64 scalar, float32 vectorized/scalar, float64 vectorized | Batch sizes 1, 16, 128, 512 | `32fde62c95236d3f53ef7dd88f43f9792f60107f156983fc544700ce25f62e9c` |
+| Databases | `m11-sqlite-region-aggregation-v1` | Table scan, region index, covering index, Python aggregate | 1,000, 5,000, 20,000 rows | `6c1e79f47c697ce891a48d8cb84c5c962ab65b4742c520dd1c39bbc8064f012b` |
+| Numerical | `m11-numerical-integration-v1` | Scalar, compensated, chunked NumPy midpoint, trapezoid | 256–65,536 intervals across independent ranges | `804d85bb043ebb3c839c9519de8c6255be27ca3c6348fade8004740ea4cd4ec0` |
+| Concurrency | `concurrent-shard-aggregation-v1` | Serial baseline, thread pool with 9 worker/batch combinations | 8–64 shards; 512–4,096 values per shard | `470c95d5b3859942ec4953069fc89a96ef3cef7a0223d69aebb4d062bed6ea0b` |
 
-The inference accuracy evaluator scores generated synthetic labels, not a
-real transaction-risk outcome; set and report an explicit accuracy floor. The
-database measurement includes in-memory table setup and index construction
-because the protocol supplies the rows to each candidate call; it does not
-isolate steady-state SQL latency or index storage size. Thread-based parallelism
-may regress on CPU-bound Python because of the GIL. These limitations must
-remain visible in any later report.
+The inference evaluator scores generated synthetic labels, not a real
+transaction-risk outcome. The approved workload declared no accuracy floor, so
+accuracy was measured and maximized as an objective but not used as a minimum
+quality constraint. For the
+database workload, the function-latency interval includes initialization
+(table creation and row loading), index creation only for indexed candidates,
+and query execution. The process interval also includes the worker protocol
+round trip. Protocol v1 does not separately time those database phases, so
+query-only latency and index storage size remain unavailable. Thread-based
+parallelism may regress on CPU-bound Python because of the GIL. Preserve these
+limitations and any later unfavorable or inconclusive findings.
+
+### M11 actual MCP experiments (December 12, 2026)
+
+The final corrected pass used Windows 11 10.0.26300, CPython 3.12.13, AMD64,
+and the Python execution adapter. All six approved manifest hashes in the
+table above matched both the unchanged host configuration and the live MCP
+`list_workloads`/`describe_workload` responses. Every manifest-approved
+implementation/configuration was registered and benchmarked with its fixed
+seed and default repetition count. The incorrect sorting control and
+trapezoid integration alternative failed correctness and were excluded from
+the feasible frontier. No candidate timed out. No session declared a numeric
+CPU, memory, or accuracy floor; exact correctness and the manifest runtime
+deadlines were the applicable hard gates. CPU and memory remained sampled
+observations, not enforced limits.
+
+| Workload | MCP session | Benchmarked | MCP Pareto frontier | Holdout validations |
+|---|---|---:|---|---:|
+| Sorting | `2f3a142d-02d3-475f-8384-4122ac0a9c67` | 5 | Built-in, heap, NumPy | 3 confirmed |
+| Event aggregation | `d7e30d7d-65a6-4e28-ad21-0026343ebcf7` | 4 | Fused, chunked, sorted groups | 3 confirmed |
+| Inference | `3482989b-ab1a-4d67-acfd-3486b5c5f084` | 4 | Float64 reference, float64 vectorized | 2 confirmed |
+| SQLite aggregation | `ff7de736-778a-4748-ba18-37f9e20fb102` | 4 | Python aggregate (selected) | 1 confirmed |
+| Numerical integration | `ce1ccc42-deab-4cf3-9bd6-eb238b74726f` | 4 | Baseline midpoint, NumPy chunked, compensated midpoint | 3 confirmed |
+| Concurrent aggregation | `71c8b976-bbde-4961-9716-c53526b83cab` | 10 | Serial plus 8 of 9 thread-pool configurations | 9 confirmed |
+
+The multi-objective frontiers do not force a winner when latency, throughput,
+CPU and memory trade off. SQLite Python aggregation was the only unique
+frontier point and was selected by MCP. All frontier alternatives were
+validated on the independent holdout. The additional per-size latency and
+throughput Pareto sets are in the retained analysis JSON.
+
+Baseline-relative function-latency improvements below compare paired
+measurements. The confidence intervals are 95% seeded block-bootstrap
+intervals over independent input cases; intervals spanning zero are
+inconclusive. Each size has few independent cases, so the intervals remain
+limited even when the direction is clear.
+
+| Workload / size | Candidate | Function latency improvement vs baseline (95% CI) | Function throughput improvement (95% CI) |
+|---|---|---:|---:|
+| Sorting / 256 | NumPy | +24.6% [2.2, 47.0] | +13.8% [12.0, 15.5] |
+| Sorting / 8,192 | NumPy | +60.8% [16.2, 105.4] | +42.3% [31.0, 53.5] |
+| Sorting / 65,536 | NumPy | +46.6% [33.5, 59.8] | +143.8% [143.6, 144.0] |
+| Events / 512 | Chunked | +8.5% [0.2, 16.8] | +8.5% [−3.3, 20.2] |
+| Events / 2,048 | Sorted groups | +49.2% [29.4, 69.0] | +84.1% [53.9, 114.2] |
+| Events / 8,192 | Fused | +40.2% [31.6, 48.9] | +78.6% [39.1, 118.2] |
+| Inference / batch 1 | No alternative improved both measures | None | None |
+| Inference / batch 16 | No alternative improved the baseline | None | None |
+| Inference / batch 128 | Float64 vectorized | +17.3% [12.6, 49.1] | +23.4% [19.2, 50.0] |
+| Inference / batch 512 | Float64 vectorized | +58.9% [41.4, 64.1] | +90.0% [78.3, 108.6] |
+| SQLite / 1,000 | Python aggregate | +94.5% [94.0, 95.0] | +1,862.9% [1,835.2, 1,890.7] |
+| SQLite / 5,000 | Python aggregate | +96.1% [92.6, 99.5] | +1,453.2% [1,395.2, 1,511.2] |
+| SQLite / 20,000 | Python aggregate | +96.2% [89.4, 103.0] | +1,351.6% [1,342.9, 1,360.3] |
+| Numerical / 256 intervals | NumPy chunked midpoint | +11.6% [3.6, 41.4] | +14.3% [3.7, 35.3] |
+| Numerical / 4,096 | NumPy chunked midpoint | +86.5% [74.8, 106.9] | +640.5% [601.8, 845.3] |
+| Numerical / 32,768 | NumPy chunked midpoint | +92.2% [90.2, 108.1] | +1,232.3% [1,126.5, 1,517.0] |
+
+Process latency and process throughput were measured and persisted alongside
+worker-only metrics. Process latency includes worker startup/teardown and the
+protocol round trip, so small workloads can have a different ranking. For
+example, the best point estimate for process latency improved 8.0% for NumPy
+sorting at 8,192 values (95% CI 6.1–10.0%), 20.0% for chunked events at 2,048
+(8.8–31.2%), 30.2% for Python database aggregation at 20,000 rows (7.0–53.5%),
+and 85.6% for NumPy midpoint integration at 32,768 intervals (85.0–99.4%).
+At the best inference point (float64 vectorized, batch 1), the 6.8% process
+latency improvement interval crossed zero (−3.3–24.3%). The recorded best
+concurrency point estimates also have one independent case per size and are
+not inferential evidence. These are size-specific process-scope comparisons,
+not a separate implementation selection; all process-scope per-candidate
+estimates, intervals and throughput are in the retained
+[`statistical-analysis.json`](evidence/m11-results-2026-12-12/statistical-analysis.json).
+
+For concurrency, the thread pool was slower at 4,096 values in each of the
+nine tested configurations. Some points were faster at 32,768 and 131,072,
+but improvements were small and inconsistent at 262,144 (the largest point
+was +0.2%). Each concurrency size has one distinct input case repeated six
+times; its latency/throughput intervals cannot support a general crossover
+claim. No concurrency configuration was selected. This workload needs more
+independent cases per size before claiming a crossover or winner.
+
+The inference accuracy estimate on the optimization split was 0.9137 (95% CI
+0.9100–0.9174, two quality blocks); holdout accuracy for the two frontier
+implementations was 0.9117 (0.9110–0.9124, two quality blocks). These scores
+describe only the generated fixture and do not establish transaction-risk
+quality. Sampled whole-experiment CPU and peak RSS also showed trade-offs: the
+NumPy sorting candidate used about 15.7% more terminal sampled CPU and 28.0%
+more sampled peak RSS than built-in sort; vectorized float64 inference used
+about 81.0% more sampled CPU and 33.9% more sampled peak RSS than the scalar
+float64 reference; Python database aggregation used about 29.7% less sampled
+CPU and 6.2% less sampled peak RSS than table scan. These resource figures are
+single experiment-level observations, not per-size measurements or confidence
+intervals.
+
+The block-bootstrap implementation now supports unequal repetition counts
+per independent input case. Measurement pairing retains the original case ID
+instead of assigning each repeated sample a distinct independent-block ID.
+The worker frame default was raised to its existing 16 MiB hard cap after the
+approved concurrency input was shown to require about 1.94 MiB. The earlier
+failed concurrency attempts and the pre-correction sessions remain in the
+host database; they are retained as superseded execution failures and were not
+used to calculate final results. See the evidence bundle for those IDs and
+reasons.
+
+The exact database scope remains important: function latency includes table
+initialization and row loading, index creation for indexed candidates, and
+query execution. Protocol v1 does not report separate phase timings. CPU
+seconds and peak RSS are sampled by the Python process-tree monitor; they are
+not OS-enforced resource ceilings. The host enforces the 20/30-second
+per-experiment deadline. Results are from one Windows host, and no P95/P99
+claim is supported.

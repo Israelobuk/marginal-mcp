@@ -26,6 +26,7 @@ def _cases(seed: int) -> list[dict[str, object]]:
                 "id": f"size-{size_index + 1}",
                 "input": {"shards": shards},
                 "expected": [_score(shard) for shard in shards],
+                "work_units": shard_count * values_per_shard,
             }
         )
     return output

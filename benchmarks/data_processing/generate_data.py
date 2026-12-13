@@ -55,6 +55,7 @@ def _case(seed: int, size: int, region: str, start: str, end: str) -> dict[str, 
             "total_cents": total_cents,
             "daily_cents": daily_cents,
         },
+        "work_units": size,
     }
 
 
