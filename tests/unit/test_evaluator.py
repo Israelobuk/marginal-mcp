@@ -1,5 +1,6 @@
 import importlib.util
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -269,6 +270,57 @@ def test_workload_rejects_unapproved_seed_and_repetition_limit() -> None:
     with pytest.raises(DomainError) as error:
         load_workload(snapshot, "optimization", repetitions=9)
     assert error.value.code is ErrorCode.INVALID_ARGUMENT
+
+
+def test_workload_accepts_pinned_rust_source_and_toolchain() -> None:
+    snapshot = _snapshot()
+    manifest = json.loads(snapshot.manifest_bytes)
+    manifest["execution"] = {
+        "candidate": {
+            "language": "rust",
+            "source": "candidate.rs",
+            "compiler": "rustc",
+            "compiler_path": "/toolchain/bin/rustc",
+            "compiler_version": "rustc 1.100.1",
+            "compiler_sha256": "a" * 64,
+            "target_triple": "x86_64-unknown-linux-gnu",
+            "flags": ["--edition=2021"],
+        }
+    }
+    rust_snapshot = replace(
+        snapshot,
+        artifacts=MappingProxyType({"candidate.rs": b"fn main() {}"}),
+        manifest_bytes=json.dumps(manifest).encode(),
+    )
+
+    workload = load_workload(rust_snapshot, "optimization")
+
+    assert workload.entrypoint == "candidate.rs"
+    assert workload.execution["language"] == "rust"
+
+
+def test_workload_rejects_unpinned_or_unsafe_rust_source() -> None:
+    snapshot = _snapshot()
+    manifest = json.loads(snapshot.manifest_bytes)
+    execution = {
+        "language": "rust",
+        "source": "../candidate.rs",
+        "compiler": "rustc",
+        "compiler_path": "/toolchain/bin/rustc",
+        "compiler_version": "rustc 1.100.1",
+        "compiler_sha256": "a" * 64,
+        "target_triple": "x86_64-unknown-linux-gnu",
+        "flags": ["--edition=2021"],
+    }
+    manifest["execution"] = {"candidate": execution}
+    rust_snapshot = replace(
+        snapshot,
+        artifacts=MappingProxyType({"candidate.rs": b"fn main() {}"}),
+        manifest_bytes=json.dumps(manifest).encode(),
+    )
+
+    with pytest.raises(DomainError, match="manifest is invalid"):
+        load_workload(rust_snapshot, "optimization")
 
 
 def test_workload_fails_closed_on_unknown_split_evaluator_or_metric() -> None:
