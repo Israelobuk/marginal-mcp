@@ -250,7 +250,10 @@ int marginal_teardown(void) { return 0; }
             )
             c_available = sys.platform == "linux" and compiler is not None
             if c_available:
-                assert c_result["status"] == "completed", c_result
+                assert c_result["status"] == "completed", (
+                    c_result.get("error_code"),
+                    c_result.get("warnings"),
+                )
                 assert c_result["correctness"] == "passed"
             else:
                 assert c_result["status"] == "failed"
