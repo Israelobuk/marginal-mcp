@@ -389,3 +389,5 @@ seconds and peak RSS are sampled by the Python process-tree monitor; they are
 not OS-enforced resource ceilings. The host enforces the 20/30-second
 per-experiment deadline. Results are from one Windows host, and no P95/P99
 claim is supported.
+
+The merged M11 branch passed GitHub Actions run [#101](https://github.com/Israelobuk/marginal-mcp/actions/runs/49051086650) on both `ubuntu-latest` and `windows-latest`. Both jobs passed locked dependency sync, Ruff check and format, strict mypy, the full coverage-enabled test suite, source/wheel builds, and installed-wheel smoke test. The Linux job also passed the digest-pinned Docker probe. Local Windows reported 317 passed and 5 environment skips; CI exercised the platform-specific checks. M11 acceptance checks are complete. Hold M12 until the owner has reviewed these measured results.
