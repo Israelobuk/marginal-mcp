@@ -87,6 +87,32 @@ int marginal_teardown(void) { return 0; }
 """,
             encoding="utf-8",
         )
+        crash_source = workspace / "candidate-crash.c"
+        crash_source.write_text(
+            """#include <signal.h>
+#include <stddef.h>
+
+int marginal_setup(const char *json, size_t length) {
+    (void)json;
+    (void)length;
+    return 0;
+}
+
+int marginal_run(const char *json, size_t length, char *output,
+                 size_t capacity, size_t *output_length) {
+    (void)json;
+    (void)length;
+    (void)output;
+    (void)capacity;
+    (void)output_length;
+    raise(SIGSEGV);
+    return 1;
+}
+
+int marginal_teardown(void) { return 0; }
+""",
+            encoding="utf-8",
+        )
         python_source = workspace / "baseline.py"
         python_source.write_text(
             "def setup(configuration):\n"
@@ -117,6 +143,10 @@ int marginal_teardown(void) { return 0; }
                     "path": "candidate.c",
                     "sha256": hashlib.sha256(c_source.read_bytes()).hexdigest(),
                 },
+                "c-crash": {
+                    "path": "candidate-crash.c",
+                    "sha256": hashlib.sha256(crash_source.read_bytes()).hexdigest(),
+                },
             },
             "entrypoints": {"python": "baseline.py"},
             "execution": {
@@ -129,7 +159,17 @@ int marginal_teardown(void) { return 0; }
                     "target_architecture": platform.machine(),
                     "operating_system": sys.platform,
                     "flags": ["-std=c11", "-O2", "-Wall", "-Wextra"],
-                }
+                },
+                "c-crash": {
+                    "language": "c",
+                    "source": "candidate-crash.c",
+                    "compiler": "cc",
+                    "compiler_version": compiler_version,
+                    "compiler_sha256": compiler_hash,
+                    "target_architecture": platform.machine(),
+                    "operating_system": sys.platform,
+                    "flags": ["-std=c11", "-O2", "-Wall", "-Wextra"],
+                },
             },
             "data": [],
             "configurations": {},
@@ -211,7 +251,11 @@ int marginal_teardown(void) { return 0; }
             )
             session_id = created["session_id"]
             candidates: dict[str, str] = {}
-            for name, baseline in (("python", True), ("c-native", False)):
+            for name, baseline in (
+                ("python", True),
+                ("c-native", False),
+                ("c-crash", False),
+            ):
                 registered = _payload(
                     await client.call_tool(
                         "register_candidate",
@@ -254,6 +298,21 @@ int marginal_teardown(void) { return 0; }
                     c_result.get("warnings"),
                 )
                 assert c_result["correctness"] == "passed"
+                # This temporary fixture exercises crash containment only. It is
+                # not a benchmark workload approval or performance measurement.
+                crash_result = _payload(
+                    await client.call_tool(
+                        "benchmark",
+                        {
+                            "session_id": session_id,
+                            "candidate_id": candidates["c-crash"],
+                            "request_id": "m13-c-crash",
+                            "seed": 19,
+                        },
+                    )
+                )
+                assert crash_result["status"] == "failed"
+                assert crash_result["error_code"] == "EXECUTION_FAILED"
             else:
                 assert c_result["status"] == "failed"
                 expected_error = (
@@ -296,7 +355,12 @@ int marginal_teardown(void) { return 0; }
                         == hashlib.sha256(c_source.read_bytes()).hexdigest()
                     )
                     assert provenance["artifact_sha256"]
-                    assert experiment["attempt_metadata"]["build_seconds"] >= 0
+                    build_seconds = experiment["attempt_metadata"]["build_seconds"]
+                    assert build_seconds >= 0
+                    assert (
+                        experiment["attempt_metadata"]["charged_seconds"]
+                        >= build_seconds
+                    )
             else:
                 assert (
                     c_experiments[0]["attempt_metadata"]["error_code"]

@@ -51,8 +51,10 @@ wsl.exe --status
 wsl.exe --list --verbose
 ```
 
-If WSL is absent or disabled, an administrator can install the Ubuntu 24.04
-distribution with:
+Microsoft documents WSL 2 for Windows 10 build 19041 or later, or Windows 11.
+Installing or enabling WSL requires an administrator PowerShell, hardware
+virtualization enabled in firmware, and a restart. If WSL is absent, an
+administrator can install the Ubuntu 24.04 distribution with:
 
 ```powershell
 wsl.exe --install --distribution Ubuntu-24.04
@@ -62,6 +64,35 @@ The installation may require Windows optional components, hardware
 virtualization enabled in firmware, administrator rights, and a restart. The
 owner should complete any required enablement or installation; no system setting
 or toolchain is changed by this repository workflow.
+
+If an administrator must enable the Windows features manually, these commands
+require an elevated PowerShell and a restart between enablement and distro
+installation:
+
+```powershell
+dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+Restart-Computer
+wsl.exe --install --distribution Ubuntu-24.04
+```
+
+Inside Ubuntu, only if inventory shows the packages are missing and the owner
+chooses to install them, use:
+
+```bash
+sudo apt-get update
+sudo apt-get install --yes build-essential python3.12 python3.12-venv
+```
+
+`build-essential` supplies GCC and C++; install Clang only if it is specifically
+needed with `sudo apt-get install --yes clang`. If `uv` is missing and the owner
+chooses to add it, the official user-level installer is:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+```
+
+These are owner-run setup options, not commands executed by Marginal.
 
 Inside an existing Ubuntu WSL distribution, first record and verify the native
 environment:

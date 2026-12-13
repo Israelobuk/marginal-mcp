@@ -112,10 +112,20 @@ def test_native_worker_uses_v1_lifecycle_and_preserves_wide_integer(
     assert lifecycle == {"setup": 1, "run": 1, "teardown": 1}
 
 
-def test_native_worker_rejects_nonstandard_candidate_json_output(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    "run_output",
+    [
+        b"NaN",
+        b"not-json",
+        b'{"duplicate":1,"duplicate":2}',
+        b"1e9999",
+        b"x" * (DEFAULT_MAX_FRAME_BYTES + 1),
+    ],
+)
+def test_native_worker_rejects_malformed_or_oversized_candidate_json_output(
+    monkeypatch: pytest.MonkeyPatch, run_output: bytes
 ) -> None:
-    code, responses, lifecycle = _run_worker(monkeypatch, run_output=b"NaN")
+    code, responses, lifecycle = _run_worker(monkeypatch, run_output=run_output)
 
     assert code == 0
     assert responses[2].status == "error"
