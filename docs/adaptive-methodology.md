@@ -1,6 +1,6 @@
 # Adaptive experiment selection
 
-` suggest_adaptive_experiment` creates an inspectable next-step proposal for
+`suggest_adaptive_experiment` creates an inspectable next-step proposal for
 registered, host-approved candidates. The first action is always the declared
 baseline. `full_coverage` (the default) continues to cover all approved
 candidates before allocating repetitions. `budgeted_subset` is an explicit
@@ -30,13 +30,26 @@ improvement, feasibility probability, expected improvement, cost-normalized
 score, and remaining budget in separate fields. The policy does not learn
 performance across workloads or environments.
 
+## Choosing an experimentation policy
+
+Use exhaustive evaluation by default when the finite candidate set is small
+and affordable. It measures every candidate and keeps unmeasured status out of
+the comparison. Use `budgeted_subset` only when the owner sets an explicit
+candidate limit or experimentation budget; candidates outside the measured
+subset remain untested and indeterminate. Use adaptive repetition allocation
+as an optional policy when observation cost or uncertainty makes repeated
+measurements worth considering. It does not replace the first two policies or
+carry a superiority claim.
+
 The selected, declared primary objective drives the current scalar acquisition.
-The regular `optimize` operation constructs a Pareto frontier over every
-declared objective after measurements are collected. The adaptive acquisition
-does not implement EHVI or model Pareto dominance uncertainty. A finite-arm,
-single-objective rule is the smaller domain-agnostic method currently
-implemented; whether it is useful across objectives remains an empirical M12
-question, not an established result.
+The regular `optimize` operation constructs a measured Pareto frontier over
+every declared objective after measurements are collected; this remains the
+authoritative multi-objective result. Adaptive acquisition does not implement
+EHVI or model Pareto dominance uncertainty. EHVI and other joint-posterior
+methods are deferred until there are sufficient independent objective
+observations, calibrated uncertainty, and a demonstrated use case. No BoTorch,
+Gaussian-process infrastructure, or additional heavy dependency was added to
+satisfy that research direction.
 
 The adaptive budget, including exploration mode/cap and practical improvement
 threshold, is stored on the first decision and cannot be changed for that
@@ -81,4 +94,20 @@ The six-workload actual-MCP policy result is complemented by `benchmarks/adaptiv
 
 Across 48 matched conditions, no interval-supported adaptive experiment-count or synthetic execution-cost reduction occurred (22 effects favored exhaustive, 26 were tied/inconclusive). Adaptive selection overhead was higher in all 48. One of 48 frontier-regret/recovery effects favored adaptive; 47 were inconclusive. Time-to-first-feasible was inconclusive in all 48. This supports keeping adaptive selection optional and makes no claim about real workload improvements. It addresses landscape and candidate-count coverage for simulation, while actual MCP data still have one host-pinned seed per workload and only two policy seeds.
 
-The current acquisition remains scalar. EHVI would require a defensible joint posterior over objectives and calibrated uncertainty; the finite 4–10 arm real-workload data, two policy seeds and sparse correlated CPU/RSS/latency outcomes do not provide that evidence. No EHVI or constraint-aware multiobjective acquisition is claimed. Revisit only with independent replicated objective observations and a matched-cost evaluation that can test frontier value against overhead.
+The current acquisition remains scalar. EHVI would require a defensible joint
+posterior over objectives and calibrated uncertainty; the finite 4–10 arm
+real-workload data, two policy seeds and sparse correlated CPU/RSS/latency
+outcomes do not provide that evidence. No EHVI or constraint-aware
+multiobjective acquisition is claimed. This is an explicit scope decision and
+research deferral, not an implemented capability.
+
+The six-workload actual-MCP evaluation found no consistent experiment-count,
+charged-cost, or frontier-quality advantage over simpler search. Full-coverage
+adaptive used the matched trial allowance; the broader synthetic matrix found
+no interval-supported experiment or modeled-cost savings over exhaustive in
+48 conditions and measured higher optimizer overhead in all 48. Synthetic
+outcomes are not measured workload improvements. These results make adaptive
+optional and do not support an adaptive-superiority claim. The small actual
+candidate sets, two policy seeds, and single host-pinned data seed per workload
+limit policy-level inference. Retain the negative and inconclusive results in
+`docs/results.md` and the evidence bundle.

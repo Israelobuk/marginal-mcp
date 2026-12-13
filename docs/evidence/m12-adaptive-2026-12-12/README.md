@@ -40,7 +40,7 @@ covers all registered arms before allocating additional repetitions.
   latency/throughput, and real execution time were not measured.
 
 Reproduce from the repository root using the command in
-[`benchmarks/adaptive/README.md`](../../../benchmarks/adaptive/README.md). The
+[`benchmarks/adaptive/README.md`](02%20-%20Projects/marginal-m2-ci-fix/marginal-mcp/benchmarks/adaptive/README.md). The
 run is deterministic in modeled outcomes and seed schedule, but the measured
 optimizer overhead varies by host and load. The retained evidence file is the
 authoritative output for this run.
@@ -116,3 +116,48 @@ uv run --locked --extra adaptive python -m benchmarks.adaptive.m12_scenario_matr
 ```
 
 The retained output has 1,152 policy runs and 288 paired 95% bootstrap effects. Across 48 matched conditions, adaptive achieved no statistically supported experiment-count or synthetic-cost reduction versus exhaustive (22 conditions favored exhaustive; 26 were tied or inconclusive). Optimizer overhead was higher for adaptive in all 48. Frontier regret/recovery differed with an interval favoring adaptive in one condition; 47 remained inconclusive. Time to first feasible was inconclusive in all 48. See `scenario-matrix.md`; do not generalize these artificial results to the six host-approved workloads.
+
+## Final M12 scope and verification
+
+The actual six-workload comparison and the 1,152-run simulation together show
+no consistent experiment-count, execution-cost, or Pareto-quality advantage
+for adaptive under tested conditions. Full-coverage adaptive matched fixed
+order trial counts and showed no consistent measured charged-cost savings.
+Synthetic outcomes do not represent measured workload improvements. Adaptive
+remains optional; exhaustive is recommended for small affordable finite sets.
+Budgeted subset results keep untested candidates indeterminate.
+
+The adaptive acquisition uses one scalar primary objective. The measured
+Pareto analysis over the complete declared objective vector remains the
+authoritative multi-objective result. EHVI and other joint-posterior methods
+are explicitly deferred until independent objective observations, calibrated
+uncertainty, and a demonstrated use case are available. This deferral is not an
+implemented capability.
+
+The confidence adjustment is finite-family Bonferroni under an approximately
+normal, independent-observation assumption. It is not anytime-valid for
+arbitrary dependence or non-normal data. Missing objective uncertainty
+requests another observation; missing constraint evidence remains unknown.
+Statistical confidence, practical significance, feasibility probability,
+expected improvement, and experimental cost are reported as separate
+quantities. Estimated cost is used for proposal admission; charged runtime is
+the persisted resource account.
+
+Reliability regression coverage now exercises MCP restart/replay and immutable
+budgets; identical concurrent request IDs and complete-budget retries;
+persisted exhaustion decisions and indeterminate untested candidates; live
+host artifact approval rechecks; and MCP timeouts with worker termination and
+budget persistence. Orchestration and ledger integration tests cover interrupted
+active-reservation recovery, conservative charging, incomplete observations,
+failed/timed-out reservations, and atomic single-flight reservation accounting.
+The MCP duplicate-request regression found and fixed a bug where adaptive
+exhaustion was checked before idempotency; a valid retry now returns its
+persisted result without a second execution.
+
+Final local Windows checks passed: 335 tests, 5 skipped, 80% branch coverage;
+Ruff check/format; strict mypy for 43 package sources; sdist and wheel builds;
+and an installed-wheel CLI smoke test. The local Docker Desktop daemon was not
+running; the Linux digest-pinned Docker probe must be confirmed in final CI.
+No new datasets or host approvals were used. Earlier paragraphs saying M12
+remains incomplete record the state at those earlier checkpoints and are
+superseded by this section and the current [results report](../../results.md).

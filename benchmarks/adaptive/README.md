@@ -47,9 +47,11 @@ seed 42; the study has eight input-case blocks and four repetitions per
 benchmark. The metric contract has no throughput metric or numeric CPU/RSS
 limits. See the evidence README for measured outcomes and inference limits.
 
-## M12 configuration recovery status
+## M12 policy decision
 
-The actual-MCP policy harness must use the current host-approved configuration supplied with `--config`; a previous isolated one-workload file is stale and must not be used to claim approval visibility. The active server has verified all six unchanged M11 pins plus sort-v1. See [`../../docs/results.md`](../../docs/results.md) for the correction and retained raw M11 reanalysis. The adaptive MCP API now supports default full coverage and explicit capped subset exploration, affordable proposals, and a normal-model confidence adjustment. The prior sort-only study is not cross-domain evidence. Six-workload policy evaluation, validated Pareto-oriented acquisition justification, interrupted/concurrent recovery checks and final cross-platform CI remain open. Do not describe M12 as complete.
+Use exhaustive evaluation as the default for small affordable finite candidate sets. Use budgeted subset only under an explicit candidate limit; candidates outside that subset remain untested and indeterminate. Adaptive repetition allocation is optional and experimental. It uses a scalar primary objective, while the measured Pareto analysis remains the authoritative multi-objective result. No adaptive-superiority claim is supported by these results.
+
+The actual-MCP policy harness must use the current host-approved configuration supplied with `--config`; an earlier isolated one-workload file is preserved as a separate historical study. The active server verified all six unchanged M11 pins plus sort-v1. See [`../../docs/results.md`](../../docs/results.md) for the corrected raw M11 analysis and complete M12 report.
 
 ### Actual-MCP evaluation update
 
@@ -59,7 +61,7 @@ The current seven-pin host-approved configuration was used for a fresh actual-MC
 
 `m12_mcp_cross_domain_eval.py` runs the three actual-MCP policies (adaptive full coverage, adaptive budgeted subset, fixed order) against all six unchanged host-approved M11 workload fingerprints at half/full candidate budgets and two policy seeds. It does not send code or manifest paths to MCP; the host config supplies approval, and candidate arms/configurations come from the live approved catalog. The script retains checkpoints and setup failures. `m12_mcp_cross_domain_readback.py` reconnects through stdio MCP, compares only arms actually measured in each session and verifies every persisted benchmark/holdout ID. `m12_mcp_cross_domain_analysis.py` produces the retained paired-effect/frontier/feasibility and policy summaries.
 
-The December 13, 2026 run retained 72 sessions, 276 candidate executions, 72 holdouts, 72 fresh readbacks and 72 paired comparisons. Two policy seeds and one pinned input seed per workload make policy-level ranges descriptive. Within-session paired 95% bootstrap intervals are based on repeated cases. Candidate spaces have 4–10 arms; no broad large-space or independent-dataset claim is made. Full coverage did not reduce trial count compared with fixed order at matched budgets. See the generated analysis and `docs/results.md` for all limitations, resource-scope distinctions and the retained sorting setup error.
+The December 13, 2026 run retained 72 sessions, 276 candidate executions, 72 holdouts, 72 fresh readbacks and 72 paired comparisons. Two policy seeds and one pinned input seed per workload make policy-level ranges descriptive. Within-session paired 95% bootstrap intervals are based on repeated cases. Candidate spaces have 4–10 arms; no broad large-space or independent-dataset claim is made. Full coverage did not reduce trial count compared with fixed order at matched budgets and showed no consistent cost advantage. All holdouts passed; incorrect/infeasible executions and indeterminate candidate-session states remain in the evidence. See `docs/results.md` for limitations, resource-scope distinctions and the retained sorting setup error.
 
 ## Synthetic candidate-space and landscape matrix
 
@@ -69,4 +71,4 @@ The deterministic synthetic matrix (`m12_scenario_matrix.py`) compares adaptive 
 uv run --locked --extra adaptive python -m benchmarks.adaptive.m12_scenario_matrix --seeds 6 --output docs/evidence/m12-adaptive-2026-12-12/scenario-matrix.json
 ```
 
-This is policy simulation, not execution of workload candidate artifacts. The 1,152 runs and paired 95% bootstrap effects show no interval-supported adaptive reduction in experiments or synthetic execution cost versus exhaustive across 48 matched conditions; adaptive optimizer overhead was higher in all conditions. Pareto and discovery effects were mostly inconclusive. The seed ranges describe only the scenario generator.
+This is policy simulation, not execution of workload candidate artifacts. The 1,152 runs and paired 95% bootstrap effects show no interval-supported adaptive reduction in experiments or synthetic execution cost versus exhaustive across 48 matched conditions; adaptive optimizer overhead was higher in all conditions. One frontier comparison favored adaptive and 47 were inconclusive; time-to-first-feasible comparisons were inconclusive in all 48. These synthetic outcomes are not measured workload improvements. EHVI and other joint-posterior acquisition research is deferred until there are independent objective observations, calibrated uncertainty and a demonstrated use case; it is not implemented here.

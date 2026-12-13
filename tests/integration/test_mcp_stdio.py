@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import shutil
 import sys
 import time
 from contextlib import suppress
@@ -265,6 +266,267 @@ def test_adaptive_decision_replays_after_server_restart(
             )
             assert rejected.isError
             assert "INVALID_ARGUMENT" in str(rejected.content)
+
+    asyncio.run(exercise())
+
+
+def test_adaptive_mcp_duplicate_execution_and_complete_budget_exhaustion(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    """The live MCP boundary is idempotent and leaves untested arms unknown."""
+
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = root / "benchmarks" / "algorithms" / "manifest.json"
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "adaptive-budget.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'adaptive-budget.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        budget = {
+            "max_experiments": 2,
+            "max_execution_seconds": 120.0,
+            "max_wallclock_seconds": 600.0,
+            "max_repetitions": 1,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0,
+            "exploration_mode": "budgeted_subset",
+            "exploration_candidate_limit": 2,
+            "minimum_practical_improvement": 0.0,
+        }
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            created = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "adaptive duplicate and exhaustion",
+                        "workload_id": "sort-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {"max_trials": 2, "max_runtime_seconds": 120.0},
+                    },
+                )
+            )
+            session_id = created["session_id"]
+            candidates: dict[str, str] = {}
+            for implementation, baseline in (
+                ("native", True),
+                ("alternative", False),
+                ("merge_sort", False),
+            ):
+                registered = _payload(
+                    await client.call_tool(
+                        "register_candidate",
+                        {
+                            "session_id": session_id,
+                            "implementation_ref": implementation,
+                            "baseline": baseline,
+                        },
+                    )
+                )
+                candidates[implementation] = registered["candidate_id"]
+
+            proposal = _payload(
+                await client.call_tool(
+                    "suggest_adaptive_experiment",
+                    {
+                        "session_id": session_id,
+                        "objective_metric": "function_latency_ms",
+                        "seed": 23,
+                        "budget": budget,
+                    },
+                )
+            )
+            assert proposal["candidate_id"] == candidates["native"]
+            request = {
+                "session_id": session_id,
+                "candidate_id": candidates["native"],
+                "request_id": "same-mcp-request",
+                "repetitions": 1,
+                "seed": 42,
+            }
+            first, duplicate = await asyncio.gather(
+                client.call_tool("benchmark", request),
+                client.call_tool("benchmark", request),
+            )
+            first_payload = _payload(first)
+            duplicate_payload = _payload(duplicate)
+            assert first_payload["experiment_id"] == duplicate_payload["experiment_id"]
+
+            second_proposal = _payload(
+                await client.call_tool(
+                    "suggest_adaptive_experiment",
+                    {
+                        "session_id": session_id,
+                        "objective_metric": "function_latency_ms",
+                        "seed": 23,
+                        "budget": budget,
+                    },
+                )
+            )
+            assert second_proposal["action"] == "explore"
+            assert second_proposal["candidate_id"] in {
+                candidates["alternative"],
+                candidates["merge_sort"],
+            }
+            second = _payload(
+                await client.call_tool(
+                    "benchmark",
+                    {
+                        "session_id": session_id,
+                        "candidate_id": second_proposal["candidate_id"],
+                        "request_id": "second-mcp-request",
+                        "repetitions": 1,
+                        "seed": 42,
+                    },
+                )
+            )
+            assert second["status"] == "completed"
+
+            stopped = _payload(
+                await client.call_tool(
+                    "suggest_adaptive_experiment",
+                    {
+                        "session_id": session_id,
+                        "objective_metric": "function_latency_ms",
+                        "seed": 23,
+                        "budget": budget,
+                    },
+                )
+            )
+            assert stopped["action"] == "stop"
+            assert stopped["candidate_id"] is None
+            assert "exhausted" in stopped["rationale"].lower()
+            stored = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            measured_ids = {item["candidate_id"] for item in stored["experiments"]}
+            untested_ids = set(candidates.values()) - measured_ids
+            assert len(untested_ids) == 1
+            optimization = _payload(
+                await client.call_tool("optimize", {"session_id": session_id})
+            )
+            assert any(
+                item["candidate_id"] in untested_ids
+                for item in optimization["indeterminate"]
+            )
+            assert stored["budget"]["used_trials"] == 2
+            assert len(stored["experiments"]) == 2
+            assert len(stored["adaptive_decisions"]) == 3
+            assert stored["adaptive_decisions"][-1]["payload"]["action"] == "stop"
+
+    asyncio.run(exercise())
+
+
+def test_mcp_rechecks_host_approval_before_candidate_execution(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        workspace = tmp_path / "approved-workload"
+        shutil.copytree(root / "benchmarks" / "algorithms", workspace)
+        manifest = workspace / "manifest.json"
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "approval.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(workspace))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'approval.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            created = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "approval recheck",
+                        "workload_id": "sort-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {"max_trials": 1, "max_runtime_seconds": 30.0},
+                    },
+                )
+            )
+            session_id = created["session_id"]
+            candidate = _payload(
+                await client.call_tool(
+                    "register_candidate",
+                    {
+                        "session_id": session_id,
+                        "implementation_ref": "native",
+                        "baseline": True,
+                    },
+                )
+            )
+            native = workspace / "native.py"
+            native.write_bytes(native.read_bytes() + b"\n# changed after approval\n")
+            rejected = await client.call_tool(
+                "benchmark",
+                {
+                    "session_id": session_id,
+                    "candidate_id": candidate["candidate_id"],
+                    "request_id": "approval-recheck",
+                    "seed": 42,
+                },
+            )
+            assert rejected.isError
+            assert "ARTIFACT_CHANGED" in str(rejected.content)
+            stored = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            assert stored["experiments"] == []
+            assert stored["budget"]["used_trials"] == 0
 
     asyncio.run(exercise())
 
@@ -730,6 +992,26 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                         },
                     )
                 )
+                adaptive_budget = {
+                    "max_experiments": 1,
+                    "max_execution_seconds": 10.0,
+                    "max_wallclock_seconds": 60.0,
+                    "max_repetitions": 1,
+                    "minimum_confidence": 0.95,
+                    "minimum_expected_improvement_per_second": 0.0,
+                }
+                proposed = _payload(
+                    await client.call_tool(
+                        "suggest_adaptive_experiment",
+                        {
+                            "session_id": session_id,
+                            "objective_metric": "function_latency_ms",
+                            "seed": 3,
+                            "budget": adaptive_budget,
+                        },
+                    )
+                )
+                assert proposed["candidate_id"] == registered["candidate_id"]
                 started = time.monotonic()
                 result = _payload(
                     await client.call_tool(
@@ -751,6 +1033,19 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                 assert persisted["budget"]["used_trials"] == 1
                 assert persisted["budget"]["charged_seconds"] > 0
                 assert persisted["experiments"][0]["status"] == "timeout"
+                stopped = _payload(
+                    await client.call_tool(
+                        "suggest_adaptive_experiment",
+                        {
+                            "session_id": session_id,
+                            "objective_metric": "function_latency_ms",
+                            "seed": 3,
+                            "budget": adaptive_budget,
+                        },
+                    )
+                )
+                assert stopped["action"] == "stop"
+                assert "exhausted" in stopped["rationale"].lower()
         await asyncio.sleep(0.2)
         assert not marker.exists(), "Worker continued after the MCP timeout"
 
