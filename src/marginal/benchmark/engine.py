@@ -20,6 +20,7 @@ from marginal.benchmark.evaluator import (
     create_evaluator,
 )
 from marginal.benchmark.python_adapter import PythonAdapter
+from marginal.benchmark.rust_adapter import RustAdapter
 from marginal.benchmark.workload import WorkloadCase, load_workload
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
@@ -74,6 +75,26 @@ class BenchmarkResult:
 
 
 AdapterFactory = Callable[[ApprovedSnapshot, str, float, Callable[[], bool]], Adapter]
+
+
+def _create_execution_adapter(
+    snapshot: ApprovedSnapshot,
+    execution: dict[str, Any],
+    entrypoint: str,
+    deadline: float,
+    cancelled: Callable[[], bool],
+) -> Adapter:
+    language = execution.get("language", "python")
+    if language == "c":
+        return CAdapter(snapshot, execution, deadline, cancelled)
+    if language == "rust":
+        return RustAdapter(snapshot, execution, deadline, cancelled)
+    if language == "python":
+        return PythonAdapter(snapshot, entrypoint, deadline, cancelled)
+    raise DomainError(
+        ErrorCode.UNSUPPORTED_PLATFORM,
+        "Requested execution language is unsupported",
+    )
 
 
 def to_domain_result(
@@ -306,14 +327,13 @@ def run_benchmark(
     terminal_error_code: str | None = None
     if adapter_factory is not None:
         adapter = adapter_factory(snapshot, workload.entrypoint, deadline, cancelled)
-    elif workload.execution.get("language", "python") == "c":
-        adapter = CAdapter(snapshot, workload.execution, deadline, cancelled)
-    elif workload.execution.get("language", "python") == "python":
-        adapter = PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
     else:
-        raise DomainError(
-            ErrorCode.UNSUPPORTED_PLATFORM,
-            "Requested execution language is unsupported",
+        adapter = _create_execution_adapter(
+            snapshot,
+            workload.execution,
+            workload.entrypoint,
+            deadline,
+            cancelled,
         )
     started = time.monotonic()
     try:

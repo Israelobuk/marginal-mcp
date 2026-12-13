@@ -1,0 +1,70 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m13-int64-sorting-rust-v1",
+  "description": "Exact int64 sorting comparison between Python and two Rust standard-library sorting implementations, with independent optimization and holdout cases.",
+  "candidates": {
+    "python-sort": [{"path": "python_sort.py"}],
+    "rust-sort-stable": [{"path": "rust_sort.rs"}],
+    "rust-sort-unstable": [{"path": "rust_sort.rs"}],
+    "incorrect-reverse": [{"path": "incorrect_reverse.py"}]
+  },
+  "entrypoints": {
+    "python-sort": "python_sort.py",
+    "incorrect-reverse": "incorrect_reverse.py"
+  },
+  "execution": {
+    "rust-sort-stable": {
+      "language": "rust",
+      "source": "rust_sort.rs",
+      "compiler": "rustc",
+      "compiler_path": "RUSTC_ABSOLUTE_PATH_REQUIRED",
+      "compiler_version": "RUSTC_EXACT_VERSION_LINE_REQUIRED",
+      "compiler_sha256": "RUSTC_EXECUTABLE_SHA256_REQUIRED",
+      "target_triple": "RUSTC_HOST_TARGET_TRIPLE_REQUIRED",
+      "target_architecture": "x86_64",
+      "operating_system": "linux",
+      "flags": ["--edition=2021", "-Copt-level=2", "-Cpanic=abort"]
+    },
+    "rust-sort-unstable": {
+      "language": "rust",
+      "source": "rust_sort.rs",
+      "compiler": "rustc",
+      "compiler_path": "RUSTC_ABSOLUTE_PATH_REQUIRED",
+      "compiler_version": "RUSTC_EXACT_VERSION_LINE_REQUIRED",
+      "compiler_sha256": "RUSTC_EXECUTABLE_SHA256_REQUIRED",
+      "target_triple": "RUSTC_HOST_TARGET_TRIPLE_REQUIRED",
+      "target_architecture": "x86_64",
+      "operating_system": "linux",
+      "flags": ["--edition=2021", "-Copt-level=2", "-Cpanic=abort"]
+    }
+  },
+  "data": [{"path": "optimization.json"}, {"path": "holdout.json"}],
+  "configurations": {
+    "python-sort": {},
+    "rust-sort-stable": {"stable": [true]},
+    "rust-sort-unstable": {"stable": [false]},
+    "incorrect-reverse": {}
+  },
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "warmups": 2,
+  "repetitions": 15,
+  "max_repetitions": 64,
+  "seed": 20261213,
+  "allowed_seeds": [20261213],
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "cpu_seconds": "s",
+    "function_latency_ms": "ms",
+    "function_throughput_per_second": "items/s",
+    "peak_rss_bytes": "bytes",
+    "process_latency_ms": "ms",
+    "process_throughput_per_second": "items/s"
+  },
+  "throughput": {"unit": "items"},
+  "resource_limits": {"max_runtime_seconds": 120.0},
+  "resource_measurements": {
+    "cpu_seconds": "sampled_only_no_enforced_limit",
+    "peak_rss_bytes": "sampled_peak_only_no_enforced_limit",
+    "runtime": "enforced_by_host_deadline"
+  }
+}

@@ -1,0 +1,986 @@
+{
+  "session": {
+    "id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+    "name": "M13 approved int64 sorting exhaustive",
+    "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+    "objectives": [
+      {
+        "metric": "function_latency_ms",
+        "direction": "minimize",
+        "unit": "ms"
+      },
+      {
+        "metric": "process_latency_ms",
+        "direction": "minimize",
+        "unit": "ms"
+      },
+      {
+        "metric": "cpu_seconds",
+        "direction": "minimize",
+        "unit": "s"
+      },
+      {
+        "metric": "peak_rss_bytes",
+        "direction": "minimize",
+        "unit": "bytes"
+      }
+    ],
+    "constraints": [],
+    "budget": {
+      "max_trials": 12,
+      "max_runtime_seconds": 1200.0
+    },
+    "status": "running",
+    "baseline_id": "4448d58d-e8f3-5659-8455-98f2672060a4",
+    "selection_policy": null
+  },
+  "budget": {
+    "max_trials": 12,
+    "max_runtime_seconds": 1200.0,
+    "used_trials": 7,
+    "charged_seconds": 29.39492883300045,
+    "active_trial": false
+  },
+  "candidates": [
+    {
+      "id": "3e8f4858-2bdf-59a6-94cf-81e083a52feb",
+      "session_id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+      "implementation_ref": "incorrect-reverse",
+      "language": "python",
+      "configuration": {},
+      "content_hash": "e9e9bf370cc0483bd0c4c5f565eff7699db9b72f271dd6cffe20185f75308c2a"
+    },
+    {
+      "id": "4448d58d-e8f3-5659-8455-98f2672060a4",
+      "session_id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+      "implementation_ref": "python-sort",
+      "language": "python",
+      "configuration": {},
+      "content_hash": "a2f15a3fadf5edba360db8014ccb03c2d911cb8bc5d8ba2345b70751fc74c815"
+    },
+    {
+      "id": "bfadbd7c-f5ec-567f-869b-c8e25abcb811",
+      "session_id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+      "implementation_ref": "numpy-sort",
+      "language": "python",
+      "configuration": {},
+      "content_hash": "add92fe14daa2b8e9f703069665952d83a44d126f109c5197602c615c440e7fc"
+    },
+    {
+      "id": "c08c258b-1fbe-551f-b96f-f7a35f827da0",
+      "session_id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+      "implementation_ref": "c-qsort",
+      "language": "c",
+      "configuration": {},
+      "content_hash": "a0597e3888ea2ac1a1be61b88c6a1bdb8d0e4c1eafeab7ae7559af23ba637e88"
+    }
+  ],
+  "experiments": [
+    {
+      "id": "0de30c04-9666-4653-b9e9-1d290739877a",
+      "candidate_id": "c08c258b-1fbe-551f-b96f-f7a35f827da0",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "validation",
+      "split": "holdout",
+      "status": "completed",
+      "started_at": "2026-12-13T20:58:11.672028Z",
+      "finished_at": "2026-12-13T20:58:14.966464Z",
+      "attempt_metadata": {
+        "request_id": "m13-holdout-c-qsort",
+        "charged_seconds": 3.2985279870001705,
+        "sample_attempts": 8,
+        "startup_seconds": 0.624107935999973,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.01049815800001852,
+        "build_seconds": 0.5399869900002159,
+        "build_provenance": {
+          "compiler": "cc",
+          "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+          "flags": [
+            "-std=c11",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "source": "sort.c",
+          "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "target_architecture": "x86_64",
+          "operating_system": "linux",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+          "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+          "build_seconds": 0.5399869900002159,
+          "artifact": "candidate.so",
+          "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a"
+        },
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "0de30c04-9666-4653-b9e9-1d290739877a",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 0.33,
+            "sample_count": 8,
+            "lower_bound": 0.24,
+            "upper_bound": 0.37,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.4023965,
+            "sample_count": 8,
+            "lower_bound": 0.0268915,
+            "upper_bound": 7.115752,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 3364914.891567922,
+            "sample_count": 8,
+            "lower_bound": 1178767.4512837515,
+            "upper_bound": 7419462.825096485,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 70033408.0,
+            "sample_count": 8,
+            "lower_bound": 55218176.0,
+            "upper_bound": 70033408.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 29.857205,
+            "sample_count": 8,
+            "lower_bound": 7.210325999999999,
+            "upper_bound": 497.7848365,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 52930.9744225212,
+            "sample_count": 8,
+            "lower_bound": 2900.7707684029256,
+            "upper_bound": 146975.5281798484,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "215df87b-cc12-468e-8f29-2e4c16e55be5",
+      "candidate_id": "4448d58d-e8f3-5659-8455-98f2672060a4",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "validation",
+      "split": "holdout",
+      "status": "completed",
+      "started_at": "2026-12-13T20:58:05.345949Z",
+      "finished_at": "2026-12-13T20:58:07.486731Z",
+      "attempt_metadata": {
+        "request_id": "m13-holdout-python-sort",
+        "charged_seconds": 2.1433910570001444,
+        "sample_attempts": 8,
+        "startup_seconds": 0.04419463699991866,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.0036806149998938054,
+        "build_seconds": null,
+        "build_provenance": null,
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "215df87b-cc12-468e-8f29-2e4c16e55be5",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 0.15000000000000002,
+            "sample_count": 8,
+            "lower_bound": 0.09999999999999999,
+            "upper_bound": 0.15000000000000002,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.688527,
+            "sample_count": 8,
+            "lower_bound": 0.0400915,
+            "upper_bound": 0.965676,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 7991028.187550569,
+            "sample_count": 8,
+            "lower_bound": 435019.03208265366,
+            "upper_bound": 55665861.820012614,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 19398656.0,
+            "sample_count": 8,
+            "lower_bound": 18477056.0,
+            "upper_bound": 19398656.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 11.556866499999998,
+            "sample_count": 8,
+            "lower_bound": 1.1150879999999999,
+            "upper_bound": 451.25064199999997,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 68810.39630899824,
+            "sample_count": 8,
+            "lower_bound": 25392.455115922785,
+            "upper_bound": 196296.83340044293,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "25f26e2b-8e21-45f2-8ecc-352be22410c8",
+      "candidate_id": "bfadbd7c-f5ec-567f-869b-c8e25abcb811",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "validation",
+      "split": "holdout",
+      "status": "completed",
+      "started_at": "2026-12-13T20:58:08.135462Z",
+      "finished_at": "2026-12-13T20:58:10.492809Z",
+      "attempt_metadata": {
+        "request_id": "m13-holdout-numpy-sort",
+        "charged_seconds": 2.3596883840000373,
+        "sample_attempts": 8,
+        "startup_seconds": 0.20639365900001394,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.011748721999992995,
+        "build_seconds": null,
+        "build_provenance": null,
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "25f26e2b-8e21-45f2-8ecc-352be22410c8",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 1.4000000000000001,
+            "sample_count": 8,
+            "lower_bound": 1.35,
+            "upper_bound": 1.4000000000000001,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.7972494999999999,
+            "sample_count": 8,
+            "lower_bound": 0.0347065,
+            "upper_bound": 5.9653905,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 3215471.2045514155,
+            "sample_count": 8,
+            "lower_bound": 693195.8494898512,
+            "upper_bound": 9309076.363659091,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 34947072.0,
+            "sample_count": 8,
+            "lower_bound": 33865728.0,
+            "upper_bound": 34947072.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 13.087124499999998,
+            "sample_count": 8,
+            "lower_bound": 1.1840695,
+            "upper_bound": 476.6451995,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 72849.20043146313,
+            "sample_count": 8,
+            "lower_bound": 24363.725811237167,
+            "upper_bound": 173480.43988981112,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "4356d7c3-c747-44fe-b187-354cc878d986",
+      "candidate_id": "bfadbd7c-f5ec-567f-869b-c8e25abcb811",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "benchmark",
+      "split": "optimization",
+      "status": "completed",
+      "started_at": "2026-12-13T20:57:47.505649Z",
+      "finished_at": "2026-12-13T20:57:53.102143Z",
+      "attempt_metadata": {
+        "request_id": "m13-benchmark-numpy-sort",
+        "charged_seconds": 5.598439189999908,
+        "sample_attempts": 15,
+        "startup_seconds": 0.18421851099992637,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.013127621999956318,
+        "build_seconds": null,
+        "build_provenance": null,
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "4356d7c3-c747-44fe-b187-354cc878d986",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 1.4500000000000002,
+            "sample_count": 15,
+            "lower_bound": 1.3900000000000001,
+            "upper_bound": 1.56,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.801037,
+            "sample_count": 15,
+            "lower_bound": 0.31926699999999997,
+            "upper_bound": 6.470692,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 5933222.815711489,
+            "sample_count": 15,
+            "lower_bound": 933243.8974598267,
+            "upper_bound": 10164805.848733991,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 34889728.0,
+            "sample_count": 15,
+            "lower_bound": 34541568.0,
+            "upper_bound": 38785024.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 36.8418,
+            "sample_count": 15,
+            "lower_bound": 2.8839699999999997,
+            "upper_bound": 650.8596729999999,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 80532.27854726577,
+            "sample_count": 15,
+            "lower_bound": 31174.10445078534,
+            "upper_bound": 111178.06404681639,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "49c69735-ddd6-4084-93db-927990c9f154",
+      "candidate_id": "c08c258b-1fbe-551f-b96f-f7a35f827da0",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "benchmark",
+      "split": "optimization",
+      "status": "completed",
+      "started_at": "2026-12-13T20:57:54.378186Z",
+      "finished_at": "2026-12-13T20:58:00.332977Z",
+      "attempt_metadata": {
+        "request_id": "m13-benchmark-c-qsort",
+        "charged_seconds": 5.9589868170000955,
+        "sample_attempts": 15,
+        "startup_seconds": 0.6434758339999007,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.01686296000002585,
+        "build_seconds": 0.5611119409998082,
+        "build_provenance": {
+          "compiler": "cc",
+          "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+          "flags": [
+            "-std=c11",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "source": "sort.c",
+          "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "target_architecture": "x86_64",
+          "operating_system": "linux",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+          "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+          "build_seconds": 0.5611119409998082,
+          "artifact": "candidate.so",
+          "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a"
+        },
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "49c69735-ddd6-4084-93db-927990c9f154",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 0.48,
+            "sample_count": 15,
+            "lower_bound": 0.38,
+            "upper_bound": 0.61,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.57445,
+            "sample_count": 15,
+            "lower_bound": 0.059058,
+            "upper_bound": 7.219704999999999,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 7024034.725757617,
+            "sample_count": 15,
+            "lower_bound": 780964.0024405125,
+            "upper_bound": 9077379.200396692,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 69918720.0,
+            "sample_count": 15,
+            "lower_bound": 69918720.0,
+            "upper_bound": 71413760.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 46.208146,
+            "sample_count": 15,
+            "lower_bound": 36.190078,
+            "upper_bound": 646.297947,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 74068.98531403343,
+            "sample_count": 15,
+            "lower_bound": 2765.836901190909,
+            "upper_bound": 99680.98692329673,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "500ec9d8-fadb-4a64-95f6-d45fb3b70517",
+      "candidate_id": "3e8f4858-2bdf-59a6-94cf-81e083a52feb",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "benchmark",
+      "split": "optimization",
+      "status": "completed",
+      "started_at": "2026-12-13T20:57:59.480452Z",
+      "finished_at": "2026-12-13T20:58:04.376535Z",
+      "attempt_metadata": {
+        "request_id": "m13-benchmark-incorrect-reverse",
+        "charged_seconds": 4.899426175000144,
+        "sample_attempts": 15,
+        "startup_seconds": 0.06246618499994838,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.00577632999988964,
+        "build_seconds": null,
+        "build_provenance": null,
+        "error_code": null,
+        "failed_attempts": 15,
+        "warnings": [
+          "15 failed or incorrect attempt(s) excluded from metric evidence"
+        ]
+      },
+      "result": {
+        "experiment_id": "500ec9d8-fadb-4a64-95f6-d45fb3b70517",
+        "correctness": "failed",
+        "metrics": [],
+        "warnings": [
+          "15 failed or incorrect attempt(s) excluded from metric evidence"
+        ]
+      }
+    },
+    {
+      "id": "59c3a437-2fda-4c61-8cfc-a69c36757ea2",
+      "candidate_id": "4448d58d-e8f3-5659-8455-98f2672060a4",
+      "workload_id": "2ac3fab4-56d6-5cd4-90ed-c64c82db2281",
+      "environment": {
+        "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "hardware": {
+          "machine": "x86_64",
+          "processor": "x86_64",
+          "cpu_count": 16
+        },
+        "runtime": {
+          "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+          "implementation": "CPython"
+        },
+        "dependency_hash": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "thread_limits": {},
+        "measurement_scope": "worker_process_tree",
+        "instrumentation_version": "marginal-profiler-v1"
+      },
+      "seed": 20261213,
+      "phase": "benchmark",
+      "split": "optimization",
+      "status": "completed",
+      "started_at": "2026-12-13T20:57:41.197907Z",
+      "finished_at": "2026-12-13T20:57:46.332512Z",
+      "attempt_metadata": {
+        "request_id": "m13-benchmark-python-sort",
+        "charged_seconds": 5.136469222999949,
+        "sample_attempts": 15,
+        "startup_seconds": 0.06940469699998175,
+        "setup_seconds": 0.0,
+        "teardown_seconds": 0.006608248000020467,
+        "build_seconds": null,
+        "build_provenance": null,
+        "error_code": null,
+        "failed_attempts": 0,
+        "warnings": []
+      },
+      "result": {
+        "experiment_id": "59c3a437-2fda-4c61-8cfc-a69c36757ea2",
+        "correctness": "passed",
+        "metrics": [
+          {
+            "metric": "cpu_seconds",
+            "unit": "s",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 0.27,
+            "sample_count": 15,
+            "lower_bound": 0.2,
+            "upper_bound": 0.37,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "worker",
+            "estimate": 0.8122699999999999,
+            "sample_count": 15,
+            "lower_bound": 0.060740999999999996,
+            "upper_bound": 1.518505,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "function_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "worker",
+            "estimate": 4656715.06042588,
+            "sample_count": 15,
+            "lower_bound": 712108.062398469,
+            "upper_bound": 16057959.196474774,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "peak_rss_bytes",
+            "unit": "bytes",
+            "measurement_scope": "worker_process_tree",
+            "estimate": 20107264.0,
+            "sample_count": 15,
+            "lower_bound": 19603456.0,
+            "upper_bound": 22147072.0,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_latency_ms",
+            "unit": "ms",
+            "measurement_scope": "process",
+            "estimate": 46.655212999999996,
+            "sample_count": 15,
+            "lower_bound": 9.672817,
+            "upper_bound": 594.250555,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          },
+          {
+            "metric": "process_throughput_per_second",
+            "unit": "items/s",
+            "measurement_scope": "process",
+            "estimate": 81467.29297399518,
+            "sample_count": 15,
+            "lower_bound": 36620.392652146824,
+            "upper_bound": 97577.1336849195,
+            "confidence_level": 0.95,
+            "method": "seeded percentile block bootstrap",
+            "warnings": [
+              "P95/P99 tails are unreliable with 15 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+            ]
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ],
+  "adaptive_decisions": [],
+  "recommendation": {
+    "session_id": "350ab02c-97ca-4f67-b633-cd5b0614ed10",
+    "frontier": [
+      "4448d58d-e8f3-5659-8455-98f2672060a4",
+      "bfadbd7c-f5ec-567f-869b-c8e25abcb811",
+      "c08c258b-1fbe-551f-b96f-f7a35f827da0"
+    ],
+    "selected_candidate_id": null,
+    "evidence_experiment_ids": [
+      "4356d7c3-c747-44fe-b187-354cc878d986",
+      "49c69735-ddd6-4084-93db-927990c9f154",
+      "500ec9d8-fadb-4a64-95f6-d45fb3b70517",
+      "59c3a437-2fda-4c61-8cfc-a69c36757ea2"
+    ],
+    "rationale": "Several feasible candidates remain on the estimated Pareto frontier; no unique winner was selected.",
+    "warnings": [
+      "Frontier is an estimate over evaluated candidates; independent validation is pending.",
+      "Trade-offs remain; no unique winner is justified without explicit lexicographic priorities."
+    ],
+    "validation_status": "pending"
+  },
+  "next_cursor": null,
+  "page_limit": 50
+}

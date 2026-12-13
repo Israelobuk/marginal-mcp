@@ -1,0 +1,405 @@
+{
+  "case_coverage": [
+    {
+      "split": "holdout",
+      "candidate": "c-qsort",
+      "case_ids": [
+        "holdout-already-sorted-n32",
+        "holdout-already-sorted-n65536",
+        "holdout-duplicates-n32",
+        "holdout-duplicates-n4096",
+        "holdout-duplicates-n65536",
+        "holdout-random-int64-n32",
+        "holdout-reverse-sorted-n32",
+        "holdout-reverse-sorted-n65536"
+      ],
+      "count": 8,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    },
+    {
+      "split": "holdout",
+      "candidate": "numpy-sort",
+      "case_ids": [
+        "holdout-already-sorted-n32",
+        "holdout-already-sorted-n65536",
+        "holdout-duplicates-n32",
+        "holdout-duplicates-n4096",
+        "holdout-duplicates-n65536",
+        "holdout-random-int64-n32",
+        "holdout-reverse-sorted-n32",
+        "holdout-reverse-sorted-n65536"
+      ],
+      "count": 8,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    },
+    {
+      "split": "holdout",
+      "candidate": "python-sort",
+      "case_ids": [
+        "holdout-already-sorted-n32",
+        "holdout-already-sorted-n65536",
+        "holdout-duplicates-n32",
+        "holdout-duplicates-n4096",
+        "holdout-duplicates-n65536",
+        "holdout-random-int64-n32",
+        "holdout-reverse-sorted-n32",
+        "holdout-reverse-sorted-n65536"
+      ],
+      "count": 8,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    },
+    {
+      "split": "optimization",
+      "candidate": "c-qsort",
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-already-sorted-n4096",
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n32",
+        "optimization-duplicates-n4096",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n32",
+        "optimization-int64-boundaries-n4096",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n32",
+        "optimization-random-int64-n4096",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n32",
+        "optimization-reverse-sorted-n4096",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "count": 15,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "int64-boundaries",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    },
+    {
+      "split": "optimization",
+      "candidate": "numpy-sort",
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-already-sorted-n4096",
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n32",
+        "optimization-duplicates-n4096",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n32",
+        "optimization-int64-boundaries-n4096",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n32",
+        "optimization-random-int64-n4096",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n32",
+        "optimization-reverse-sorted-n4096",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "count": 15,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "int64-boundaries",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    },
+    {
+      "split": "optimization",
+      "candidate": "python-sort",
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-already-sorted-n4096",
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n32",
+        "optimization-duplicates-n4096",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n32",
+        "optimization-int64-boundaries-n4096",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n32",
+        "optimization-random-int64-n4096",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n32",
+        "optimization-reverse-sorted-n4096",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "count": 15,
+      "sizes": [
+        32,
+        4096,
+        65536
+      ],
+      "families": [
+        "already-sorted",
+        "duplicates",
+        "int64-boundaries",
+        "random-int64",
+        "reverse-sorted"
+      ]
+    }
+  ],
+  "paired_latency_effects": [
+    {
+      "candidate": "numpy-sort",
+      "metric": "function_latency_ms",
+      "size": 32,
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-duplicates-n32",
+        "optimization-int64-boundaries-n32",
+        "optimization-random-int64-n32",
+        "optimization-reverse-sorted-n32"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": 48.829680826483255,
+      "exploratory_ci95": [
+        -305.15130317263174,
+        66.08042037567155
+      ]
+    },
+    {
+      "candidate": "numpy-sort",
+      "metric": "function_latency_ms",
+      "size": 4096,
+      "case_ids": [
+        "optimization-already-sorted-n4096",
+        "optimization-duplicates-n4096",
+        "optimization-int64-boundaries-n4096",
+        "optimization-random-int64-n4096",
+        "optimization-reverse-sorted-n4096"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -59.30351792358313,
+      "exploratory_ci95": [
+        -158.63546032717343,
+        -0.4901138892664081
+      ]
+    },
+    {
+      "candidate": "numpy-sort",
+      "metric": "function_latency_ms",
+      "size": 65536,
+      "case_ids": [
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -38.952163061220716,
+      "exploratory_ci95": [
+        -434.1695810608488,
+        17.253236940536677
+      ]
+    },
+    {
+      "candidate": "numpy-sort",
+      "metric": "process_latency_ms",
+      "size": 32,
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-duplicates-n32",
+        "optimization-int64-boundaries-n32",
+        "optimization-random-int64-n32",
+        "optimization-reverse-sorted-n32"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": 54.81490377909868,
+      "exploratory_ci95": [
+        17.035775993878044,
+        71.39599400481971
+      ]
+    },
+    {
+      "candidate": "numpy-sort",
+      "metric": "process_latency_ms",
+      "size": 4096,
+      "case_ids": [
+        "optimization-already-sorted-n4096",
+        "optimization-duplicates-n4096",
+        "optimization-int64-boundaries-n4096",
+        "optimization-random-int64-n4096",
+        "optimization-reverse-sorted-n4096"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": 11.034603456515724,
+      "exploratory_ci95": [
+        -1.0123630036350528,
+        20.4477046010335
+      ]
+    },
+    {
+      "candidate": "numpy-sort",
+      "metric": "process_latency_ms",
+      "size": 65536,
+      "case_ids": [
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -9.869313991707518,
+      "exploratory_ci95": [
+        -20.72958800943061,
+        -1.0628930180611285
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "function_latency_ms",
+      "size": 32,
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-duplicates-n32",
+        "optimization-int64-boundaries-n32",
+        "optimization-random-int64-n32",
+        "optimization-reverse-sorted-n32"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": 92.5665159757686,
+      "exploratory_ci95": [
+        -25.346177001806126,
+        96.50388734317046
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "function_latency_ms",
+      "size": 4096,
+      "case_ids": [
+        "optimization-already-sorted-n4096",
+        "optimization-duplicates-n4096",
+        "optimization-int64-boundaries-n4096",
+        "optimization-random-int64-n4096",
+        "optimization-reverse-sorted-n4096"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -6.679774408858097,
+      "exploratory_ci95": [
+        -152.49898711868855,
+        26.480218330264204
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "function_latency_ms",
+      "size": 65536,
+      "case_ids": [
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -58.00742447932215,
+      "exploratory_ci95": [
+        -440.68366351489436,
+        -1.7770436256679067
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "process_latency_ms",
+      "size": 32,
+      "case_ids": [
+        "optimization-already-sorted-n32",
+        "optimization-duplicates-n32",
+        "optimization-int64-boundaries-n32",
+        "optimization-random-int64-n32",
+        "optimization-reverse-sorted-n32"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -485.0187713952805,
+      "exploratory_ci95": [
+        -1546.8851061496987,
+        -220.92445050560343
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "process_latency_ms",
+      "size": 4096,
+      "case_ids": [
+        "optimization-already-sorted-n4096",
+        "optimization-duplicates-n4096",
+        "optimization-int64-boundaries-n4096",
+        "optimization-random-int64-n4096",
+        "optimization-reverse-sorted-n4096"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -6.148051943612898,
+      "exploratory_ci95": [
+        -25.37168136472514,
+        2.8471622189678247
+      ]
+    },
+    {
+      "candidate": "c-qsort",
+      "metric": "process_latency_ms",
+      "size": 65536,
+      "case_ids": [
+        "optimization-already-sorted-n65536",
+        "optimization-duplicates-n65536",
+        "optimization-int64-boundaries-n65536",
+        "optimization-random-int64-n65536",
+        "optimization-reverse-sorted-n65536"
+      ],
+      "n_cases": 5,
+      "latency_reduction_pct": -1.8429603108688353,
+      "exploratory_ci95": [
+        -8.220991524999842,
+        2.321562195967508
+      ]
+    }
+  ],
+  "method": "100*(1-candidate mean / baseline mean); paired input case bootstrap within size, 10000 resamples. Five heterogeneous families per size at most; exploratory only. Positive baseline and candidate latencies required. Throughput derived from pinned work units divided by latency; not an optimization objective.",
+  "measurement_count": 414,
+  "experiment_count": 7
+}
