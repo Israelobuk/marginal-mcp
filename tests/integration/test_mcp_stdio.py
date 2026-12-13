@@ -886,6 +886,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
         workspace.mkdir()
         marker = tmp_path / "worker-finished.txt"
         candidate = workspace / "slow.py"
+        failing_candidate = workspace / "failure.py"
         candidate.write_text(
             "import time\n\n"
             "def setup(configuration):\n    return None\n\n"
@@ -893,6 +894,13 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
             "    time.sleep(5)\n"
             f"    open({str(marker)!r}, 'w').write('finished')\n"
             "    return value\n\n"
+            "def teardown(state):\n    return None\n",
+            encoding="utf-8",
+        )
+        failing_candidate.write_text(
+            "def setup(configuration):\n    return None\n\n"
+            "def execute(state, value):\n"
+            "    raise RuntimeError('deliberate MCP integration failure')\n\n"
             "def teardown(state):\n    return None\n",
             encoding="utf-8",
         )
@@ -908,10 +916,16 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                 "slow": {
                     "path": candidate.name,
                     "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
-                }
+                },
+                "failing": {
+                    "path": failing_candidate.name,
+                    "sha256": hashlib.sha256(
+                        failing_candidate.read_bytes()
+                    ).hexdigest(),
+                },
             },
-            "entrypoints": {"slow": "slow.py"},
-            "configurations": {"slow": {}},
+            "entrypoints": {"slow": "slow.py", "failing": "failure.py"},
+            "configurations": {"slow": {}, "failing": {}},
             "data": [
                 {
                     "path": name,
@@ -928,7 +942,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
             "warmups": 0,
             "repetitions": 1,
             "max_repetitions": 1,
-            "resource_limits": {"max_runtime_seconds": 0.25},
+            "resource_limits": {"max_runtime_seconds": 2.0},
             "seed": 42,
             "allowed_seeds": [42],
             "evaluator": {"type": "exact"},
@@ -975,7 +989,7 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                                 }
                             ],
                             "budget": {
-                                "max_trials": 1,
+                                "max_trials": 2,
                                 "max_runtime_seconds": 10.0,
                             },
                         },
@@ -992,8 +1006,17 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                         },
                     )
                 )
+                failing = _payload(
+                    await client.call_tool(
+                        "register_candidate",
+                        {
+                            "session_id": session_id,
+                            "implementation_ref": "failing",
+                        },
+                    )
+                )
                 adaptive_budget = {
-                    "max_experiments": 1,
+                    "max_experiments": 2,
                     "max_execution_seconds": 10.0,
                     "max_wallclock_seconds": 60.0,
                     "max_repetitions": 1,
@@ -1033,6 +1056,32 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                 assert persisted["budget"]["used_trials"] == 1
                 assert persisted["budget"]["charged_seconds"] > 0
                 assert persisted["experiments"][0]["status"] == "timeout"
+                next_proposal = _payload(
+                    await client.call_tool(
+                        "suggest_adaptive_experiment",
+                        {
+                            "session_id": session_id,
+                            "objective_metric": "function_latency_ms",
+                            "seed": 3,
+                            "budget": adaptive_budget,
+                        },
+                    )
+                )
+                assert next_proposal["action"] == "explore"
+                assert next_proposal["candidate_id"] == failing["candidate_id"]
+                failed = _payload(
+                    await client.call_tool(
+                        "benchmark",
+                        {
+                            "session_id": session_id,
+                            "candidate_id": failing["candidate_id"],
+                            "request_id": "stdio-failure",
+                            "repetitions": 1,
+                            "seed": 42,
+                        },
+                    )
+                )
+                assert failed["status"] == "failed"
                 stopped = _payload(
                     await client.call_tool(
                         "suggest_adaptive_experiment",
@@ -1046,6 +1095,14 @@ def test_stdio_timeout_persists_budget_and_stops_worker(
                 )
                 assert stopped["action"] == "stop"
                 assert "exhausted" in stopped["rationale"].lower()
+                final_state = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert final_state["budget"]["used_trials"] == 2
+                assert {item["status"] for item in final_state["experiments"]} == {
+                    "timeout",
+                    "failed",
+                }
         await asyncio.sleep(0.2)
         assert not marker.exists(), "Worker continued after the MCP timeout"
 

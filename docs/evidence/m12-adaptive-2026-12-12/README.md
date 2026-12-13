@@ -146,8 +146,9 @@ the persisted resource account.
 Reliability regression coverage now exercises MCP restart/replay and immutable
 budgets; identical concurrent request IDs and complete-budget retries;
 persisted exhaustion decisions and indeterminate untested candidates; live
-host artifact approval rechecks; and MCP timeouts with worker termination and
-budget persistence. Orchestration and ledger integration tests cover interrupted
+host artifact approval rechecks; and actual MCP failed/timed-out experiments,
+including worker termination and adaptive budget exhaustion after the timeout.
+Orchestration and ledger integration tests cover interrupted
 active-reservation recovery, conservative charging, incomplete observations,
 failed/timed-out reservations, and atomic single-flight reservation accounting.
 The MCP duplicate-request regression found and fixed a bug where adaptive
