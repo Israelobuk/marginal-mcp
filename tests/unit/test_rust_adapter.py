@@ -48,11 +48,11 @@ def test_rust_build_records_toolchain_and_native_artifact_provenance(
         lambda: SimpleNamespace(machine="x86_64"),
         raising=False,
     )
-    monkeypatch.setattr(
-        rust_adapter.shutil, "which", lambda *_args, **_kwargs: str(compiler)
-    )
+    monkeypatch.setattr(rust_adapter.os, "access", lambda *_args: True)
+    commands: list[list[str]] = []
 
     def run(command: list[str], cwd: Path, *_args: Any) -> tuple[int, bytes, bytes]:
+        commands.append(command)
         if "--version" in command:
             return 0, b"rustc 1.90.0 (1159e78c4 2025-09-14)\n", b""
         if "-vV" in command:
@@ -85,6 +85,7 @@ def test_rust_build_records_toolchain_and_native_artifact_provenance(
 
     assert library.name == "candidate.so"
     assert adapter.build_provenance["compiler_sha256"] == compiler_hash
+    assert all(command[0] == str(compiler.resolve()) for command in commands)
     assert adapter.build_provenance["target_triple"] == "x86_64-unknown-linux-gnu"
     assert (
         adapter.build_provenance["artifact_sha256"]
@@ -106,11 +107,11 @@ def test_rust_execution_uses_the_shared_adapter_factory() -> None:
     assert isinstance(adapter, RustAdapter)
 
 
-def test_rust_adapter_reports_missing_approved_compiler_path_as_domain_error(
+def test_rust_adapter_rejects_rustup_proxy_as_the_pinned_compiler(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    compiler = tmp_path / "rustc"
-    compiler.write_bytes(b"rustc")
+    proxy = tmp_path / "rustup"
+    proxy.write_bytes(b"rustup proxy")
     monkeypatch.setattr(rust_adapter.sys, "platform", "linux")
     monkeypatch.setattr(
         rust_adapter.os,
@@ -118,16 +119,14 @@ def test_rust_adapter_reports_missing_approved_compiler_path_as_domain_error(
         lambda: SimpleNamespace(machine="x86_64"),
         raising=False,
     )
-    monkeypatch.setattr(
-        rust_adapter.shutil, "which", lambda *_args, **_kwargs: str(compiler)
-    )
+    monkeypatch.setattr(rust_adapter.os, "access", lambda *_args: True)
     adapter = RustAdapter(
         _snapshot(),
         {
             "compiler": "rustc",
-            "compiler_path": str(tmp_path / "missing-rustc"),
+            "compiler_path": str(proxy),
             "compiler_version": "rustc 1.90.0",
-            "compiler_sha256": hashlib.sha256(b"rustc").hexdigest(),
+            "compiler_sha256": hashlib.sha256(b"rustup proxy").hexdigest(),
             "target_architecture": "x86_64",
             "target_triple": "x86_64-unknown-linux-gnu",
             "operating_system": "linux",

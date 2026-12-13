@@ -1,102 +1,134 @@
-# M13 Rust sorting approval packet
+# M13 Rust cross-language sorting approval packet
 
-Workload: `m13-int64-sorting-rust-v1`
-Status: **draft; not host-approved and not executed**
-Draft spec: [`manifest-rust-draft.json`](manifest-rust-draft.json)
+Workload ID: `m13-int64-sorting-rust-v1`
+Status: **draft; not prepared on the owner host, not approved, and not executed**
+Draft: [`manifest-rust-draft.json`](manifest-rust-draft.json)
 
-This is a new workload ID and separate approval packet. It does not change or
-replace the approved C workload, Linux host configuration, Windows approvals,
-or existing manifest content. The owner must review and separately approve the
-final prepared manifest before Rust candidates can compile or run.
+This workload has a new ID and separate manifest. It does not modify the approved C workload, the C study session, or the host's existing database. It includes equivalent Python, NumPy, C, and Rust sorting implementations under one exact signed-int64 correctness contract. The owner must prepare the final manifest on Ubuntu, inspect its generated artifact hashes and digest, then explicitly approve this exact new workload before any Rust sorting candidate runs.
 
-## Candidate artifacts and behavior
+## Exact Rust toolchain supplied by the owner
 
-| Candidate | Source | SHA-256 | Configuration |
-| --- | --- | --- | --- |
-| Python baseline | `python_sort.py` | `8aa29aef049dd84d14a8e4849042a22260a88f77066df3a5b2d6fe782af9024c` | `{}` |
-| Rust stable sort | `rust_sort.rs` | `6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddab40a06e005a9f35` | `{"stable":true}` selects `slice::sort()` |
-| Rust unstable sort | `rust_sort.rs` | `6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddab40a06e005a9f35` | `{"stable":false}` selects `slice::sort_unstable()` |
-| Incorrect control | `incorrect_reverse.py` | `db53150bf3c9a9bf097542919a78f58159f69613912ba2efb40d978772119b6a` | `{}` |
+| Field | Pinned value |
+| --- | --- |
+| Rust compiler executable | `/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc` |
+| `rustc --version` | `rustc 1.100.1 (20ddd0171 2026-11-25)` |
+| Compiler SHA-256 | `4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df` |
+| `rustc -vV` host | `x86_64-unknown-linux-gnu` |
+| LLVM | `23.1.5` |
+| Cargo | `1.100.1` (informational; not invoked by the adapter) |
+| Architecture / OS | `x86_64` / Linux |
+| Crate type / flags | `cdylib`; `--edition=2021 -Copt-level=2 -Cpanic=abort` |
 
-The Rust source uses only the standard library. It parses signed 64-bit JSON
-integer arrays with range checks, sorts them, and serializes a JSON array inside
-the existing `marginal_setup`, `marginal_run`, and `marginal_teardown` ABI. Both
-implementations share one reviewed source and differ only in an enumerated
-host-approved configuration value. The input/output remain protocol-v1 JSON
-bytes; correctness remains host-evaluated. Rust is compiled to a `cdylib` and
-loaded by the existing bounded native worker.
+The adapter invokes the canonical approved `compiler_path` directly. It does not search `PATH` for `rustc` or invoke Cargo. This matters when `~/.cargo/bin/rustc` is a Rustup proxy whose resolved target is the `rustup` executable. Before approval, verify that the pinned path is an executable regular `rustc` binary, resolves to itself, and has the hash/version/host shown above. A proxy path or different compiler must fail closed. Discovery reports a matching fingerprint from that exact path; before every build the adapter checks the exact path, SHA-256, version line, and compiler host triple.
 
-The workload reuses the existing independently seeded 15-case optimization
-and 15-case holdout datasets. Its manifest default is 15 repetitions, so both
-splits request all three sizes, all five families, and signed-int64 boundaries.
-The Python baseline has already been approved for the separate C workload; it
-must still be reviewed as part of this separate workload approval.
+The corresponding C comparator uses the previously approved Linux compiler fingerprint: `cc` must resolve to `/usr/bin/x86_64-linux-gnu-gcc-13`, version `x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0`, SHA-256 `d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c`, target architecture `x86_64`, Linux. This is a new manifest requiring owner review; prior C approval does not approve the changed workload.
 
-## Exact Rust compiler pin required
+## Candidates and workload contract
 
-The current Codex host receives `Wsl/E_ACCESSDENIED` for `wsl.exe` list and
-Ubuntu invocations. No Rust toolchain path, exact `rustc --version` line,
-binary hash, host target triple, or actual Linux build has been captured here.
-The draft contains explicit unresolved markers for these values and must not
-be approved or executed. No Rust compiler was installed or substituted.
+| Candidate | Implementation | Artifact |
+| --- | --- | --- |
+| `python-sort` | Python built-in sort; baseline | `python_sort.py` |
+| `numpy-sort` | NumPy signed-int64 sort | `numpy_sort.py` |
+| `c-qsort` | C standard-library `qsort` | `sort.c` |
+| `rust-sort-stable` | Rust `slice::sort()` | `rust_sort.rs`, `stable=true` |
+| `rust-sort-unstable` | Rust `slice::sort_unstable()` | `rust_sort.rs`, `stable=false` |
+| `incorrect-reverse` | Incorrect descending output; negative control | `incorrect_reverse.py` |
 
-On the intended Ubuntu host, first choose an already installed concrete
-`rustc` executable (avoid a mutable `rustup` shim if its resolved executable
-does not identify the pinned toolchain), then collect:
+Both Rust configurations use the same reviewed source and fixed ABI, differing only in the approved boolean configuration. Rust uses only the standard library. No Cargo command, dependency download, build script, linker script, user-supplied command, or arbitrary library is used. The compiler receives a fixed argument vector and emits `candidate.so` as a `cdylib`.
+
+Optimization and holdout each contain 30 pinned input cases: the original 15 signed-int64 cases plus a second, independently seeded 15-case cohort. Both include sizes 32, 4,096, and 65,536; random int64, duplicates, already-sorted, reverse-sorted, and signed-int64 boundary families. The added optimization cohort uses data seed `20261215`; the added holdout cohort uses `20261216`. The data files are new artifacts; the existing C study's datasets remain unchanged. The approved `repetitions=30` covers each pinned case once for each optimization block and for each holdout validation. Two optimization blocks use seeds `20261213` and `20261214` and reverse candidate order in the second block to expose coarse order/drift effects. This is not a full randomized crossover, so order and machine variability remain limitations.
+
+The shared exact evaluator checks the full sorted array. Throughput is derived by the shared engine from pinned `work_units` and raw function/process latency. Four objectives are function latency, process latency, sampled CPU seconds, and sampled peak RSS. CPU/RSS are observations, not caps. The negative control is registered and its failure retained; failed correctness excludes it from feasible optimization results.
+
+Function latency includes input JSON decoding, allocation, sorting, and output JSON serialization inside the complete native ABI call for C and Rust. It is not isolated qsort or Rust sort execution time. Python and NumPy also include their candidate-side parsing/allocation/serialization boundary. Process latency includes protocol framing, IPC, and worker request handling. These results compare complete implementation paths, not language alone; runtime, allocator, algorithm, and serialization costs cannot be separately attributed from these measurements.
+
+The shared worker lifecycle records compile duration separately from function latency, charges it in experiment runtime, and persists compiler/build configuration, source/dependency fingerprints, artifact digest, and build provenance. Compiler/build errors, worker crashes, panics under `panic=abort`, timeouts, nonzero ABI returns, oversized or malformed JSON output are retained as structured failure/timeout evidence. No independent Rust optimizer or statistical engine is introduced.
+
+## Review checklist and exact owner commands
+
+Run these commands in the actual Linux checkout, preserving the existing host config and experimental database. They only inspect the installed toolchains and prepare the new manifest until the explicit `approve` step.
 
 ```bash
-RUSTC="$(readlink -f "$(command -v rustc)")"
-printf 'compiler_path=%s\n' "$RUSTC"
+cd /home/isobu/src/marginal-mcp
+
+RUSTC=/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc
+test -x "$RUSTC"
+test -f "$RUSTC"
+test "$(readlink -f "$RUSTC")" = "$RUSTC"
+test "$(basename "$RUSTC")" = rustc
+printf 'PATH rustc entry: %s\n' "$(command -v rustc)"
+printf 'PATH rustc target: %s\n' "$(readlink -f "$(command -v rustc)")"
+printf 'Pinned compiler: %s\n' "$RUSTC"
 "$RUSTC" --version
 "$RUSTC" -vV
 sha256sum "$RUSTC"
 uname -m
+cat /etc/os-release
+
+CC_REAL="$(readlink -f "$(command -v cc)")"
+printf 'C compiler: %s\n' "$CC_REAL"
+"$CC_REAL" --version | head -n 1
+sha256sum "$CC_REAL"
+"$RUSTC" --version | grep -Fx 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+"$RUSTC" -vV | grep -Fx 'host: x86_64-unknown-linux-gnu'
+sha256sum "$RUSTC" | grep -F '4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df'
+test "$CC_REAL" = /usr/bin/x86_64-linux-gnu-gcc-13
+sha256sum "$CC_REAL" | grep -F 'd32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c'
 ```
 
-Review that `host:` from `rustc -vV` matches the intended native build target,
-and that the executable is the exact compiler the host will use. Replace each
-compiler marker in `manifest-rust-draft.json` with that path, exact first
-version line, SHA-256, and target triple; keep `x86_64`/`linux` only if the host
-confirms those values. The adapter additionally resolves `rustc` through the
-controlled PATH and checks that its real path, file hash, first version line,
-and compiler host triple all match the approved manifest before compiling.
-
-## Build and measurement policy
-
-- Compiler identifier: `rustc`
-- Output: `candidate.so`, Rust crate type `cdylib`
-- Flags: `--edition=2021 -Copt-level=2 -Cpanic=abort`
-- Additional fixed argument: `--target=<approved rustc host triple>`
-- Platform: Linux only; target architecture and compiler target are pinned
-- Build time is recorded separately, excluded from function latency, and
-  included in experiment runtime accounting
-- Function latency is the complete native ABI call, including Rust JSON
-  parsing, sorting, and JSON output serialization; it is not isolated sort time
-- Process latency includes worker protocol, IPC, and request/response handling
-- CPU seconds and peak RSS are sampled process-tree observations, not limits
-- Python, both Rust implementations, and the negative control use the same
-  shared correctness, metrics, comparison, optimization, Pareto and holdout
-  engine; no Rust-specific optimizer is introduced
-
-After compiler fields are pinned, prepare a **new** manifest at the workload
-directory, inspect every source/data/config/compiler hash, and provide that
-final digest to the owner for separate explicit approval:
+Inspect the workload sources, both new datasets, candidate/configuration mapping, Rust compiler fields, C compiler fields, flags, and resource budget. Then prepare the new manifest and review the digest and every generated hash:
 
 ```bash
 uv run --locked marginal prepare \
   benchmarks/algorithms/m13_sorting/manifest-rust-draft.json \
   --project-root benchmarks/algorithms/m13_sorting \
   --output benchmarks/algorithms/m13_sorting/m13-int64-sorting-rust-v1.manifest.json
-uv run --locked marginal approve \
-  benchmarks/algorithms/m13_sorting/m13-int64-sorting-rust-v1.manifest.json \
-  --config "$HOME/.config/marginal/config.toml"
-uv run --locked marginal doctor --config "$HOME/.config/marginal/config.toml"
+
+MANIFEST=benchmarks/algorithms/m13_sorting/m13-int64-sorting-rust-v1.manifest.json
+sha256sum "$MANIFEST"
+uv run --locked marginal prepare --help
 ```
 
-Approval is an owner action. Review the complete artifact and toolchain packet,
-the final manifest digest and exact permission boundary, then enter the
-workload-specific confirmation token. The approval becomes valid only on that
-host and does not authorize Rust artifacts on Windows or any other machine.
-After approval, test the Rust adapter through the actual MCP server, verify
-build provenance and correctness on both splits, and pass the empirical and
-reliability gates before preparing C++.
+The workload directory must already be covered by the existing Linux config's `workspace_roots`. Do not replace that config or database. If the current roots do not cover this directory, stop and have the owner explicitly add the repository workload root while preserving the existing approved manifest entries and database path. Review the exact manifest digest and artifacts before approval:
+
+```bash
+uv run --locked marginal approve "$MANIFEST" \
+  --config /home/isobu/.config/marginal/config.toml
+uv run --locked marginal doctor \
+  --config /home/isobu/.config/marginal/config.toml
+```
+
+`approve` is the owner's explicit action. Review the printed digest, each source and data hash, both compiler pins, flags, target, permissions, repetitions, and experiment budget before entering the workload-specific confirmation token. The pre-existing C workload entry and database must remain intact. A changed compiler, source, dataset, or manifest requires a new digest and separate approval.
+
+## Actual MCP preflight and execution
+
+After approval, pass the exact manifest hash from `sha256sum` to the standalone runner. Preflight starts the configured actual stdio MCP server and checks the approved fingerprint, all six implementation references, C and Rust adapters, and the pinned compiler toolchains. Preflight does not register candidates or execute them:
+
+```bash
+MANIFEST_SHA256="$(sha256sum "$MANIFEST" | awk '{print $1}')"
+EVIDENCE=/home/isobu/Downloads/m13-rust-sorting-evidence
+mkdir -p "$EVIDENCE"
+
+uv run --locked python -m marginal.study.m13_rust_sorting \
+  --project /home/isobu/src/marginal-mcp \
+  --config /home/isobu/.config/marginal/config.toml \
+  --manifest-sha256 "$MANIFEST_SHA256" \
+  --output "$EVIDENCE/mcp-preflight.json"
+```
+
+Only after the owner has explicitly approved that exact digest and the preflight reports the exact Rust compiler fingerprint, run the comparative study through MCP:
+
+```bash
+uv run --locked python -m marginal.study.m13_rust_sorting \
+  --project /home/isobu/src/marginal-mcp \
+  --config /home/isobu/.config/marginal/config.toml \
+  --manifest-sha256 "$MANIFEST_SHA256" \
+  --output "$EVIDENCE/mcp-run.json" \
+  --execute
+```
+
+The runner benchmarks all six candidates in two reversed-order blocks, asks the shared optimizer for the four-objective frontier, validates every correct valid candidate on all 30 holdout cases, and performs a fresh persisted-session readback. It retains MCP calls, responses, experiment/session/candidate IDs, failures, build provenance and holdout outcomes. Preserve the host DuckDB; the new session appends evidence and does not overwrite the approved C session. Add raw database export and a raw-driven reproduction to the evidence bundle before reporting results.
+
+## Codex access limit and stop condition
+
+The owner reports the WSL environment and compiler pin above, but this Windows Codex session may still receive `Wsl/E_ACCESSDENIED`. If so, do not invoke Windows config, the existing C workload ID, a CI fixture, or the Rust runner in execute mode. The commands above are the complete owner-run preparation, approval, MCP preflight, and execution sequence for the Linux checkout. No Rust workload candidate has been approved or executed by this change. Do not begin C++ until the owner reviews the Rust empirical evidence and its reliability gates. M8/M10 remain deferred; M13 remains in progress; do not begin M14.

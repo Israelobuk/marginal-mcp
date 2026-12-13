@@ -731,17 +731,22 @@ def _toolchain_metadata(
                 compiler_name = compiler if compiler == "rustc" else "unknown"
                 if not valid:
                     state = "invalid_approval"
+                elif sys.platform != "linux":
+                    state = "unsupported_platform"
                 else:
-                    found = shutil.which(compiler_name)
-                    if found is None:
+                    try:
+                        compiler_path = Path(expected_path_value).resolve(strict=True)
+                    except OSError:
+                        compiler_path = None
+                    if compiler_path is None or not compiler_path.is_file():
                         state = "unavailable"
                     elif (
-                        Path(found).resolve() != Path(expected_path_value).resolve()
-                        or _file_fingerprint(Path(found)) != expected_hash
+                        str(compiler_path) != expected_path_value
+                        or compiler_path.name != "rustc"
+                        or not os.access(compiler_path, os.X_OK)
+                        or _file_fingerprint(compiler_path) != expected_hash
                     ):
                         state = "fingerprint_mismatch"
-                    elif sys.platform != "linux":
-                        state = "unsupported_platform"
                     else:
                         state = "fingerprint_matches"
                 version = (

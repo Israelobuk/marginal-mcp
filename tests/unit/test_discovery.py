@@ -207,9 +207,7 @@ def test_rust_discovery_reports_the_pinned_compiler_state(
     compiler = tmp_path / "rustc"
     compiler.write_bytes(b"approved rustc")
     digest = hashlib.sha256(compiler.read_bytes()).hexdigest()
-    monkeypatch.setattr(
-        discovery_service.shutil, "which", lambda *_args, **_kwargs: str(compiler)
-    )
+    monkeypatch.setattr(discovery_service.os, "access", lambda *_args: True)
     monkeypatch.setattr(discovery_service.sys, "platform", "linux")
     manifest = {
         "candidates": {"rust-sort": []},
@@ -228,6 +226,34 @@ def test_rust_discovery_reports_the_pinned_compiler_state(
     metadata = discovery_service._toolchain_metadata(manifest)
 
     assert metadata == (("rust", "rustc", "fingerprint_matches", "rustc 1.90.0"),)
+
+
+def test_rust_discovery_does_not_accept_a_rustup_executable_as_rustc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from marginal.discovery import service as discovery_service
+
+    proxy = tmp_path / "rustup"
+    proxy.write_bytes(b"rustup proxy")
+    monkeypatch.setattr(discovery_service.os, "access", lambda *_args: True)
+    monkeypatch.setattr(discovery_service.sys, "platform", "linux")
+    manifest = {
+        "candidates": {"rust-sort": []},
+        "execution": {
+            "rust-sort": {
+                "language": "rust",
+                "compiler": "rustc",
+                "compiler_path": str(proxy),
+                "compiler_sha256": hashlib.sha256(proxy.read_bytes()).hexdigest(),
+                "compiler_version": "rustc 1.90.0",
+                "target_triple": "x86_64-unknown-linux-gnu",
+            }
+        },
+    }
+
+    metadata = discovery_service._toolchain_metadata(manifest)
+
+    assert metadata == (("rust", "rustc", "fingerprint_mismatch", "rustc 1.90.0"),)
 
 
 def test_compatible_history_groups_only_completed_benchmarks(discovery_setup) -> None:

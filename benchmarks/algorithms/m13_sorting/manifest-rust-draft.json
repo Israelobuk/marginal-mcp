@@ -1,57 +1,137 @@
 {
   "protocol_version": 1,
   "workload_id": "m13-int64-sorting-rust-v1",
-  "description": "Exact int64 sorting comparison between Python and two Rust standard-library sorting implementations, with independent optimization and holdout cases.",
+  "description": "Python, NumPy, C and Rust int64 sorting under protocol v1, with two independently seeded cohorts per split and all signed-int64 boundary cases.",
   "candidates": {
-    "python-sort": [{"path": "python_sort.py"}],
-    "rust-sort-stable": [{"path": "rust_sort.rs"}],
-    "rust-sort-unstable": [{"path": "rust_sort.rs"}],
-    "incorrect-reverse": [{"path": "incorrect_reverse.py"}]
+    "python-sort": [
+      {
+        "path": "python_sort.py"
+      }
+    ],
+    "numpy-sort": [
+      {
+        "path": "numpy_sort.py"
+      }
+    ],
+    "c-qsort": [
+      {
+        "path": "sort.c"
+      }
+    ],
+    "rust-sort-stable": [
+      {
+        "path": "rust_sort.rs"
+      }
+    ],
+    "rust-sort-unstable": [
+      {
+        "path": "rust_sort.rs"
+      }
+    ],
+    "incorrect-reverse": [
+      {
+        "path": "incorrect_reverse.py"
+      }
+    ]
   },
   "entrypoints": {
     "python-sort": "python_sort.py",
+    "numpy-sort": "numpy_sort.py",
     "incorrect-reverse": "incorrect_reverse.py"
   },
   "execution": {
+    "c-qsort": {
+      "language": "c",
+      "source": "sort.c",
+      "compiler": "cc",
+      "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+      "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+      "target_architecture": "x86_64",
+      "operating_system": "linux",
+      "flags": [
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra"
+      ]
+    },
     "rust-sort-stable": {
       "language": "rust",
       "source": "rust_sort.rs",
       "compiler": "rustc",
-      "compiler_path": "RUSTC_ABSOLUTE_PATH_REQUIRED",
-      "compiler_version": "RUSTC_EXACT_VERSION_LINE_REQUIRED",
-      "compiler_sha256": "RUSTC_EXECUTABLE_SHA256_REQUIRED",
-      "target_triple": "RUSTC_HOST_TARGET_TRIPLE_REQUIRED",
+      "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+      "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+      "target_triple": "x86_64-unknown-linux-gnu",
       "target_architecture": "x86_64",
       "operating_system": "linux",
-      "flags": ["--edition=2021", "-Copt-level=2", "-Cpanic=abort"]
+      "flags": [
+        "--edition=2021",
+        "-Copt-level=2",
+        "-Cpanic=abort"
+      ]
     },
     "rust-sort-unstable": {
       "language": "rust",
       "source": "rust_sort.rs",
       "compiler": "rustc",
-      "compiler_path": "RUSTC_ABSOLUTE_PATH_REQUIRED",
-      "compiler_version": "RUSTC_EXACT_VERSION_LINE_REQUIRED",
-      "compiler_sha256": "RUSTC_EXECUTABLE_SHA256_REQUIRED",
-      "target_triple": "RUSTC_HOST_TARGET_TRIPLE_REQUIRED",
+      "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+      "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+      "target_triple": "x86_64-unknown-linux-gnu",
       "target_architecture": "x86_64",
       "operating_system": "linux",
-      "flags": ["--edition=2021", "-Copt-level=2", "-Cpanic=abort"]
+      "flags": [
+        "--edition=2021",
+        "-Copt-level=2",
+        "-Cpanic=abort"
+      ]
     }
   },
-  "data": [{"path": "optimization.json"}, {"path": "holdout.json"}],
+  "data": [
+    {
+      "path": "optimization-rust.json"
+    },
+    {
+      "path": "holdout-rust.json"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "requirements.txt"
+    }
+  ],
   "configurations": {
     "python-sort": {},
-    "rust-sort-stable": {"stable": [true]},
-    "rust-sort-unstable": {"stable": [false]},
+    "numpy-sort": {},
+    "c-qsort": {},
+    "rust-sort-stable": {
+      "stable": [
+        true
+      ]
+    },
+    "rust-sort-unstable": {
+      "stable": [
+        false
+      ]
+    },
     "incorrect-reverse": {}
   },
-  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "splits": {
+    "optimization": "optimization-rust.json",
+    "holdout": "holdout-rust.json"
+  },
   "warmups": 2,
-  "repetitions": 15,
+  "repetitions": 30,
   "max_repetitions": 64,
   "seed": 20261213,
-  "allowed_seeds": [20261213],
-  "evaluator": {"type": "exact"},
+  "allowed_seeds": [
+    20261213,
+    20261214
+  ],
+  "evaluator": {
+    "type": "exact"
+  },
   "metrics": {
     "cpu_seconds": "s",
     "function_latency_ms": "ms",
@@ -60,8 +140,12 @@
     "process_latency_ms": "ms",
     "process_throughput_per_second": "items/s"
   },
-  "throughput": {"unit": "items"},
-  "resource_limits": {"max_runtime_seconds": 120.0},
+  "throughput": {
+    "unit": "items"
+  },
+  "resource_limits": {
+    "max_runtime_seconds": 2400.0
+  },
   "resource_measurements": {
     "cpu_seconds": "sampled_only_no_enforced_limit",
     "peak_rss_bytes": "sampled_peak_only_no_enforced_limit",
