@@ -12,6 +12,7 @@ from uuid import UUID
 import numpy as np
 
 from marginal.benchmark.adapter import Adapter
+from marginal.benchmark.c_adapter import CAdapter
 from marginal.benchmark.evaluator import (
     DEFAULT_METRIC_REGISTRY,
     ExactEvaluator,
@@ -67,6 +68,9 @@ class BenchmarkResult:
     quality_metrics: tuple[tuple[str, float, str, int], ...] = ()
     throughput_unit: str | None = None
     throughput_metrics: tuple[str, ...] = ()
+    build_seconds: float | None = None
+    build_provenance: dict[str, Any] | None = None
+    error_code: str | None = None
 
 
 AdapterFactory = Callable[[ApprovedSnapshot, str, float, Callable[[], bool]], Adapter]
@@ -297,17 +301,34 @@ def run_benchmark(
     exact_evaluator = isinstance(evaluator, ExactEvaluator)
     quality_values: list[tuple[Any, Any]] = []
     adapter_entered = False
-    adapter = (
-        PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
-        if adapter_factory is None
-        else adapter_factory(snapshot, workload.entrypoint, deadline, cancelled)
-    )
+    build_seconds: float | None = None
+    build_provenance: dict[str, Any] | None = None
+    terminal_error_code: str | None = None
+    if adapter_factory is not None:
+        adapter = adapter_factory(snapshot, workload.entrypoint, deadline, cancelled)
+    elif workload.execution.get("language", "python") == "c":
+        adapter = CAdapter(snapshot, workload.execution, deadline, cancelled)
+    elif workload.execution.get("language", "python") == "python":
+        adapter = PythonAdapter(snapshot, workload.entrypoint, deadline, cancelled)
+    else:
+        raise DomainError(
+            ErrorCode.UNSUPPORTED_PLATFORM,
+            "Requested execution language is unsupported",
+        )
     started = time.monotonic()
     try:
         adapter_start = time.monotonic()
         adapter.__enter__()
         adapter_entered = True
         startup = time.monotonic() - adapter_start
+        candidate_build_seconds = getattr(adapter, "build_seconds", None)
+        if isinstance(candidate_build_seconds, (float, int)) and not isinstance(
+            candidate_build_seconds, bool
+        ):
+            build_seconds = float(candidate_build_seconds)
+        candidate_build_provenance = getattr(adapter, "build_provenance", None)
+        if isinstance(candidate_build_provenance, dict):
+            build_provenance = candidate_build_provenance
         for index, (case, warmup, block) in enumerate(cases):
             if cancelled():
                 raise DomainError(ErrorCode.CANCELLED, "Benchmark cancelled")
@@ -348,9 +369,10 @@ def run_benchmark(
                     correctness_state = "failed"
             except DomainError as exc:
                 code = exc.code.value
+                terminal_error_code = code
                 status = (
                     "timeout"
-                    if exc.code is ErrorCode.TIMEOUT
+                    if exc.code in {ErrorCode.TIMEOUT, ErrorCode.BUILD_TIMEOUT}
                     else ("cancelled" if exc.code is ErrorCode.CANCELLED else "failed")
                 )
                 correctness_state = "failed"
@@ -376,9 +398,18 @@ def run_benchmark(
                 break
             samples.append(sample)
     except DomainError as exc:
+        terminal_error_code = exc.code.value
+        candidate_build_seconds = getattr(adapter, "build_seconds", None)
+        if isinstance(candidate_build_seconds, (float, int)) and not isinstance(
+            candidate_build_seconds, bool
+        ):
+            build_seconds = float(candidate_build_seconds)
+        candidate_build_provenance = getattr(adapter, "build_provenance", None)
+        if isinstance(candidate_build_provenance, dict):
+            build_provenance = candidate_build_provenance
         status = (
             "timeout"
-            if exc.code is ErrorCode.TIMEOUT
+            if exc.code in {ErrorCode.TIMEOUT, ErrorCode.BUILD_TIMEOUT}
             else ("cancelled" if exc.code is ErrorCode.CANCELLED else "failed")
         )
         correctness_state = "failed"
@@ -439,4 +470,7 @@ def run_benchmark(
             )
             if metric in workload.metrics
         ),
+        build_seconds,
+        build_provenance,
+        terminal_error_code,
     )

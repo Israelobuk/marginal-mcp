@@ -39,6 +39,7 @@ class Workload:
     metrics: dict[str, str]
     throughput_unit: str | None
     cases: tuple[WorkloadCase, ...]
+    execution: dict[str, Any]
 
 
 def load_workload(
@@ -54,15 +55,33 @@ def load_workload(
         if not isinstance(manifest, dict) or manifest["protocol_version"] != 1:
             raise ValueError("unsupported workload protocol")
         candidate_id = snapshot.candidate_id
-        entrypoint = manifest["entrypoints"][candidate_id]
-        module, separator, function = entrypoint.partition(":")
-        if not separator:
-            function = "execute"
-        entrypoint = (
-            module.removesuffix(".py").replace("/", ".").replace("\\", ".")
-            + f":{function}"
-        )
-        _validate_entrypoint(entrypoint, snapshot)
+        executions = manifest.get("execution", {})
+        if not isinstance(executions, dict):
+            raise TypeError("execution map is invalid")
+        execution = executions.get(candidate_id, {"language": "python"})
+        if not isinstance(execution, dict):
+            raise TypeError("execution specification is invalid")
+        language = execution.get("language", "python")
+        if language == "python":
+            entrypoint = manifest["entrypoints"][candidate_id]
+            module, separator, function = entrypoint.partition(":")
+            if not separator:
+                function = "execute"
+            entrypoint = (
+                module.removesuffix(".py").replace("/", ".").replace("\\", ".")
+                + f":{function}"
+            )
+            _validate_entrypoint(entrypoint, snapshot)
+        elif language == "c":
+            entrypoint = execution.get("source")
+            if not isinstance(entrypoint, str):
+                raise ValueError("C source is missing")
+            _validate_c_source(entrypoint, snapshot)
+            for field in ("compiler", "compiler_version", "flags"):
+                if field not in execution:
+                    raise ValueError(f"C execution specification requires {field}")
+        else:
+            raise ValueError("execution language is unsupported")
         throughput = manifest.get("throughput")
         throughput_unit: str | None = None
         if throughput is not None:
@@ -203,6 +222,7 @@ def load_workload(
             dict(metrics),
             throughput_unit,
             selected_cases,
+            dict(execution),
         )
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise DomainError(
@@ -217,6 +237,18 @@ def _validate_entrypoint(value: object, snapshot: ApprovedSnapshot) -> None:
     path = module.replace(".", "/") + ".py"
     if path not in snapshot.artifacts or not function.isidentifier():
         raise ValueError("entrypoint is not in the approved candidate snapshot")
+
+
+def _validate_c_source(value: str, snapshot: ApprovedSnapshot) -> None:
+    path = value.replace("\\", "/")
+    pure = path.split("/")
+    if (
+        not path.endswith(".c")
+        or path.startswith("/")
+        or any(part in {"", ".", ".."} for part in pure)
+        or path not in snapshot.artifacts
+    ):
+        raise ValueError("C source is not in the approved candidate snapshot")
 
 
 def _positive_int(value: object, name: str, *, allow_zero: bool = False) -> int:

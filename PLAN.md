@@ -1,7 +1,7 @@
 # Marginal — Master Development Plan
 
 **Version:** 1.1  
-**Status:** M12 is technically complete at its approved scope. M8 and M10 remain deferred under separate evidence gates; M13 waits for owner review of the final M12 report.
+**Status:** M12 is technically complete at its approved scope and was accepted by the owner on December 13, 2026. M13 multi-language execution is in progress. M8 and M10 remain deferred under separate evidence gates.
 **Deliverable:** Backend-only, local-first, open-source MCP optimization engine packaged as an explicitly invocable AI plugin  
 **Audience:** Maintainer and coding agents implementing the repository
 
@@ -832,4 +832,42 @@ The final controlled evidence is retained in `docs/evidence/m12-adaptive-2026-12
 
 Final local Windows verification: 335 passed, 5 skipped, 80% branch coverage; Ruff check/format and strict mypy (43 package source files) passed; source/wheel build and installed-wheel CLI smoke passed. GitHub Actions run [#117](https://github.com/Israelobuk/marginal-mcp/actions/runs/49142232633) passed on Ubuntu and Windows; Linux ran the digest-pinned Docker probe and both platforms completed tests, builds, and installed-wheel smoke.
 
-M8 learned performance models and M10 controlled agent evaluation remain deferred. Do not start M13 until the owner reviews the final M12 report.
+M8 learned performance models and M10 controlled agent evaluation remain deferred.
+
+## 19. M13 multi-language execution
+
+**Objective:** Extend Marginal's Python-owned orchestration and evidence pipeline to compare host-approved implementations written in multiple programming languages under common workload, measurement, correctness, budget, and statistical contracts. Native support is optional and local-first; it is not a claim that arbitrary code is safe. The trusted local runner is not an operating-system sandbox. No language-specific optimizer or statistical engine is in scope.
+
+**Starting point:** Begin on `milestone/m13-multi-language-execution`, after M12's final reliability and documentation commits are merged through PR #29. Preserve existing local workspace edits and history. Synchronize the M13 branch with merged M12 `main` before opening its PR; if GitHub DNS is unavailable from the shell, record that limitation rather than rewriting history.
+
+**Scope and priority:** Keep existing Python manifests and execution behavior compatible. Deliver one complete, tested C vertical slice first. Only after that gate passes, consider Rust, then C++, then Java. Include a later language only when its toolchain, artifact approval, protocol, correctness, timing boundaries, reliability, and actual MCP integration can be validated. Report unavailable compilers and platform constraints instead of silently downloading toolchains or executing unapproved artifacts.
+
+**Execution architecture:** Extend the typed adapter and normalized invocation result. Keep registration and approval in host-owned manifest/snapshot flows; separate source/dependency verification, build preparation, compilation, worker startup, serialization, invocation, deserialization, independent correctness evaluation, profiling, process-tree termination, and cleanup. Implement a common adapter registry/factory that selects a language-specific runner while reusing `WorkerProcess`, bounded JSONL protocol, benchmark engine, evaluator, durable budget, persistence, optimization, and MCP. Compilation is a distinct phase and cannot enter function-latency samples. Process latency includes lifecycle/protocol boundaries only as explicitly documented. Build provenance records source/dependency/configuration/target/OS fingerprints, compiler identity and version, flags, build duration, and executable hash. A content-addressed cache is optional and cannot precede correct invalidation and integrity verification.
+
+**Protocol and data contract:** Preserve protocol v1 when a language can implement its exact handshake/setup/run/teardown semantics. Candidate output is JSON only; candidate logs go to bounded stderr and cannot enter protocol stdout. Enforce UTF-8, strict JSON, request IDs, finite numeric values, integer-range rules, input/output frame limits, and malformed/partial response failure consistently. Do not add protocol v2 without a recorded compatibility requirement. Define and validate cross-language numeric integer/precision limits in the shared workload contract; use independent host evaluators and deterministic optimization/holdout inputs, including overflow-sensitive and floating-point cases.
+
+**Trust boundary:** Native compilation and execution are executable host actions. The host approval workflow must approve exact source and dependency fingerprints plus the build configuration before compilation or execution. Reverify approved inputs before use; integrity-check built artifacts; resolve and contain workspace and temporary paths; reject traversal and unsafe symlink escapes; use argument-vector subprocess calls with `shell=False`, a controlled environment, bounded output, deadlines, and process-tree termination. Never install dependencies or run manifest-supplied build scripts implicitly. Missing approval or toolchains returns a structured error. Docker restrictions remain unchanged and do not turn the native local runner into a general sandbox. Prepare reviewable approval packets for new executable artifacts and stop before the human approval boundary.
+
+**Measurement and evidence:** Reuse repeated runs, raw paired observations, independent sampling units, confidence intervals, baseline-relative comparisons, feasibility, deterministic recommendations, Pareto construction, holdout validation, and optional adaptive experimentation. Document warm/cold boundaries, JVM warmup if Java is later supported, JIT and GC effects, native optimization, initialization, serialization, allocation, and cache state. CPU/RSS are sampled observations, not enforced caps. Report compile time separately. Cross-language performance is workload- and environment-specific; no compiled-language advantage is assumed.
+
+**Initial workload program:** Prepare equivalent, reviewable candidates for sorting, event/transaction aggregation, numerical integration, and matrix/vector operations; add concurrency only where semantics can be matched. Reuse approved M11 workload contracts only where language-specific artifacts are separately fingerprinted and approved. Use multiple input sizes, independent cases, negative correctness controls, overflow checks, exact/numeric-tolerance/structured evaluators, and function/process measurements. Do not benchmark an implementation before exact artifact approval. Retain failed correctness and protocol outcomes.
+
+**MCP integration:** Extend existing MCP surfaces for adapter and toolchain discovery, compatible approved workload discovery, candidate registration by approved reference, build-provenance inspection, benchmark execution, cross-language comparison, persisted evidence, Pareto results, and independent holdout validation. Prefer existing tools and return structured unavailability/approval/build errors. MCP arguments cannot provide source, compiler commands, arbitrary paths, shell text, or host approval.
+
+**Research boundary:** Adaptive experiment selection remains optional and scalar for acquisition. Measured multi-objective Pareto analysis remains authoritative. EHVI, Gaussian-process infrastructure, and other joint-posterior acquisition methods remain deferred; M8 and M10 remain deferred. No frontend, hosted runner, paid API, unrestricted command execution, or unnecessary dependency is in scope.
+
+**Acceptance gates:**
+
+- [x] Confirm PR #29 merged final M12 head into `main`, verify Ubuntu/Windows CI and Linux Docker result, and fast-forward the M13 branch to merged `main` without rewriting history. The local branch is synchronized at merge commit `fbe0933`; M12 CI run #119 passed.
+- [ ] Inventory compilers/runtimes, supported OS/architecture, approval prerequisites, Docker availability, and reproducible build conditions; do not fetch toolchains automatically.
+- [ ] Add a language-neutral adapter/build-provenance contract while preserving protocol v1 and Python compatibility.
+- [ ] Implement and verify one complete C vertical slice through actual MCP, host approval, compile/setup/run/teardown, correctness, budget, persistence, failure recovery, and holdout flow before adding another language.
+- [ ] Verify exact source/dependency/build-configuration fingerprints and artifact integrity; reject changed or unapproved inputs before execution.
+- [ ] Test protocol compatibility and boundary/error cases: UTF-8, precision/ranges, NaN/infinity, frame limits, duplicate IDs/keys, malformed JSON, process crash, timeout, bounded output, termination, and cleanup.
+- [ ] Demonstrate shared statistical/optimization integration and final measured Pareto output; preserve raw paired evidence and independent holdout outcomes.
+- [ ] Evaluate at least one equivalent workload using Python and multiple native languages when suitable toolchains and separate explicit host approvals are available. Report unavailable or approval-blocked language targets without representing them as evaluated.
+- [ ] For each actual MCP evaluation, retain languages/tool versions, candidate and experiment counts, build provenance/time, function and process latency, throughput, sampled CPU/RSS, correctness, uncertainty, feasibility, Pareto frontier, and independent holdout results. Do not call synthetic outputs measured workload improvements.
+- [ ] Update user docs, API, threat model, protocol/adapter/toolchain docs, and evidence; run full tests, Ruff/format, strict mypy, branch coverage, source/wheel builds, installed-wheel smoke, Linux/Windows CI, and Docker probe where available.
+- [ ] Submit M13 through the existing GitHub PR workflow, synchronize without rewriting remote history, and update the canonical Obsidian project note. Do not begin M14 before owner review of the complete M13 implementation and empirical report.
+
+**Explicit limitations:** A green unit suite is not actual cross-language MCP evidence. A successful local compile is not evidence that the artifact is authorized. Compiler and platform coverage is conditional on real availability and explicit approval. If required independent artifacts are not approved, retain that blocker; do not bypass host authorization.

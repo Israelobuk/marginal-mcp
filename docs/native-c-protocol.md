@@ -1,0 +1,11 @@
+# Native C worker protocol
+
+The C adapter reuses Marginal's existing [protocol v1](../src/marginal/benchmark/protocol.py), rather than defining a second wire format. The host continues to encode and validate JSON-lines requests; `native_worker.py` implements the worker lifecycle and delegates one bounded call to the compiled library.
+
+The lifecycle remains `handshake`, `setup`, repeated `run`, then `teardown`. Every request and response carries protocol version 1, a request identifier, operation name, and status/payload fields required by the shared schema. The worker rejects malformed frames, invalid UTF-8, duplicate JSON keys, non-standard numeric constants, mismatched fields, and non-JSON outputs. Frame size is bounded by the existing 16 MiB ceiling. A crash or missing response is detected by the shared `WorkerProcess`, which applies the experiment deadline and terminates the worker process group.
+
+Candidate stdout is redirected to stderr before the shared library is loaded, including constructors that may write during loading. Only the saved protocol descriptor writes JSON-lines responses. Compiler and candidate diagnostics are drained separately with an 8 KiB retained excerpt cap; diagnostic text is not returned as an untrusted MCP error. Candidate output is parsed as strict UTF-8 JSON and then encoded through the common response encoder. The host-side workload evaluator, not the candidate, determines correctness.
+
+The fixed C ABI in [execution adapters](execution-adapters.md) accepts and returns JSON byte strings with explicit lengths and a bounded output capacity. It does not promise arbitrary C ABI reflection, automatic object marshaling, or complete precision equivalence. Workload authors must declare integer limits, floating-point tolerances, structured output expectations, and overflow-sensitive inputs in the approved workload contract. Protocol v1 is backward compatible for existing Python workloads; protocol v2 is not introduced.
+
+The C library executes inside a dedicated worker subprocess because native faults can terminate or corrupt that process. This is a crash-containment boundary only; it is not filesystem, network, memory-safety, or privilege isolation. See the [security model](security.md).

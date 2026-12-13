@@ -7,7 +7,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
+import sys
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
@@ -196,9 +198,10 @@ class DiscoveryService:
                     candidate_ids=candidate_ids,
                     session_ids=registered_session_ids,
                     languages=tuple(
-                        sorted({item.language for item in registered})[
-                            :_MAX_PUBLIC_COLLECTION
-                        ]
+                        sorted(
+                            {catalog_item.language}
+                            | {item.language for item in registered}
+                        )[:_MAX_PUBLIC_COLLECTION]
                     ),
                     content_hashes=content_hashes,
                     artifact_fingerprint=catalog_item.artifact_fingerprint,
@@ -329,6 +332,7 @@ def _candidate_catalog(
                 artifact_fingerprint=_candidate_artifact_fingerprint(
                     manifest["candidates"][ref]
                 ),
+                language=_candidate_language(manifest, ref),
                 metadata_truncated=bool(config_budget[1]),
             )
         )
@@ -388,7 +392,8 @@ def _read_summary(
         output_schema=None if output_schema is _OMIT else output_schema,
         resource_limits=None if resource_limits is _OMIT else resource_limits,
         approved_candidate_count=len(candidates),
-        execution_adapters=_safe_adapters(manifest.get("adapter", "python")),
+        execution_adapters=_execution_adapters(manifest),
+        toolchains=_toolchain_metadata(manifest),
         evaluation_method=_safe_identifier(
             manifest.get("evaluator", {}).get("type")
             if isinstance(manifest.get("evaluator"), dict)
@@ -614,7 +619,106 @@ def _safe_adapters(value: Any) -> tuple[str, ...]:
     values = (
         [value] if isinstance(value, str) else value if isinstance(value, list) else []
     )
-    return tuple(sorted({item for item in values if item in {"python", "docker"}}))
+    return tuple(
+        sorted(
+            {
+                item
+                for item in values
+                if item
+                in {
+                    "python",
+                    "docker",
+                    "c-native",
+                    "rust-native",
+                    "cpp-native",
+                    "java-native",
+                }
+            }
+        )
+    )
+
+
+def _candidate_language(manifest: dict[str, Any], ref: str) -> str:
+    execution = manifest.get("execution", {})
+    spec = execution.get(ref, {}) if isinstance(execution, dict) else {}
+    language = (
+        spec.get("language", manifest.get("language", "python"))
+        if isinstance(spec, dict)
+        else "unknown"
+    )
+    return language if language in {"python", "c", "rust", "cpp", "java"} else "unknown"
+
+
+def _execution_adapters(manifest: dict[str, Any]) -> tuple[str, ...]:
+    languages = {
+        _candidate_language(manifest, ref) for ref in manifest.get("candidates", {})
+    }
+    values = {
+        "python" if language == "python" else f"{language}-native"
+        for language in languages
+        if language != "unknown"
+    }
+    backend = manifest.get("adapter", "python")
+    if backend == "docker":
+        values.add("docker")
+    return _safe_adapters(sorted(values))
+
+
+def _toolchain_metadata(
+    manifest: dict[str, Any],
+) -> tuple[tuple[str, str, str, str | None], ...]:
+    execution = manifest.get("execution", {})
+    specs = execution if isinstance(execution, dict) else {}
+    result: set[tuple[str, str, str, str | None]] = set()
+    languages = {
+        _candidate_language(manifest, ref) for ref in manifest.get("candidates", {})
+    }
+    for language in languages:
+        if language == "python":
+            result.add(("python", "python", "available", sys.version.split()[0]))
+        elif language == "c":
+            for spec in specs.values():
+                if not isinstance(spec, dict) or spec.get("language") != "c":
+                    continue
+                compiler = spec.get("compiler")
+                expected_hash = spec.get("compiler_sha256")
+                expected_version = spec.get("compiler_version")
+                compiler_name = (
+                    compiler if compiler in {"cc", "gcc", "clang"} else "unknown"
+                )
+                if compiler_name == "unknown":
+                    state = "invalid_approval"
+                else:
+                    found = shutil.which(compiler_name)
+                    if found is None:
+                        state = "unavailable"
+                    elif (
+                        not isinstance(expected_hash, str)
+                        or _file_fingerprint(Path(found)) != expected_hash
+                    ):
+                        state = "fingerprint_mismatch"
+                    elif sys.platform != "linux":
+                        state = "unsupported_platform"
+                    else:
+                        state = "fingerprint_matches"
+                version = (
+                    expected_version if isinstance(expected_version, str) else None
+                )
+                result.add(("c", compiler_name, state, version))
+    for language in languages - {"python", "c", "unknown"}:
+        result.add((language, "", "not_implemented", None))
+    return tuple(sorted(result))
+
+
+def _file_fingerprint(path: Path) -> str:
+    digest = hashlib.sha256()
+    try:
+        with path.resolve(strict=True).open("rb") as stream:
+            while chunk := stream.read(1024 * 1024):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    return digest.hexdigest()
 
 
 def _safe_nonnegative_int(value: Any) -> int | None:

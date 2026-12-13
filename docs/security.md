@@ -8,7 +8,7 @@ The host approval registry reads a pinned manifest and verifies the SHA-256 dige
 
 The planned initial deployment is a local process communicating over stdio with an MCP client. The user and host configuration are trusted to select workloads and grant approval. Candidate programs and their outputs must be treated as potentially faulty or hostile even when a user has reviewed them. MCP input is untrusted. The agent may request work using approved identifiers and manifest-permitted parameters; it must not grant approval or supply arbitrary shell commands, evaluator code, or filesystem paths for execution.
 
-The current execution path is limited to explicitly host-approved local scripts/workloads and immutable reviewed snapshots. Approval must occur outside the MCP interface. Paths are resolved and checked for containment and symlink escapes; content and dependency fingerprints are verified before execution. Changed reviewed content requires renewed approval.
+The current execution path supports explicitly host-approved Python workloads and the initial Linux-only native C adapter. Approval must occur outside the MCP interface. Paths are resolved and checked for containment and symlink escapes; content and dependency fingerprints are verified before execution. Changed reviewed content requires renewed approval. For C, approval also pins the compiler executable hash and exact version string, allowed flags, target architecture, and operating system. The resulting library is integrity-fingerprinted before it is loaded.
 
 ## Threats and controls
 
@@ -25,6 +25,12 @@ The current execution path is limited to explicitly host-approved local scripts/
 A Python subprocess, including one started with isolated interpreter flags, is not an operating-system security sandbox. It does not by itself prevent filesystem access, network access, secret access, or resource abuse. The trusted-local MVP must not be advertised as safe for arbitrary untrusted code. If the operator cannot establish the required controls on a platform, execution must be unavailable there rather than described as isolated.
 
 The optional Docker backend reduces ambient access for approved Python workloads. It is available only through host configuration and only on Linux, where the runtime policy is exercised in CI. Containers still do not provide complete isolation. Arbitrary untrusted code execution is not supported; host review and approval remain mandatory.
+
+## Native C adapter (M13, initial vertical slice)
+
+Native C code is loaded into a dedicated Marginal worker subprocess after a host-approved compiler invocation. Candidate source and dependency fingerprints are checked from the immutable snapshot; compiler identity and version, flags, target, OS, build time, and library hash are recorded in experiment provenance. The C adapter uses fixed compiler identifiers, a strict flag allowlist, argument-vector execution with `shell=False`, a controlled environment, bounded compiler output, a deadline, a process group, an output-sized shared-library interface, and temporary-directory cleanup. It does not download dependencies, execute build scripts, accept arbitrary shell text, or expose build paths to MCP callers. Toolchain and platform mismatches fail with structured domain error codes.
+
+These controls do not sandbox native code. C can access the host filesystem and network, corrupt memory, or consume resources inside its worker; a crash may terminate the worker. CPU/RSS observations are sampled and are not enforced caps. The initial implementation is Linux-only; the existing Docker adapter does not run native C candidates. C execution remains disabled for any candidate whose exact source, dependencies, compiler binary/version, target, and flags have not been reviewed and pinned by the host.
 
 ## Restricted container adapter (M7)
 
