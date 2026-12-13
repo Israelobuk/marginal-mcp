@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Self
 from uuid import uuid4
@@ -70,8 +71,20 @@ def _hash_file(path: Path) -> str:
 
 
 def _json_plain(value: Any) -> Any:
+    def normalize(item: Any) -> Any:
+        if isinstance(item, Mapping):
+            if any(not isinstance(key, str) for key in item):
+                raise TypeError("JSON object keys must be strings")
+            return {key: normalize(child) for key, child in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [normalize(child) for child in item]
+        return item
+
     try:
-        return json.loads(json.dumps(value, allow_nan=False, separators=(",", ":")))
+        normalized = normalize(value)
+        return json.loads(
+            json.dumps(normalized, allow_nan=False, separators=(",", ":"))
+        )
     except (TypeError, ValueError) as exc:
         raise DomainError(
             ErrorCode.INVALID_ARGUMENT, "Native worker value is not strict JSON"

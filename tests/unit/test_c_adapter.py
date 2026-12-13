@@ -5,10 +5,11 @@ from __future__ import annotations
 import sys
 import time
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
-from marginal.benchmark.c_adapter import _run_bounded, _safe_relative
+from marginal.benchmark.c_adapter import _json_plain, _run_bounded, _safe_relative
 from marginal.errors import DomainError, ErrorCode
 
 
@@ -18,6 +19,12 @@ def test_native_artifact_paths_reject_traversal_and_absolute_paths() -> None:
         with pytest.raises(DomainError) as rejected:
             _safe_relative(unsafe)
         assert rejected.value.code is ErrorCode.NOT_APPROVED
+
+
+def test_json_plain_normalizes_nested_immutable_mappings() -> None:
+    value = MappingProxyType({"nested": MappingProxyType({"items": (1, 2, 3)})})
+
+    assert _json_plain(value) == {"nested": {"items": [1, 2, 3]}}
 
 
 def test_build_process_output_is_drained_and_bounded(tmp_path: Path) -> None:
