@@ -34,6 +34,8 @@ The local runner is a trusted-host facility, not an operating-system sandbox. Na
 
 ## Deferred work
 
-M13 acceptance still requires actual cross-language evaluation through MCP with separately approved workload artifacts, independent correctness and holdout evidence, shared Pareto analysis, and Linux/Windows CI. The local environment currently has Java 21 but no C, Rust, or C++ compiler; its Docker daemon is stopped. Toolchains must not be downloaded or substituted without review. No C workload has been measured as part of the M13 empirical study yet.
+M13 acceptance still requires actual cross-language evaluation through MCP with separately approved workload artifacts, independent correctness and holdout evidence, shared Pareto analysis, and Linux/Windows CI. The Windows host has Java 21 but no C, Rust, or C++ compiler. WSL status/list commands return `Wsl/E_ACCESSDENIED`, and Docker's Linux engine is stopped. No Linux distribution or Linux-local checkout can be inspected from this host. Do not download or substitute toolchains without owner review. The new sorting workload is prepared as a draft only; no M13 candidate has been measured through the actual MCP server.
+
+The sorting workload uses three sizes, five case families, exact signed-int64 boundaries, an exact evaluator, a pinned NumPy dependency, and independently seeded optimization and holdout files. Its packet records source and data hashes, but compiler path/hash/version, target architecture, and final manifest digest remain unresolved until a supported Linux host is available. See the workload's [`approval-packet.md`](../benchmarks/algorithms/m13_sorting/approval-packet.md).
 
 Content-addressed caching, Rust, C++, Java, general structured numeric contracts, cross-platform native compilation, and language-specific runtime compensation are deferred until the C vertical slice passes its correctness, security, reproducibility, and measurement gates.
