@@ -259,14 +259,6 @@ class Orchestrator:
             )
 
             ledger = self._ledger(session)
-            allowance_seconds = self._enforce_adaptive_execution_budget(
-                session_id,
-                candidate_id,
-                phase=phase,
-                split=split,
-                allowance_seconds=allowance_seconds,
-                ledger=ledger,
-            )
             request_fingerprint = fingerprint(
                 {
                     "session_id": str(session_id),
@@ -280,6 +272,49 @@ class Orchestrator:
                     "data_hash": snapshot.data_hash,
                     "dependency_hash": snapshot.dependency_hash,
                 }
+            )
+            # Resolve retries before enforcing the current adaptive ceiling. A
+            # completed request has already consumed its slot; applying the
+            # ceiling first can reject a legitimate idempotent retry as though
+            # it were new work (for example, at complete budget exhaustion).
+            try:
+                prior_reservation = ledger.get_entry_by_request(request_id)
+            except DomainError as exc:
+                if exc.code is not ErrorCode.NOT_FOUND:
+                    raise
+                prior_reservation = None
+            if prior_reservation is not None:
+                reservation = ledger.reserve(
+                    request_id,
+                    max_runtime_seconds=prior_reservation.allowance_seconds,
+                    request_fingerprint=request_fingerprint,
+                )
+                existing = self._experiment_for_request(session_id, request_id)
+                if existing is None:
+                    raise DomainError(
+                        ErrorCode.INCOMPATIBLE_EVIDENCE,
+                        "This request was reserved without a persisted experiment; it will not be executed again.",
+                    )
+                if existing.status is ExperimentStatus.RUNNING:
+                    raise DomainError(
+                        ErrorCode.BUDGET_EXHAUSTED,
+                        "This request is already active and cannot be duplicated.",
+                    )
+                previous_result = self._get_result_or_none(existing.id)
+                if previous_result is None:
+                    raise DomainError(
+                        ErrorCode.INCOMPATIBLE_EVIDENCE,
+                        "This request was charged during recovery and has no persisted result.",
+                    )
+                return existing, previous_result
+
+            allowance_seconds = self._enforce_adaptive_execution_budget(
+                session_id,
+                candidate_id,
+                phase=phase,
+                split=split,
+                allowance_seconds=allowance_seconds,
+                ledger=ledger,
             )
             reservation = ledger.reserve(
                 request_id,

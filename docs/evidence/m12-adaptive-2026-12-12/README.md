@@ -96,7 +96,7 @@ A new deterministic actual-MCP run used the original seven-pin config for sort-v
 
 At budget 5, adaptive and exhaustive both used five trials. Adaptive charged +0.062 seconds (paired 95% CI +0.001 to +0.169) and optimizer overhead +0.122 seconds (CI +0.110 to +0.133). At budget 10, adaptive used five extra trials and +3.155 charged seconds (CI +2.811 to +3.438); optimizer overhead was +0.354 seconds (CI +0.341 to +0.366). Frontier recovery was lower for adaptive at both budgets. Native was selected and holdout-confirmed in all sessions. The greedy policy repeated native and did not measure alternatives. Three correct alternatives were slower on function latency across all three seeds; the wrong control failed correctness. There is no throughput metric or numeric CPU/RSS cap, and the fixed input seed means the three search seeds are not independent datasets.
 
-The corrected readback names its hypervolume value as the signed exhaustive-one-pass-minus-policy difference on noisy in-sample points. It is not true regret and can be negative. The six other approved workloads are now visible through the actual MCP server, but this remains a sort-only M12 study and does not complete cross-domain policy evaluation. M12 is incomplete.
+The corrected readback names its hypervolume value as the signed exhaustive-one-pass-minus-policy difference on noisy in-sample points. It is not true regret and can be negative. The six other approved workloads are now visible through the actual MCP server, but this earlier run remains a sort-only M12 study and does not complete cross-domain policy evaluation. M12 was incomplete at this checkpoint; see the final status below.
 
 ## Actual six-workload MCP policy evaluation (December 13, 2026)
 
@@ -106,7 +106,7 @@ The first sorting session setup had a throughput-unit mismatch (`values/s` inste
 
 Within-session candidate effects use paired seeded 95% block-bootstrap intervals over repeated cases. Two policy seeds and one pinned dataset seed per workload do not support a reliable policy-level confidence interval. Full coverage used the same experiment count as fixed order at matched budgets and showed no consistent cost savings. CPU/RSS are sampled, while the host runtime deadline and session budgets are enforced. SQLite function time combines initialization/loading, optional index creation and query execution; process time includes protocol overhead.
 
-The actual-MCP study leaves M12 incomplete. It does not test independent dataset seeds, broader large candidate spaces or the requested variety of artificial landscapes. Scalar acquisition still prioritizes function latency; no EHVI or constraint-aware multiobjective acquisition is implemented. Interruption/recovery, active reservation restart, concurrent duplicate prevention, and the complete failure-path matrix remain unverified. See the analysis for candidate-level paired effects, estimated frontiers, selected arms and holdout measurements.
+At that checkpoint, the actual-MCP study did not test independent dataset seeds, broader large candidate spaces or the requested variety of artificial landscapes. Scalar acquisition still prioritizes function latency; no EHVI or constraint-aware multiobjective acquisition is implemented. Interruption/recovery, active reservation restart, concurrent duplicate prevention, and the complete failure-path matrix remained unverified then. See the analysis for candidate-level paired effects, estimated frontiers, selected arms and holdout measurements.
 ## Synthetic landscape and scale matrix
 
 `m12_scenario_matrix.py` complements the smaller twelve-seed synthetic policy study. It uses six matched seeds per condition, 4/16/64 arms, baseline-dominant/superior-alternative/Pareto-tradeoff/infeasible-trap landscapes, stable/noisy observations, heterogeneous candidate costs and N/2N budgets. It compares adaptive cost-aware, exhaustive, random and greedy policies. It is a deterministic simulation only; no candidate code is run. Reproduce with:
@@ -116,3 +116,51 @@ uv run --locked --extra adaptive python -m benchmarks.adaptive.m12_scenario_matr
 ```
 
 The retained output has 1,152 policy runs and 288 paired 95% bootstrap effects. Across 48 matched conditions, adaptive achieved no statistically supported experiment-count or synthetic-cost reduction versus exhaustive (22 conditions favored exhaustive; 26 were tied or inconclusive). Optimizer overhead was higher for adaptive in all 48. Frontier regret/recovery differed with an interval favoring adaptive in one condition; 47 remained inconclusive. Time to first feasible was inconclusive in all 48. See `scenario-matrix.md`; do not generalize these artificial results to the six host-approved workloads.
+
+## Final M12 scope and verification
+
+The actual six-workload comparison and the 1,152-run simulation together show
+no consistent experiment-count, execution-cost, or Pareto-quality advantage
+for adaptive under tested conditions. Full-coverage adaptive matched fixed
+order trial counts and showed no consistent measured charged-cost savings.
+Synthetic outcomes do not represent measured workload improvements. Adaptive
+remains optional; exhaustive is recommended for small affordable finite sets.
+Budgeted subset results keep untested candidates indeterminate.
+
+The adaptive acquisition uses one scalar primary objective. The measured
+Pareto analysis over the complete declared objective vector remains the
+authoritative multi-objective result. EHVI and other joint-posterior methods
+are explicitly deferred until independent objective observations, calibrated
+uncertainty, and a demonstrated use case are available. This deferral is not an
+implemented capability.
+
+The confidence adjustment is finite-family Bonferroni under an approximately
+normal, independent-observation assumption. It is not anytime-valid for
+arbitrary dependence or non-normal data. Missing objective uncertainty
+requests another observation; missing constraint evidence remains unknown.
+Statistical confidence, practical significance, feasibility probability,
+expected improvement, and experimental cost are reported as separate
+quantities. Estimated cost is used for proposal admission; charged runtime is
+the persisted resource account.
+
+Reliability regression coverage now exercises MCP restart/replay and immutable
+budgets; identical concurrent request IDs and complete-budget retries;
+persisted exhaustion decisions and indeterminate untested candidates; live
+host artifact approval rechecks; and actual MCP failed/timed-out experiments,
+including worker termination and adaptive budget exhaustion after the timeout.
+Orchestration and ledger integration tests cover interrupted
+active-reservation recovery, conservative charging, incomplete observations,
+failed/timed-out reservations, and atomic single-flight reservation accounting.
+The MCP duplicate-request regression found and fixed a bug where adaptive
+exhaustion was checked before idempotency; a valid retry now returns its
+persisted result without a second execution.
+
+Final local Windows checks passed: 335 tests, 5 skipped, 80% branch coverage;
+Ruff check/format; strict mypy for 43 package sources; sdist and wheel builds;
+and an installed-wheel CLI smoke test. The local Docker Desktop daemon was not
+running, but GitHub Actions run [#117](https://github.com/Israelobuk/marginal-mcp/actions/runs/49142232633)
+passed on Ubuntu and Windows. Linux completed the digest-pinned Docker probe;
+both platforms completed tests, builds, and installed-wheel smoke. No new
+datasets or host approvals were used. Earlier paragraphs saying M12 remains
+incomplete record the state at those earlier checkpoints and are superseded by
+this section and the current [results report](../../results.md).
