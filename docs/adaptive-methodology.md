@@ -66,3 +66,11 @@ not bitwise reproducible.
 These references inform method choice; they do not establish performance of this
 implementation. Empirical policy comparisons and retained uncertainty results
 are required before any superiority claim.
+
+## Observed six-workload policy comparison
+
+The December 13 actual-MCP comparison covers all six unchanged host-approved M11 fingerprints using the original config. Across 72 sessions, adaptive full coverage, adaptive budgeted subset and fixed order ran at matched half/full candidate budgets with two policy seeds per condition. Each run reserves one independent holdout. The selection score uses scalar function latency; the session's final optimizer evaluates the declared objective vector. This design evaluates the current scalar acquisition's behavior against measured frontiers, but it does not test EHVI or uncertainty-aware Pareto acquisition.
+
+MCP paired 95% bootstrap intervals are computed within each session over repeated workload cases. Policy-level differences have only two scheduling seeds, and workload data use their host-pinned input seeds; therefore the seed-to-seed execution-cost ranges are descriptive, not a reliable policy-level confidence interval. These are also small finite candidate sets (4–10 arms), not medium/large candidate-space evidence. Full coverage necessarily uses the matched trial budget and showed no consistent charged-cost savings over fixed order. Budgeted subset leaves candidate arms unknown when not measured. Every decision and its selected-candidate holdout remains tied to persisted MCP experiment IDs.
+
+CPU and peak RSS observations are sampled from the worker process tree. They are not hard ceilings; host runtime deadlines and session experiment/runtime/wall-clock budgets are enforced. SQLite function timing includes database initialization and row loading, optional index creation, and query execution. Process timing includes protocol overhead. The current protocol does not separately measure these database phases or index storage. See the retained actual-MCP analysis for per-run feasibility, frontiers, candidate effects, holdout metrics and limitations.
