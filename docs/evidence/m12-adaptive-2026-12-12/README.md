@@ -1,0 +1,93 @@
+# M12 controlled policy comparison (December 12, 2026)
+
+`controlled-comparison.json` retains the complete run-level output from the
+M12 synthetic policy simulation. It contains 576 policy runs (12 seeds × 2
+candidate counts × 2 input scales × 2 budgets × 6 policies), 48 scenario
+summaries, 280 paired effect estimates, and the independent synthetic holdout
+measurements generated for each estimated frontier. `schema_version` is 1.
+
+Policies: adaptive cost-aware, exhaustive, random, greedy, uniform repetition,
+and cost-unaware Optuna TPE. Candidate spaces have 8 or 16 arms; modeled input
+scales are 1× and 4×; budgets are N or 2N observations, where N is the arm
+count. Each run starts with one baseline observation. The adaptive policy
+covers all registered arms before allocating additional repetitions.
+
+## Findings
+
+- At N, adaptive coverage requires N observations, equal to exhaustive search;
+  no experiment-count saving is possible under this policy.
+- At 2N, adaptive continues to the full 2N budget after covering all N arms,
+  whereas exhaustive stops at N. This run therefore shows no savings in
+  experiment count or synthetic execution cost over exhaustive.
+- Seeded adaptive exploration sometimes discovers feasible and high-quality
+  candidates earlier in observation order. That effect depends on this fixed
+  synthetic landscape and does not demonstrate real-workload gains.
+- For the 16-arm, 4× scale, 32-experiment scenario, paired adaptive-minus-
+  exhaustive time-to-first-feasible was −5.25 experiments (95% CI −5.75 to
+  −4.67) and time-to-high-quality was −5.00 (CI −6.67 to −3.08). Adaptive also
+  used 16 more experiments (CI 16 to 16), 1.141 more synthetic execution
+  seconds (CI 1.013 to 1.242), and had 7.16 ms more median optimizer overhead
+  (CI 6.15 to 8.27). Frontier regret/recovery matched exhaustive in this
+  scenario. This is an artificial-landscape result, not a general efficiency
+  gain.
+- The file includes paired 95% bootstrap intervals by seed, hypervolume regret,
+  true-frontier recovery, optimizer overhead, synthetic cost, feasible/high
+  quality discovery time, feasibility/quality violations, and holdout rows.
+  Inconclusive pairs remain explicit. The comparison is exploratory, and no
+  superiority claim is made.
+- Only optimizer overhead is timed on the Windows host. Candidate costs and
+  outcomes are deterministic synthetic values; CPU, RSS, actual workload
+  latency/throughput, and real execution time were not measured.
+
+Reproduce from the repository root using the command in
+[`benchmarks/adaptive/README.md`](../../../benchmarks/adaptive/README.md). The
+run is deterministic in modeled outcomes and seed schedule, but the measured
+optimizer overhead varies by host and load. The retained evidence file is the
+authoritative output for this run.
+
+## Actual MCP workload comparison
+
+`approved-sort-mcp-comparison.json` records the corrected deterministic
+comparison against the actual host-configured Marginal MCP server.
+`actual-policy-analysis.json` adds fresh MCP session readbacks, pairwise MCP
+comparisons, read-only raw-measurement analysis and paired uncertainty. The
+MCP-verified approval is `sort-v1`, manifest SHA-256
+`1efc7212afef0d70aa54e8d6885864de1df5dfd731d45cf5f2b53f5848ad9df6`, with
+five approved candidates. The active server did not expose the six M11
+cross-domain approvals, and the host configuration was not changed.
+
+The actual comparison has 36 sessions (six policies × two trial budgets ×
+three search seeds), 255 benchmark records, and 36 independently split holdout
+validations. Four repetitions were requested per benchmark; each workload
+input is pinned to seed 42 and the analysis pairs observations by eight
+input-case blocks. Fresh MCP readback confirmed all 36 persisted session
+experiment ID sets; adaptive decision records were included in readbacks. The
+analysis opened DuckDB read-only. The benchmark metric outcomes were 225
+correct and 30 incorrect-control failures. Native was selected and independently
+confirmed in all 36 sessions. The incorrect control was retained as infeasible.
+
+At budget 5, adaptive and exhaustive both used five experiments; the adaptive
+minus exhaustive charged-time effect was +0.177 s (95% paired bootstrap CI
+−0.080 to +0.687; three search seeds). Adaptive added +0.115 s optimizer
+overhead (CI +0.112 to +0.118). At budget 10, adaptive used five more
+experiments than exhaustive (+5; CI +5 to +5), +2.490 charged seconds (CI
++2.248 to +2.844), and +0.302 s optimizer overhead (CI +0.277 to +0.339).
+Thus the actual workload study shows no experiment or execution-cost savings.
+No alternative showed a supported function-latency improvement in the
+exhaustive five-trial comparisons. The MCP frontier varied by run; native was
+the chosen point each time. No crossover is established from one pinned input
+seed, eight cases and very short function timings.
+
+The server-declared metrics are function latency, process latency, CPU seconds
+and peak RSS. Throughput is unavailable; exact correctness is the only quality
+metric. The manifest has no numeric CPU/RSS resource limits. CPU and RSS are
+sampled observations, while execution deadlines and adaptive budgets are
+enforced. Three search seeds vary policy scheduling, not the workload data.
+Intervals are exploratory and do not establish cross-dataset benefit. All
+negative, failed and inconclusive results remain in the evidence files.
+
+This run satisfies actual-server evaluation on an approved workload, but not
+the six-workload M11 cross-domain evaluation. M12 remains incomplete pending
+those six approvals becoming visible to the live server, precision-aware
+stopping, decision replay/restart and failure-path checks, final local checks,
+and cross-platform CI/GitHub synchronization.

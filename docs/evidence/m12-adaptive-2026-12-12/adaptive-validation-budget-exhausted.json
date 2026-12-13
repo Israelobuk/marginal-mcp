@@ -1,0 +1,785 @@
+{
+  "candidate_benchmark_count": 5,
+  "candidate_code_executed": true,
+  "holdout_validation_completed": false,
+  "persisted_experiment_ids_verified": true,
+  "server_error": "[BUDGET_EXHAUSTED] Adaptive experiment-count budget is exhausted.",
+  "session": {
+    "adaptive_decisions": [
+      {
+        "created_at": "2026-12-12 21:43:01.210851-05",
+        "decision_id": "2d4b72a0-4993-4447-a5ba-6984aacab2e1",
+        "payload": {
+          "acquisition_score": null,
+          "action": "explore",
+          "adaptive_started_at": "2026-12-13T02:43:01.209585+00:00",
+          "budget": {
+            "max_execution_seconds": 120.0,
+            "max_experiments": 5,
+            "max_repetitions": 3,
+            "max_wallclock_seconds": 900.0,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0
+          },
+          "candidate_id": "fbb4162c-3175-5beb-8e99-1218ade1bf2d",
+          "configuration": {
+            "policy": "normal expected improvement per estimated cost",
+            "seed": 20261212
+          },
+          "empirically_validated": false,
+          "estimated_cost_seconds": 20.0,
+          "expected_improvement": null,
+          "feasibility_probability": null,
+          "is_prediction": false,
+          "primary_objective": {
+            "direction": "minimize",
+            "metric": "function_latency_ms",
+            "unit": "ms"
+          },
+          "rationale": "Establish the declared baseline before adaptive comparisons.",
+          "remaining_execution_seconds": 120.0,
+          "remaining_experiments": 5,
+          "remaining_wallclock_seconds": 900.0,
+          "seed": 20261212,
+          "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+          "uncertainty": null,
+          "used_execution_seconds": 0,
+          "used_experiments": 0,
+          "used_wallclock_seconds": 0.0
+        }
+      },
+      {
+        "created_at": "2026-12-12 21:43:03.293222-05",
+        "decision_id": "59ce6d36-c0ba-4727-8119-2a0f34e38abb",
+        "payload": {
+          "acquisition_score": null,
+          "action": "explore",
+          "adaptive_started_at": "2026-12-13T02:43:01.209585+00:00",
+          "budget": {
+            "max_execution_seconds": 120.0,
+            "max_experiments": 5,
+            "max_repetitions": 3,
+            "max_wallclock_seconds": 900.0,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0
+          },
+          "candidate_id": "7e9ba215-99fe-5dc3-a3a6-cbbd61879855",
+          "configuration": {
+            "policy": "normal expected improvement per estimated cost",
+            "seed": 20261212
+          },
+          "empirically_validated": false,
+          "estimated_cost_seconds": 20.0,
+          "expected_improvement": null,
+          "feasibility_probability": null,
+          "is_prediction": false,
+          "primary_objective": {
+            "direction": "minimize",
+            "metric": "function_latency_ms",
+            "unit": "ms"
+          },
+          "rationale": "Cover an unevaluated approved candidate before allocating repeats.",
+          "remaining_execution_seconds": 118.48500000001513,
+          "remaining_experiments": 4,
+          "remaining_wallclock_seconds": 897.917021,
+          "seed": 20261212,
+          "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+          "uncertainty": null,
+          "used_execution_seconds": 1.514999999984866,
+          "used_experiments": 1,
+          "used_wallclock_seconds": 2.082979
+        }
+      },
+      {
+        "created_at": "2026-12-12 21:43:04.070053-05",
+        "decision_id": "421112df-95c7-4663-a475-09c80cf88b8b",
+        "payload": {
+          "acquisition_score": null,
+          "action": "explore",
+          "adaptive_started_at": "2026-12-13T02:43:01.209585+00:00",
+          "budget": {
+            "max_execution_seconds": 120.0,
+            "max_experiments": 5,
+            "max_repetitions": 3,
+            "max_wallclock_seconds": 900.0,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0
+          },
+          "candidate_id": "129ecdcd-31e6-547f-8dd6-9ab5661ec62d",
+          "configuration": {
+            "policy": "normal expected improvement per estimated cost",
+            "seed": 20261212
+          },
+          "empirically_validated": false,
+          "estimated_cost_seconds": 20.0,
+          "expected_improvement": null,
+          "feasibility_probability": null,
+          "is_prediction": false,
+          "primary_objective": {
+            "direction": "minimize",
+            "metric": "function_latency_ms",
+            "unit": "ms"
+          },
+          "rationale": "Cover an unevaluated approved candidate before allocating repeats.",
+          "remaining_execution_seconds": 117.98500000001513,
+          "remaining_experiments": 3,
+          "remaining_wallclock_seconds": 897.140668,
+          "seed": 20261212,
+          "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+          "uncertainty": null,
+          "used_execution_seconds": 2.014999999984866,
+          "used_experiments": 2,
+          "used_wallclock_seconds": 2.859332
+        }
+      },
+      {
+        "created_at": "2026-12-12 21:43:05.228502-05",
+        "decision_id": "d7b116ed-d814-4533-9a6c-fdee0adb3229",
+        "payload": {
+          "acquisition_score": null,
+          "action": "explore",
+          "adaptive_started_at": "2026-12-13T02:43:01.209585+00:00",
+          "budget": {
+            "max_execution_seconds": 120.0,
+            "max_experiments": 5,
+            "max_repetitions": 3,
+            "max_wallclock_seconds": 900.0,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0
+          },
+          "candidate_id": "d2f9255b-8789-5efa-a734-24a50815750d",
+          "configuration": {
+            "policy": "normal expected improvement per estimated cost",
+            "seed": 20261212
+          },
+          "empirically_validated": false,
+          "estimated_cost_seconds": 20.0,
+          "expected_improvement": null,
+          "feasibility_probability": null,
+          "is_prediction": false,
+          "primary_objective": {
+            "direction": "minimize",
+            "metric": "function_latency_ms",
+            "unit": "ms"
+          },
+          "rationale": "Cover an unevaluated approved candidate before allocating repeats.",
+          "remaining_execution_seconds": 117.31300000002375,
+          "remaining_experiments": 2,
+          "remaining_wallclock_seconds": 895.982297,
+          "seed": 20261212,
+          "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+          "uncertainty": null,
+          "used_execution_seconds": 2.6869999999762513,
+          "used_experiments": 3,
+          "used_wallclock_seconds": 4.017703
+        }
+      },
+      {
+        "created_at": "2026-12-12 21:43:06.871077-05",
+        "decision_id": "a537fad6-e4aa-4d0e-8561-8898b9e6a638",
+        "payload": {
+          "acquisition_score": null,
+          "action": "explore",
+          "adaptive_started_at": "2026-12-13T02:43:01.209585+00:00",
+          "budget": {
+            "max_execution_seconds": 120.0,
+            "max_experiments": 5,
+            "max_repetitions": 3,
+            "max_wallclock_seconds": 900.0,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0
+          },
+          "candidate_id": "5ada650d-509c-59b9-ba6d-01194ea09353",
+          "configuration": {
+            "policy": "normal expected improvement per estimated cost",
+            "seed": 20261212
+          },
+          "empirically_validated": false,
+          "estimated_cost_seconds": 20.0,
+          "expected_improvement": null,
+          "feasibility_probability": null,
+          "is_prediction": false,
+          "primary_objective": {
+            "direction": "minimize",
+            "metric": "function_latency_ms",
+            "unit": "ms"
+          },
+          "rationale": "Cover an unevaluated approved candidate before allocating repeats.",
+          "remaining_execution_seconds": 116.18800000002375,
+          "remaining_experiments": 1,
+          "remaining_wallclock_seconds": 894.339294,
+          "seed": 20261212,
+          "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+          "uncertainty": null,
+          "used_execution_seconds": 3.8119999999762513,
+          "used_experiments": 4,
+          "used_wallclock_seconds": 5.660706
+        }
+      }
+    ],
+    "budget": {
+      "active_trial": false,
+      "charged_seconds": 4.515999999974156,
+      "max_runtime_seconds": 120.0,
+      "max_trials": 6,
+      "used_trials": 5
+    },
+    "candidates": [
+      {
+        "configuration": {},
+        "content_hash": "92f361e63e1ee88e6a201a3c4af0237c013e079be317c77a0e963b2dcfff67fa",
+        "id": "129ecdcd-31e6-547f-8dd6-9ab5661ec62d",
+        "implementation_ref": "merge_sort",
+        "language": "python",
+        "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b"
+      },
+      {
+        "configuration": {},
+        "content_hash": "c4797ca8291814c4a6fdbf481f548067bd5fe832ac0bd42e15be9c1d2a10ac8d",
+        "id": "5ada650d-509c-59b9-ba6d-01194ea09353",
+        "implementation_ref": "alternative",
+        "language": "python",
+        "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b"
+      },
+      {
+        "configuration": {},
+        "content_hash": "aaaa7f3f93116cac73670d6e7b48880d1255597c2cba0a5a41266aa17d3dd4c9",
+        "id": "7e9ba215-99fe-5dc3-a3a6-cbbd61879855",
+        "implementation_ref": "incorrect",
+        "language": "python",
+        "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b"
+      },
+      {
+        "configuration": {},
+        "content_hash": "6b35afcbaca4f66a0631183a0cfcdf512e87d609b601a5155ab8f946f9fa2683",
+        "id": "d2f9255b-8789-5efa-a734-24a50815750d",
+        "implementation_ref": "numpy_candidate",
+        "language": "python",
+        "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b"
+      },
+      {
+        "configuration": {},
+        "content_hash": "f8202291b22108084b7530be7d5f0cb3d03e88041cf5bcc86c370ac09942d8fe",
+        "id": "fbb4162c-3175-5beb-8e99-1218ade1bf2d",
+        "implementation_ref": "native",
+        "language": "python",
+        "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b"
+      }
+    ],
+    "experiments": [
+      {
+        "attempt_metadata": {
+          "charged_seconds": 1.125,
+          "failed_attempts": 0,
+          "request_id": "m12-adaptive_cost_aware-20261212-5-3",
+          "sample_attempts": 8,
+          "setup_seconds": 0.0,
+          "startup_seconds": 0.7960000000020955,
+          "teardown_seconds": 0.0,
+          "warnings": []
+        },
+        "candidate_id": "d2f9255b-8789-5efa-a734-24a50815750d",
+        "environment": {
+          "dependency_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hardware": {
+            "cpu_count": 16,
+            "machine": "AMD64",
+            "processor": "AMD64"
+          },
+          "instrumentation_version": "marginal-profiler-v1",
+          "measurement_scope": "worker_process_tree",
+          "os": "Windows-11-10.0.26300-SP0",
+          "runtime": {
+            "implementation": "CPython",
+            "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "thread_limits": {}
+        },
+        "finished_at": "2026-12-13T02:43:06.562649Z",
+        "id": "774bcdbf-b541-4979-bb91-6902e7bdc33c",
+        "phase": "benchmark",
+        "result": {
+          "correctness": "passed",
+          "experiment_id": "774bcdbf-b541-4979-bb91-6902e7bdc33c",
+          "metrics": [
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.59375,
+              "lower_bound": 0.578125,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "cpu_seconds",
+              "sample_count": 8,
+              "unit": "s",
+              "upper_bound": 0.59375,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.061399999999999996,
+              "lower_bound": 0.02723500000000029,
+              "measurement_scope": "worker",
+              "method": "seeded percentile block bootstrap",
+              "metric": "function_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 0.1187,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 40972288.0,
+              "lower_bound": 40538112.0,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "peak_rss_bytes",
+              "sample_count": 8,
+              "unit": "bytes",
+              "upper_bound": 40972288.0,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.7821499999999999,
+              "lower_bound": 0.5360237500000016,
+              "measurement_scope": "process",
+              "method": "seeded percentile block bootstrap",
+              "metric": "process_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 2.3998999999999997,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        "seed": 42,
+        "split": "optimization",
+        "started_at": "2026-12-13T02:43:05.443845Z",
+        "status": "completed",
+        "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+      },
+      {
+        "attempt_metadata": {
+          "charged_seconds": 0.5,
+          "failed_attempts": 7,
+          "request_id": "m12-adaptive_cost_aware-20261212-5-1",
+          "sample_attempts": 8,
+          "setup_seconds": 0.0,
+          "startup_seconds": 0.42199999999138527,
+          "teardown_seconds": 0.0,
+          "warnings": [
+            "7 failed or incorrect attempt(s) excluded from metric evidence"
+          ]
+        },
+        "candidate_id": "7e9ba215-99fe-5dc3-a3a6-cbbd61879855",
+        "environment": {
+          "dependency_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hardware": {
+            "cpu_count": 16,
+            "machine": "AMD64",
+            "processor": "AMD64"
+          },
+          "instrumentation_version": "marginal-profiler-v1",
+          "measurement_scope": "worker_process_tree",
+          "os": "Windows-11-10.0.26300-SP0",
+          "runtime": {
+            "implementation": "CPython",
+            "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "thread_limits": {}
+        },
+        "finished_at": "2026-12-13T02:43:03.998530Z",
+        "id": "9b162bba-5b31-4437-ad3f-c5ef338312d8",
+        "phase": "benchmark",
+        "result": {
+          "correctness": "failed",
+          "experiment_id": "9b162bba-5b31-4437-ad3f-c5ef338312d8",
+          "metrics": [],
+          "warnings": [
+            "7 failed or incorrect attempt(s) excluded from metric evidence"
+          ]
+        },
+        "seed": 42,
+        "split": "optimization",
+        "started_at": "2026-12-13T02:43:03.506021Z",
+        "status": "completed",
+        "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+      },
+      {
+        "attempt_metadata": {
+          "charged_seconds": 1.514999999984866,
+          "failed_attempts": 0,
+          "request_id": "m12-adaptive_cost_aware-20261212-5-0",
+          "sample_attempts": 8,
+          "setup_seconds": 0.0,
+          "startup_seconds": 0.42199999999138527,
+          "teardown_seconds": 0.0,
+          "warnings": []
+        },
+        "candidate_id": "fbb4162c-3175-5beb-8e99-1218ade1bf2d",
+        "environment": {
+          "dependency_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hardware": {
+            "cpu_count": 16,
+            "machine": "AMD64",
+            "processor": "AMD64"
+          },
+          "instrumentation_version": "marginal-profiler-v1",
+          "measurement_scope": "worker_process_tree",
+          "os": "Windows-11-10.0.26300-SP0",
+          "runtime": {
+            "implementation": "CPython",
+            "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "thread_limits": {}
+        },
+        "finished_at": "2026-12-13T02:43:02.962354Z",
+        "id": "a3b2f63c-c1d8-47fb-8aa4-75dea253cdda",
+        "phase": "benchmark",
+        "result": {
+          "correctness": "passed",
+          "experiment_id": "a3b2f63c-c1d8-47fb-8aa4-75dea253cdda",
+          "metrics": [
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.34375,
+              "lower_bound": 0.34375,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "cpu_seconds",
+              "sample_count": 8,
+              "unit": "s",
+              "upper_bound": 0.34375,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.0037,
+              "lower_bound": 0.0016487500000000022,
+              "measurement_scope": "worker",
+              "method": "seeded percentile block bootstrap",
+              "metric": "function_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 0.023899999999999998,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 30605312.0,
+              "lower_bound": 30605312.0,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "peak_rss_bytes",
+              "sample_count": 8,
+              "unit": "bytes",
+              "upper_bound": 30605312.0,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.46335,
+              "lower_bound": 0.40004875000000084,
+              "measurement_scope": "process",
+              "method": "seeded percentile block bootstrap",
+              "metric": "process_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 1.9485999999999999,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        "seed": 42,
+        "split": "optimization",
+        "started_at": "2026-12-13T02:43:01.451538Z",
+        "status": "completed",
+        "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+      },
+      {
+        "attempt_metadata": {
+          "charged_seconds": 0.7039999999979045,
+          "failed_attempts": 0,
+          "request_id": "m12-adaptive_cost_aware-20261212-5-4",
+          "sample_attempts": 8,
+          "setup_seconds": 0.0,
+          "startup_seconds": 0.4379999999946449,
+          "teardown_seconds": 0.0,
+          "warnings": []
+        },
+        "candidate_id": "5ada650d-509c-59b9-ba6d-01194ea09353",
+        "environment": {
+          "dependency_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hardware": {
+            "cpu_count": 16,
+            "machine": "AMD64",
+            "processor": "AMD64"
+          },
+          "instrumentation_version": "marginal-profiler-v1",
+          "measurement_scope": "worker_process_tree",
+          "os": "Windows-11-10.0.26300-SP0",
+          "runtime": {
+            "implementation": "CPython",
+            "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "thread_limits": {}
+        },
+        "finished_at": "2026-12-13T02:43:07.872139Z",
+        "id": "a7f432c4-682b-4b04-8ecf-ad4f6272c136",
+        "phase": "benchmark",
+        "result": {
+          "correctness": "passed",
+          "experiment_id": "a7f432c4-682b-4b04-8ecf-ad4f6272c136",
+          "metrics": [
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.328125,
+              "lower_bound": 0.328125,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "cpu_seconds",
+              "sample_count": 8,
+              "unit": "s",
+              "upper_bound": 0.328125,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.00825,
+              "lower_bound": 0.0035362500000000246,
+              "measurement_scope": "worker",
+              "method": "seeded percentile block bootstrap",
+              "metric": "function_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 0.0718,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 30523392.0,
+              "lower_bound": 30523392.0,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "peak_rss_bytes",
+              "sample_count": 8,
+              "unit": "bytes",
+              "upper_bound": 30523392.0,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.6637,
+              "lower_bound": 0.47541125000000284,
+              "measurement_scope": "process",
+              "method": "seeded percentile block bootstrap",
+              "metric": "process_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 2.0192,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        "seed": 42,
+        "split": "optimization",
+        "started_at": "2026-12-13T02:43:07.170974Z",
+        "status": "completed",
+        "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+      },
+      {
+        "attempt_metadata": {
+          "charged_seconds": 0.6719999999913853,
+          "failed_attempts": 0,
+          "request_id": "m12-adaptive_cost_aware-20261212-5-2",
+          "sample_attempts": 8,
+          "setup_seconds": 0.0,
+          "startup_seconds": 0.42199999999138527,
+          "teardown_seconds": 0.0,
+          "warnings": []
+        },
+        "candidate_id": "129ecdcd-31e6-547f-8dd6-9ab5661ec62d",
+        "environment": {
+          "dependency_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hardware": {
+            "cpu_count": 16,
+            "machine": "AMD64",
+            "processor": "AMD64"
+          },
+          "instrumentation_version": "marginal-profiler-v1",
+          "measurement_scope": "worker_process_tree",
+          "os": "Windows-11-10.0.26300-SP0",
+          "runtime": {
+            "implementation": "CPython",
+            "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "thread_limits": {}
+        },
+        "finished_at": "2026-12-13T02:43:04.934362Z",
+        "id": "e9bf5f43-b6cd-481c-8f89-eb63f0e1c1f4",
+        "phase": "benchmark",
+        "result": {
+          "correctness": "passed",
+          "experiment_id": "e9bf5f43-b6cd-481c-8f89-eb63f0e1c1f4",
+          "metrics": [
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.3125,
+              "lower_bound": 0.296875,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "cpu_seconds",
+              "sample_count": 8,
+              "unit": "s",
+              "upper_bound": 0.3125,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.02105,
+              "lower_bound": 0.008881250000000297,
+              "measurement_scope": "worker",
+              "method": "seeded percentile block bootstrap",
+              "metric": "function_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 0.5354,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 30519296.0,
+              "lower_bound": 30195712.0,
+              "measurement_scope": "worker_process_tree",
+              "method": "seeded percentile block bootstrap",
+              "metric": "peak_rss_bytes",
+              "sample_count": 8,
+              "unit": "bytes",
+              "upper_bound": 30519296.0,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            },
+            {
+              "confidence_level": 0.95,
+              "estimate": 0.59095,
+              "lower_bound": 0.4235,
+              "measurement_scope": "process",
+              "method": "seeded percentile block bootstrap",
+              "metric": "process_latency_ms",
+              "sample_count": 8,
+              "unit": "ms",
+              "upper_bound": 3.8674999999999997,
+              "warnings": [
+                "P95/P99 tails are unreliable with 8 independent observation(s); at least 1000 is an initial floor, not a guarantee"
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        "seed": 42,
+        "split": "optimization",
+        "started_at": "2026-12-13T02:43:04.260755Z",
+        "status": "completed",
+        "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+      }
+    ],
+    "next_cursor": null,
+    "page_limit": 100,
+    "recommendation": {
+      "evidence_experiment_ids": [
+        "774bcdbf-b541-4979-bb91-6902e7bdc33c",
+        "9b162bba-5b31-4437-ad3f-c5ef338312d8",
+        "a3b2f63c-c1d8-47fb-8aa4-75dea253cdda",
+        "a7f432c4-682b-4b04-8ecf-ad4f6272c136",
+        "e9bf5f43-b6cd-481c-8f89-eb63f0e1c1f4"
+      ],
+      "frontier": [
+        "129ecdcd-31e6-547f-8dd6-9ab5661ec62d",
+        "5ada650d-509c-59b9-ba6d-01194ea09353",
+        "fbb4162c-3175-5beb-8e99-1218ade1bf2d"
+      ],
+      "rationale": "Selected using the session's explicit lexicographic priority among feasible frontier candidates.",
+      "selected_candidate_id": "fbb4162c-3175-5beb-8e99-1218ade1bf2d",
+      "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+      "validation_status": "pending",
+      "warnings": [
+        "Frontier is an estimate over evaluated candidates; independent validation is pending."
+      ]
+    },
+    "session": {
+      "baseline_id": "fbb4162c-3175-5beb-8e99-1218ade1bf2d",
+      "budget": {
+        "max_runtime_seconds": 120.0,
+        "max_trials": 6
+      },
+      "constraints": [],
+      "id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+      "name": "M12 adaptive_cost_aware seed 20261212 budget 5",
+      "objectives": [
+        {
+          "direction": "minimize",
+          "metric": "function_latency_ms",
+          "unit": "ms"
+        },
+        {
+          "direction": "minimize",
+          "metric": "process_latency_ms",
+          "unit": "ms"
+        },
+        {
+          "direction": "minimize",
+          "metric": "peak_rss_bytes",
+          "unit": "bytes"
+        },
+        {
+          "direction": "minimize",
+          "metric": "cpu_seconds",
+          "unit": "s"
+        }
+      ],
+      "selection_policy": {
+        "metrics": [
+          "function_latency_ms",
+          "peak_rss_bytes"
+        ],
+        "type": "lexicographic"
+      },
+      "status": "running",
+      "workload_id": "9d9d35fb-c790-5946-b1cb-dff64f4efdc1"
+    }
+  },
+  "session_id": "e17e5755-e67f-4a45-a3af-778baf6b619b",
+  "status": "incomplete_validation_budget_exhausted"
+}

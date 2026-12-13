@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import math
 import os
 import platform
 import sys
 import threading
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime
+from statistics import NormalDist
 from typing import Literal, cast
 from uuid import UUID, uuid4, uuid5
 
@@ -35,6 +38,11 @@ from marginal.optimization.adaptive import (
     SearchSpace,
     SearchValue,
     enumerate_configurations,
+)
+from marginal.optimization.adaptive_experiment import (
+    AdaptiveBudget,
+    ArmEvidence,
+    recommend_experiment,
 )
 from marginal.optimization.constraints import ConstraintStatus, classify_constraints
 from marginal.optimization.recommendation import (
@@ -251,6 +259,14 @@ class Orchestrator:
             )
 
             ledger = self._ledger(session)
+            allowance_seconds = self._enforce_adaptive_execution_budget(
+                session_id,
+                candidate_id,
+                phase=phase,
+                split=split,
+                allowance_seconds=allowance_seconds,
+                ledger=ledger,
+            )
             request_fingerprint = fingerprint(
                 {
                     "session_id": str(session_id),
@@ -356,6 +372,77 @@ class Orchestrator:
                 self._ledgers.pop(session_id, None)
                 raise
 
+    def _enforce_adaptive_execution_budget(
+        self,
+        session_id: UUID,
+        candidate_id: UUID,
+        *,
+        phase: str,
+        split: str,
+        ledger: BudgetLedger,
+        allowance_seconds: float,
+    ) -> float:
+        """Apply an enrolled adaptive plan at the candidate execution boundary."""
+        decisions = self.repository.list_adaptive_decisions(session_id, limit=1)
+        if not decisions:
+            return allowance_seconds
+        latest = cast(dict[str, object], decisions[-1]["payload"])
+        config = latest.get("budget")
+        if not isinstance(config, dict):
+            raise DomainError(
+                ErrorCode.STORAGE_ERROR, "Stored adaptive budget is invalid."
+            )
+        snapshot = ledger.snapshot()
+        used_trials = cast(int, snapshot["used_trials"])
+        charged_seconds = cast(float, snapshot["charged_seconds"])
+        if used_trials >= int(config["max_experiments"]):
+            raise DomainError(
+                ErrorCode.BUDGET_EXHAUSTED,
+                "Adaptive experiment-count budget is exhausted.",
+            )
+        if charged_seconds >= float(config["max_execution_seconds"]):
+            raise DomainError(
+                ErrorCode.BUDGET_EXHAUSTED,
+                "Adaptive execution-time budget is exhausted.",
+            )
+        started_at = latest.get("adaptive_started_at")
+        if not isinstance(started_at, str):
+            raise DomainError(
+                ErrorCode.STORAGE_ERROR, "Stored adaptive start time is invalid."
+            )
+        started = datetime.fromisoformat(started_at)
+        elapsed = max(0.0, (self._wall_clock() - started).total_seconds())
+        if elapsed >= float(config["max_wallclock_seconds"]):
+            raise DomainError(
+                ErrorCode.BUDGET_EXHAUSTED, "Adaptive wall-clock budget is exhausted."
+            )
+        remaining_wallclock = float(config["max_wallclock_seconds"]) - elapsed
+        remaining_execution = float(config["max_execution_seconds"]) - charged_seconds
+        allowance_seconds = min(
+            allowance_seconds, remaining_wallclock, remaining_execution
+        )
+        if allowance_seconds <= 0:
+            raise DomainError(
+                ErrorCode.BUDGET_EXHAUSTED,
+                "Adaptive budget cannot reserve another experiment.",
+            )
+        if phase == "benchmark" and split == "optimization":
+            attempts = [
+                experiment
+                for experiment in self.repository.list_experiments(
+                    session_id=session_id
+                )
+                if experiment.candidate_id == candidate_id
+                and experiment.phase == "benchmark"
+                and experiment.split == "optimization"
+            ]
+            if len(attempts) >= int(config["max_repetitions"]):
+                raise DomainError(
+                    ErrorCode.BUDGET_EXHAUSTED,
+                    "Adaptive repetition limit is exhausted for this candidate.",
+                )
+        return allowance_seconds
+
     def recommend(
         self, session_id: UUID, *, exact_metrics: frozenset[str] = frozenset()
     ) -> RecommendationOutcome:
@@ -408,6 +495,227 @@ class Orchestrator:
             trial_runtime_seconds=allowance_seconds,
         )
         return suggestion
+
+    def suggest_adaptive_experiment(
+        self,
+        session_id: UUID,
+        objective_metric: str,
+        budget: AdaptiveBudget,
+        *,
+        seed: int = 0,
+    ) -> dict[str, object]:
+        """Persist an explainable cost-aware next experiment decision."""
+        with self._lock:
+            session = self.repository.get_session(session_id)
+            require_mutable(session)
+            history = self.repository.list_adaptive_decisions(session_id)
+            budget_payload = asdict(budget)
+            latest_payload = (
+                cast(dict[str, object], history[-1]["payload"]) if history else {}
+            )
+            if history and latest_payload.get("budget") != budget_payload:
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Adaptive budget is immutable after the first decision.",
+                )
+            candidates = self.repository.list_candidates(session_id)
+            experiments, compatible_results, _ = self._compatible_evidence(session_id)
+            candidate_experiments: dict[UUID, list[Experiment]] = {
+                candidate.id: [] for candidate in candidates
+            }
+            metric_results: dict[UUID, list[BenchmarkResult]] = {
+                candidate.id: [] for candidate in candidates
+            }
+            costs: dict[UUID, list[float]] = {
+                candidate.id: [] for candidate in candidates
+            }
+            for experiment in experiments:
+                if (
+                    experiment.candidate_id not in candidate_experiments
+                    or experiment.phase != "benchmark"
+                    or experiment.split != "optimization"
+                ):
+                    continue
+                candidate_experiments[experiment.candidate_id].append(experiment)
+                if experiment.id in compatible_results:
+                    metric_results[experiment.candidate_id].append(
+                        compatible_results[experiment.id]
+                    )
+                charged = experiment.attempt_metadata.get("charged_seconds")
+                if (
+                    isinstance(charged, (int, float))
+                    and not isinstance(charged, bool)
+                    and charged > 0
+                ):
+                    costs[experiment.candidate_id].append(float(charged))
+
+            objective = next(
+                (
+                    item
+                    for item in session.objectives
+                    if item.metric == objective_metric
+                ),
+                None,
+            )
+            if objective is None:
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Adaptive objective must be declared by the session.",
+                )
+
+            def metric_summary(
+                candidate_id: UUID, metric_name: str
+            ) -> tuple[float | None, float | None]:
+                summaries = [
+                    metric
+                    for result in metric_results[candidate_id]
+                    for metric in result.metrics
+                    if metric.metric == metric_name
+                ]
+                if not summaries:
+                    return None, None
+                estimates = [item.estimate for item in summaries]
+                estimate = sum(estimates) / len(estimates)
+                if len(estimates) > 1:
+                    variance = sum((value - estimate) ** 2 for value in estimates) / (
+                        len(estimates) - 1
+                    )
+                    standard_error = math.sqrt(variance / len(estimates))
+                else:
+                    item = summaries[0]
+                    z_value = (
+                        NormalDist().inv_cdf((1.0 + item.confidence_level) / 2.0)
+                        if item.confidence_level is not None
+                        else None
+                    )
+                    standard_error = (
+                        (item.upper_bound - item.lower_bound) / (2.0 * z_value)
+                        if item.lower_bound is not None
+                        and item.upper_bound is not None
+                        and z_value is not None
+                        and z_value > 0
+                        else 0.0
+                    )
+                return estimate, standard_error
+
+            arms: list[ArmEvidence] = []
+            for candidate in candidates:
+                objective_estimate, objective_se = metric_summary(
+                    candidate.id, objective.metric
+                )
+                constraint_values: list[tuple[str, float, float | None]] = []
+                for constraint in session.constraints:
+                    constraint_estimate, constraint_se = metric_summary(
+                        candidate.id, constraint.metric
+                    )
+                    if constraint_estimate is not None:
+                        constraint_values.append(
+                            (constraint.metric, constraint_estimate, constraint_se)
+                        )
+                constraint_observations = tuple(constraint_values)
+                all_attempts = [
+                    result
+                    for experiment in candidate_experiments[candidate.id]
+                    if (result := self._get_result_or_none(experiment.id)) is not None
+                ]
+                correctness: bool | None = (
+                    all(
+                        item.correctness is CorrectnessStatus.PASSED
+                        for item in all_attempts
+                    )
+                    if all_attempts
+                    else None
+                )
+                arms.append(
+                    ArmEvidence(
+                        candidate_id=str(candidate.id),
+                        baseline=candidate.id == session.baseline_id,
+                        repetitions=len(candidate_experiments[candidate.id]),
+                        correctness_passed=correctness,
+                        objective_estimate=objective_estimate,
+                        objective_standard_error=objective_se,
+                        constraint_observations=constraint_observations,
+                        measured_cost_seconds=tuple(costs[candidate.id]),
+                    )
+                )
+
+            snapshot = self._ledger(session).snapshot()
+            used_experiments = cast(int, snapshot["used_trials"])
+            used_runtime = cast(float, snapshot["charged_seconds"])
+            effective_budget = AdaptiveBudget(
+                max_experiments=min(
+                    budget.max_experiments,
+                    used_experiments
+                    + max(0, self._ledger(session).max_trials - used_experiments),
+                ),
+                max_execution_seconds=min(
+                    budget.max_execution_seconds,
+                    used_runtime
+                    + max(
+                        0.0, self._ledger(session).max_runtime_seconds - used_runtime
+                    ),
+                ),
+                max_wallclock_seconds=budget.max_wallclock_seconds,
+                max_repetitions=budget.max_repetitions,
+                minimum_confidence=budget.minimum_confidence,
+                minimum_expected_improvement_per_second=budget.minimum_expected_improvement_per_second,
+            )
+            elapsed_wallclock = 0.0
+            if history:
+                first_payload = cast(dict[str, object], history[0]["payload"])
+                started_at = first_payload.get("adaptive_started_at")
+                if not isinstance(started_at, str):
+                    raise DomainError(
+                        ErrorCode.STORAGE_ERROR,
+                        "Stored adaptive start time is invalid.",
+                    )
+                first = datetime.fromisoformat(started_at)
+                elapsed_wallclock = max(
+                    0.0, (self._wall_clock() - first).total_seconds()
+                )
+            else:
+                started_at = self._wall_clock().isoformat()
+            constraints: tuple[tuple[str, Literal["<=", ">="], float], ...] = tuple(
+                (
+                    item.metric,
+                    item.operator.value,
+                    item.bound,
+                )
+                for item in session.constraints
+            )
+            decision = recommend_experiment(
+                tuple(arms),
+                objective_direction=objective.direction.value,
+                constraint_limits=constraints,
+                budget=effective_budget,
+                used_experiments=used_experiments,
+                used_execution_seconds=used_runtime,
+                elapsed_wallclock_seconds=elapsed_wallclock,
+                fallback_cost_seconds=max(
+                    0.001,
+                    session.budget.max_runtime_seconds / session.budget.max_trials,
+                ),
+                seed=seed,
+            )
+            payload = {
+                **asdict(decision),
+                "session_id": str(session_id),
+                "primary_objective": {
+                    "metric": objective.metric,
+                    "unit": objective.unit,
+                    "direction": objective.direction.value,
+                },
+                "budget": asdict(budget),
+                "adaptive_started_at": started_at,
+                "configuration": {
+                    "seed": seed,
+                    "policy": "normal expected improvement per estimated cost",
+                },
+                "is_prediction": decision.action == "repeat",
+                "empirically_validated": False,
+            }
+            saved = self.repository.put_adaptive_decision(uuid4(), session_id, payload)
+            return saved
 
     def suggest_adaptive_configuration(
         self,

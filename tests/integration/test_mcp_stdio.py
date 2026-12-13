@@ -29,6 +29,7 @@ _TOOLS = {
     "compare",
     "optimize",
     "suggest_experiment",
+    "suggest_adaptive_experiment",
     "suggest_adaptive_configuration",
     "validate",
     "get_session",
@@ -345,6 +346,37 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                     )
                     candidates[implementation] = registered["candidate_id"]
 
+                adaptive = _payload(
+                    await client.call_tool(
+                        "suggest_adaptive_experiment",
+                        {
+                            "session_id": session_id,
+                            "objective_metric": "function_latency_ms",
+                            "seed": 9,
+                            "budget": {
+                                "max_experiments": 3,
+                                "max_execution_seconds": 120.0,
+                                "max_wallclock_seconds": 600.0,
+                                "max_repetitions": 1,
+                                "minimum_confidence": 0.95,
+                                "minimum_expected_improvement_per_second": 0.0,
+                            },
+                        },
+                    )
+                )
+                assert adaptive["candidate_id"] == candidates["native"]
+                assert adaptive["action"] == "explore"
+                adaptive_state = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert len(adaptive_state["adaptive_decisions"]) == 1
+                assert (
+                    adaptive_state["adaptive_decisions"][0]["payload"]["configuration"][
+                        "seed"
+                    ]
+                    == 9
+                )
+
                 invalid = await client.call_tool(
                     "benchmark",
                     {
@@ -379,6 +411,19 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                     assert measured["status"] == "completed"
                     assert measured["correctness"] == "passed"
                     experiment_ids.append(measured["experiment_id"])
+                    if implementation == "native":
+                        repeated = await client.call_tool(
+                            "benchmark",
+                            {
+                                "session_id": session_id,
+                                "candidate_id": candidates["native"],
+                                "request_id": "stdio-adaptive-repeat-blocked",
+                                "repetitions": 1,
+                                "seed": 42,
+                            },
+                        )
+                        assert repeated.isError
+                        assert "BUDGET_EXHAUSTED" in str(repeated.content)
 
                 compared = _payload(
                     await client.call_tool(

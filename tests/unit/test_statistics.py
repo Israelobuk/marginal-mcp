@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from marginal.schemas import Measurement
-from marginal.statistics.comparison import compare_paired
+from marginal.statistics.comparison import compare_paired, compare_relative_paired
 from marginal.statistics.confidence import bootstrap_interval
 from marginal.statistics.distributions import summarize
 
@@ -100,6 +100,51 @@ def test_block_bootstrap_supports_unequal_repetition_counts_per_case() -> None:
 
     assert result.method == "seeded percentile block bootstrap"
     assert result.lower <= result.estimate <= result.upper
+
+
+def test_relative_latency_interval_bootstraps_ratio_and_respects_bound() -> None:
+    baseline = {"a1": 100.0, "a2": 110.0, "b1": 200.0, "b2": 210.0}
+    candidate = {"a1": 2.0, "a2": 3.0, "b1": 8.0, "b2": 9.0}
+    blocks = {"a1": "a", "a2": "a", "b1": "b", "b2": "b"}
+
+    first = compare_relative_paired(
+        candidate,
+        baseline,
+        metric="latency",
+        unit="ms",
+        resamples=2000,
+        seed=41,
+        block_by_pair=blocks,
+    )
+    second = compare_relative_paired(
+        candidate,
+        baseline,
+        metric="latency",
+        unit="ms",
+        resamples=2000,
+        seed=41,
+        block_by_pair=blocks,
+    )
+
+    assert first == second
+    assert first.interval is not None
+    assert first.improvement_pct == pytest.approx(96.45161290322581)
+    assert first.interval.upper <= 100.0
+    assert first.independent_blocks == 2
+    assert first.interval.method == "seeded paired ratio block bootstrap"
+
+
+def test_relative_throughput_improvement_uses_higher_is_better_direction() -> None:
+    result = compare_relative_paired(
+        {"a": 300.0, "b": 500.0},
+        {"a": 100.0, "b": 200.0},
+        metric="throughput",
+        unit="items/s",
+        beneficial_direction="higher",
+        resamples=200,
+    )
+
+    assert result.improvement_pct == pytest.approx(166.6666666667)
 
 
 def test_paired_difference_not_ci_overlap_and_practical_direction() -> None:

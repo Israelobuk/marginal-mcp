@@ -44,6 +44,7 @@ from marginal.optimization.adaptive import (
     SearchParameter,
     SearchSpace,
 )
+from marginal.optimization.adaptive_experiment import AdaptiveBudget
 from marginal.optimization.constraints import classify_constraints
 from marginal.schemas import (
     AggregateMetric,
@@ -101,6 +102,15 @@ class _SessionBudget(_StrictModel):
         if not math.isfinite(parsed):
             raise ValueError("max_runtime_seconds must be a finite JSON number")
         return parsed
+
+
+class _AdaptiveExperimentBudget(_StrictModel):
+    max_experiments: int = Field(gt=0, le=100_000)
+    max_execution_seconds: float = Field(gt=0, allow_inf_nan=False)
+    max_wallclock_seconds: float = Field(gt=0, allow_inf_nan=False)
+    max_repetitions: int = Field(gt=0, le=10_000)
+    minimum_confidence: float = Field(gt=0, lt=1, allow_inf_nan=False)
+    minimum_expected_improvement_per_second: float = Field(ge=0, allow_inf_nan=False)
 
 
 class _Selection(_StrictModel):
@@ -1149,6 +1159,35 @@ def create_server(
 
     @server.tool(
         description=(
+            "Persist an explainable recommendation for the next approved candidate experiment. "
+            "Select one objective declared by the session; the policy uses normal expected improvement per "
+            "estimated execution second, measured uncertainty, and constraint feasibility. "
+            "It proposes only; call benchmark separately to execute through existing approval "
+            "and budget gates. Estimated cost and observed consumption are returned separately."
+        ),
+        annotations=ToolAnnotations(
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )
+    def suggest_adaptive_experiment(
+        session_id: UUID,
+        objective_metric: Annotated[str, Field(min_length=1)],
+        budget: _AdaptiveExperimentBudget,
+        seed: Annotated[int, Field(ge=0)] = 0,
+    ) -> dict[str, Any]:
+        def operation() -> dict[str, Any]:
+            adaptive_budget = AdaptiveBudget(**budget.model_dump())
+            return orchestrator.suggest_adaptive_experiment(
+                session_id, objective_metric, adaptive_budget, seed=seed
+            )
+
+        return _guard(operation)
+
+    @server.tool(
+        description=(
             "Suggest one finite configuration for a host-approved implementation using its "
             "completed optimization-split evidence. Every point in the typed search space is "
             "checked against the pinned manifest. This returns a prediction only; it does not "
@@ -1346,6 +1385,9 @@ def create_server(
                 "budget": _budget_view(repository, session_id),
                 "candidates": [_model_json(item) for item in candidate_page],
                 "experiments": page_experiments,
+                "adaptive_decisions": repository.list_adaptive_decisions(
+                    session_id, limit=100
+                ),
                 "recommendation": _model_json(recommendation)
                 if recommendation
                 else None,

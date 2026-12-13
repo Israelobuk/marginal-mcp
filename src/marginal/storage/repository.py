@@ -467,6 +467,45 @@ class Repository:
                 self._invalid("stored budget snapshot is invalid")
             return cast(dict[str, object], value)
 
+    def put_adaptive_decision(
+        self, decision_id: UUID, session_id: UUID, payload: dict[str, object]
+    ) -> dict[str, object]:
+        """Append one explainable adaptive recommendation to the session history."""
+        serialized = json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+        )
+        with self.database.transaction() as conn:
+            if not self._exists(conn, "sessions", "session_id", session_id):
+                self._not_found("adaptive decision session was not found")
+            conn.execute(
+                "INSERT INTO adaptive_decisions VALUES (?, ?, current_timestamp, CAST(? AS JSON))",
+                [decision_id, session_id, serialized],
+            )
+        return payload
+
+    def list_adaptive_decisions(
+        self, session_id: UUID, *, limit: int = 100
+    ) -> list[dict[str, object]]:
+        """Read recent adaptive decisions in chronological order."""
+        if not 1 <= limit <= 1000:
+            raise ValueError("adaptive decision page size must be between 1 and 1000")
+        with self.database.transaction(write=False) as conn:
+            if not self._exists(conn, "sessions", "session_id", session_id):
+                self._not_found("adaptive decision session was not found")
+            rows = conn.execute(
+                "SELECT decision_id, CAST(created_at AS VARCHAR), payload FROM adaptive_decisions WHERE session_id = "
+                "? ORDER BY created_at DESC, decision_id DESC LIMIT ?",
+                [session_id, limit],
+            ).fetchall()
+        return [
+            {
+                "decision_id": str(row[0]),
+                "created_at": str(row[1]),
+                "payload": cast(dict[str, object], json.loads(_decode(row[2]))),
+            }
+            for row in reversed(rows)
+        ]
+
     def _get(self, query: str, params: list[object], model: type[T], name: str) -> T:
         with self.database.transaction(write=False) as conn:
             row = conn.execute(query, params).fetchone()

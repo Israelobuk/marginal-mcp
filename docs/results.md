@@ -311,11 +311,17 @@ frontier point and was selected by MCP. All frontier alternatives were
 validated on the independent holdout. The additional per-size latency and
 throughput Pareto sets are in the retained analysis JSON.
 
-Baseline-relative function-latency improvements below compare paired
-measurements. The confidence intervals are 95% seeded block-bootstrap
-intervals over independent input cases; intervals spanning zero are
-inconclusive. Each size has few independent cases, so the intervals remain
-limited even when the direction is clear.
+The table below preserves the point estimates and intervals from the reviewed
+M11 analysis for audit. A post-review mathematical audit found five latency
+intervals whose upper bounds exceed the maximum possible 100% reduction for
+non-negative latency. Those five intervals are withdrawn, not clipped. The
+analysis bundle retains only experiment-level aggregates and cannot reproduce
+the paired per-case ratio bootstrap; therefore the remaining percentage
+intervals and the paired percentage point estimates have not been independently
+recalculated from raw observations. Do not use this table's percentage
+comparisons for confirmatory claims until raw paired observations are retained
+and the analysis is rerun. The persisted experiment aggregates, correctness,
+Pareto and independent holdout results remain available as recorded evidence.
 
 | Workload / size | Candidate | Function latency improvement vs baseline (95% CI) | Function throughput improvement (95% CI) |
 |---|---|---:|---:|
@@ -335,6 +341,15 @@ limited even when the direction is clear.
 | Numerical / 256 intervals | NumPy chunked midpoint | +11.6% [3.6, 41.4] | +14.3% [3.7, 35.3] |
 | Numerical / 4,096 | NumPy chunked midpoint | +86.5% [74.8, 106.9] | +640.5% [601.8, 845.3] |
 | Numerical / 32,768 | NumPy chunked midpoint | +92.2% [90.2, 108.1] | +1,232.3% [1,126.5, 1,517.0] |
+
+The following latency intervals are specifically invalidated by the bound
+check: sorting/8,192 NumPy function latency; SQLite/20,000 Python aggregation
+function latency; numerical/4,096 NumPy chunked midpoint function latency;
+numerical/4,096 NumPy chunked midpoint process latency; and numerical/32,768
+NumPy chunked midpoint function latency. Their original values remain above
+unchanged in `statistical-analysis.json`; the machine-readable audit is
+`m11-relative-analysis-correction.json`. This audit does not replace or edit
+the prior MCP evidence.
 
 Process latency and process throughput were measured and persisted alongside
 worker-only metrics. Process latency includes worker startup/teardown and the
@@ -390,4 +405,24 @@ not OS-enforced resource ceilings. The host enforces the 20/30-second
 per-experiment deadline. Results are from one Windows host, and no P95/P99
 claim is supported.
 
-The merged M11 branch passed GitHub Actions run [#101](https://github.com/Israelobuk/marginal-mcp/actions/runs/49051086650) on both `ubuntu-latest` and `windows-latest`. Both jobs passed locked dependency sync, Ruff check and format, strict mypy, the full coverage-enabled test suite, source/wheel builds, and installed-wheel smoke test. The Linux job also passed the digest-pinned Docker probe. Local Windows reported 317 passed and 5 environment skips; CI exercised the platform-specific checks. M11 acceptance checks are complete. Hold M12 until the owner has reviewed these measured results.
+The M11 branch passed GitHub Actions checks on both `ubuntu-latest` and `windows-latest`, including locked dependency sync, Ruff check and format, strict mypy, the full coverage-enabled test suite, source/wheel builds, installed-wheel smoke test, and the Linux digest-pinned Docker probe. Local Windows reported 317 passed and 5 environment skips. PR #27 was merged to `main` with a merge commit after all four Ubuntu/Windows push and pull-request checks passed. The owner has reviewed and accepted M11. A subsequent audit withdrew the five mathematically impossible latency intervals listed above; the retained aggregate-only MCP readback does not permit a correct paired-ratio reanalysis. The new future-comparison estimator is documented in the code and will not be used to fabricate replacement M11 values. M8 and M10 remain deferred.
+
+## M12 adaptive experimentation status
+
+M12 is in progress on `milestone/m12-cost-aware-adaptive-experimentation`. The MCP decision path applies experiment-count, cumulative charged-execution-time, wall-clock, and per-candidate repetition budgets; persists each choice with rationale, estimated cost, uncertainty, feasibility probability, seed, and budget; and rechecks its execution ceilings at the approved benchmark boundary. It uses cost-normalized expected improvement for one declared primary objective after baseline and initial candidate coverage. Ordinary measured Pareto analysis remains authoritative for all declared objectives.
+
+A controlled, reproducible synthetic policy simulation was run over 12 paired seeds, 8- and 16-arm spaces, two synthetic input scales, and budgets equal to one and two observations per arm. It compares this policy with exhaustive, random, greedy, uniform repetition, and cost-unaware TPE. The complete per-seed runs, independent synthetic holdout observations, and paired bootstrap intervals are retained in [`evidence/m12-adaptive-2026-12-12/controlled-comparison.json`](evidence/m12-adaptive-2026-12-12/controlled-comparison.json); reproduction and limitations are in [`benchmarks/adaptive/README.md`](../benchmarks/adaptive/README.md). At the one-observation-per-arm budget, the adaptive policy covers every candidate and therefore uses the same number of experiments as exhaustive search. At twice that budget, it uses the full larger budget after coverage, while exhaustive stops after one observation per arm. Thus this run establishes no experiment-count or total-cost savings. Some synthetic runs reached feasible or high-quality arms earlier in the seeded order, but those timing results are model-dependent and do not establish real workload improvement. Policy overhead was measured on this Windows host; candidate costs and outcomes were deterministic synthetic values.
+
+For a concrete scenario only, with 16 arms, 4× modeled input scale and a 32-experiment cap, the paired adaptive-minus-exhaustive effect on time to first feasible candidate was −5.25 experiments (95% paired bootstrap CI −5.75 to −4.67); time to a high-quality candidate was −5.00 experiments (CI −6.67 to −3.08). This earlier discovery came with 16 additional experiments (CI 16 to 16), 1.141 additional synthetic execution seconds (CI 1.013 to 1.242), and 7.16 ms additional median optimizer overhead (CI 6.15 to 8.27). The final frontier regret and recovery matched exhaustive in this scenario. These effects describe only the artificial landscape, and the added work makes them unsuitable as a general efficiency claim.
+
+### Actual MCP policy evaluation (December 12, 2026)
+
+The cached Marginal capability was refreshed while retaining the host-owned configuration. A deterministic stdio client queried the active Marginal MCP server and confirmed that the server exposed one approved workload, `sort-v1`, with manifest SHA-256 `1efc7212afef0d70aa54e8d6885864de1df5dfd731d45cf5f2b53f5848ad9df6`, five approved candidate references, eight optimization input cases, exact correctness evaluation and pinned input seed 42. The previously discussed six M11 workload approvals were not present in this live server catalog, so no M11 manifest was changed or executed under a substitute identity.
+
+The corrected actual comparison used the native baseline and all four alternatives (including the incorrect control), six policies (adaptive cost-aware, exhaustive, random, greedy, uniform repetition and cost-unaware TPE), budgets 5 and 10, and three search seeds: 36 sessions total. Each measured 4 repetitions; every session also ran one independent holdout validation. There were 255 benchmark records (225 correct and 30 incorrect-control failures) and 36 confirmed holdouts. The independently selected candidate was native in all 36 sessions; each holdout confirmed that selected baseline. The incorrect implementation remained infeasible. All stored benchmark and holdout experiment IDs matched a fresh `get_session` response for every session; 36 sessions and their adaptive decisions were reread through MCP, and the separate raw measurement analysis used a read-only DuckDB connection. The complete request/response and session records are retained in [`evidence/m12-adaptive-2026-12-12/approved-sort-mcp-comparison.json`](evidence/m12-adaptive-2026-12-12/approved-sort-mcp-comparison.json); fresh readbacks and paired analyses are in [`evidence/m12-adaptive-2026-12-12/actual-policy-analysis.json`](evidence/m12-adaptive-2026-12-12/actual-policy-analysis.json).
+
+All policy sessions used the same host-pinned data seed, so the three search seeds measure policy scheduling variation rather than independent workload datasets. Paired metric comparisons use the eight input-case blocks per session. These are exploratory intervals, not broad workload-generalization estimates. With a budget of 5, adaptive and exhaustive each evaluated five candidates. Adaptive-minus-exhaustive charged execution time was +0.177 s (paired 95% bootstrap CI −0.080 to +0.687; three search seeds); optimizer overhead was +0.115 s (CI +0.112 to +0.118). At budget 10, adaptive used all ten trials while exhaustive stopped after one pass at five: +5 experiments (CI +5 to +5), +2.490 charged seconds (CI +2.248 to +2.844), and +0.302 s optimizer overhead (CI +0.277 to +0.339). The policy therefore demonstrated no savings in this actual study. Across the exhaustive five-trial runs, no alternative showed a supported function-latency improvement over native; the very short sort cases produced large and noisy relative slowdowns for alternatives. The measured Pareto sets varied with seed/order, but native was always MCP's lexicographic selection. No implementation crossover can be established from one pinned dataset seed and eight cases.
+
+The live workload exposes function latency, process latency, CPU seconds and peak RSS only. It has no throughput metric or quality score beyond exact correctness, and its `resource_limits` are empty. CPU and RSS are sampled process-tree observations, not enforced caps; workload/session deadlines and adaptive trial, charged-time, wall-clock and repetition budgets are enforced. The separate process timer includes protocol/startup overhead. The sort workload covers multiple fixture sizes, but available independent blocks do not support a robust size-crossover claim. The report retains negative, failed, noisy and inconclusive observations rather than interpreting them as gains.
+
+This actual run does not satisfy the requested six-workload cross-domain evaluation: the active MCP server offered only `sort-v1`. M12 remains incomplete pending the six approved M11 workloads being visible through the live server, precision-aware stopping for `minimum_confidence`, restart/replay and failure-path verification, and Linux/Windows CI plus GitHub synchronization. Local Windows verification passed after this update: 327 passed, 5 skipped, 80% total branch coverage; Ruff check/format, strict mypy (43 source files), and sdist/wheel builds passed. The GitHub API confirms repository access and the existing base commit, but no M12 remote branch exists; local `git fetch` cannot resolve `github.com`. M8 and M10 remain deferred, and M13 must not begin before review. See [`adaptive-methodology.md`](adaptive-methodology.md) and the evidence README for reproduction details.
