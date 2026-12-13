@@ -6,7 +6,6 @@ import time
 import pytest
 
 from marginal.benchmark.protocol import (
-    DEFAULT_MAX_FRAME_BYTES,
     decode_request,
     decode_response,
     encode_request,
@@ -138,8 +137,13 @@ def test_encoding_rejects_nonfinite_values_and_oversized_frames() -> None:
         decode_request(b'{"version":1}\n', max_frame_bytes=4)
 
 
-def test_frame_limit_default_is_one_mebibyte() -> None:
-    assert DEFAULT_MAX_FRAME_BYTES == 1_048_576
+def test_default_frame_limit_accepts_large_approved_input() -> None:
+    payload = {"data": "x" * (2 * 1_048_576)}
+
+    frame = encode_request("large-input", "run", payload)
+
+    assert len(frame) > 1_048_576
+    assert decode_request(frame).payload == payload
 
 
 def _snapshot(candidate_source: str) -> ApprovedSnapshot:

@@ -1,0 +1,41 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m11-transaction-scoring-inference-v1",
+  "description": "Compare scalar and vectorized logistic inference across batch sizes 1, 16, 128 and 512 on independent synthetic splits.",
+  "adapter": "python",
+  "candidates": {
+    "float64_reference": ["float64_reference.py"],
+    "float32_vectorized": ["float32_vectorized.py"],
+    "float32_scalar": ["float32_scalar.py"],
+    "float64_vectorized": ["float64_vectorized.py"]
+  },
+  "entrypoints": {
+    "float64_reference": "float64_reference.py",
+    "float32_vectorized": "float32_vectorized.py",
+    "float32_scalar": "float32_scalar.py",
+    "float64_vectorized": "float64_vectorized.py"
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "dependencies": ["requirements.txt"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "configurations": {
+    "float64_reference": {},
+    "float32_vectorized": {},
+    "float32_scalar": {},
+    "float64_vectorized": {}
+  },
+  "warmups": 3,
+  "repetitions": 24,
+  "max_repetitions": 96,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 20261212,
+  "allowed_seeds": [20261212],
+  "evaluator": {"type": "classification_batch", "metrics": ["accuracy"]},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s",
+    "accuracy": "ratio"
+  }
+}

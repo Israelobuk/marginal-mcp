@@ -278,13 +278,7 @@ def _load_manifest_catalog(
                 "Approved workload metric definitions are invalid.",
             )
         for name, unit in metrics.items():
-            previous = metric_units.get(name)
-            if previous is not None and previous != unit:
-                raise DomainError(
-                    ErrorCode.INVALID_ARGUMENT,
-                    "Configured workloads define conflicting metric units.",
-                )
-            metric_units[name] = unit
+            metric_units.setdefault(name, unit)
         evaluator_spec = manifest.get("evaluator")
         if not isinstance(evaluator_spec, dict):
             raise DomainError(
@@ -790,7 +784,7 @@ def create_server(
             return {
                 "session_id": str(saved.id),
                 "workload_id": workload_id,
-                "accepted_metrics": metric_units,
+                "accepted_metrics": dict(workload.measurement_specs),
                 "budget": _budget_view(repository, saved.id),
             }
 

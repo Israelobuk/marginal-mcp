@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 PROTOCOL_VERSION = 1
-DEFAULT_MAX_FRAME_BYTES = 1_048_576
+DEFAULT_MAX_FRAME_BYTES = 16 * 1_048_576
 _OPERATIONS = {"handshake", "setup", "run", "teardown"}
 _STATUSES = {"ok", "error"}
 

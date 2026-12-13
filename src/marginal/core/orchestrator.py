@@ -132,7 +132,7 @@ class Orchestrator:
             raise DomainError(
                 ErrorCode.INVALID_ARGUMENT, "New session must start in created state."
             )
-        validate_metrics(session, self.metric_units)
+        validate_metrics(session, workload.measurement_specs)
         with self._lock, self.repository.transaction():
             self.repository.put_workload(workload)
             self.repository.put_session(session)

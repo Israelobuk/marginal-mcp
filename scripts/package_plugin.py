@@ -25,6 +25,7 @@ PACKAGE_PATHS = (
     Path("docs/security.md"),
     Path("skills/marginal"),
     Path("src/marginal"),
+    Path("src/marginal_evaluation"),
     Path("benchmarks"),
 )
 EXCLUDED_PARTS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}

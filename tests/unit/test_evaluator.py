@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from marginal.benchmark.evaluator import (
+    BatchClassificationEvaluator,
     ClassificationEvaluator,
     ExactEvaluator,
     MetricRegistry,
@@ -112,6 +113,19 @@ def test_classification_auc_uses_finite_scores_and_handles_ties() -> None:
     assert "finite numeric scores" in malformed.reason
 
 
+def test_batch_classification_evaluator_flattens_aligned_inference_batches() -> None:
+    evaluator = BatchClassificationEvaluator(metrics=("accuracy",))
+
+    result = evaluator.evaluate_many([[1, 0], [1, 1]], [[1, 0], [0, 1]])
+
+    assert result.correct
+    assert result.metrics == {"accuracy": 0.75}
+    assert result.metric_units == {"accuracy": "ratio"}
+    assert not evaluator.evaluate_many([[1, 0]], [[1]]).correct
+    assert not evaluator.evaluate_many([[]], [[]]).correct
+    assert not evaluator.evaluate_many([[1, [0]]], [[1, 0]]).correct
+
+
 def test_regression_evaluator_reports_error_metrics_and_rejects_bad_values() -> None:
     result = RegressionEvaluator().evaluate_many([1, 2, 3], [1, 3, 2])
 
@@ -129,6 +143,10 @@ def test_evaluator_factory_fails_closed_on_malformed_or_unregistered_metrics() -
     assert isinstance(
         create_evaluator({"type": "classification", "metrics": ["accuracy"]}),
         ClassificationEvaluator,
+    )
+    assert isinstance(
+        create_evaluator({"type": "classification_batch", "metrics": ["accuracy"]}),
+        BatchClassificationEvaluator,
     )
     with pytest.raises(ValueError, match="registered"):
         create_evaluator({"type": "custom", "metrics": ["os_system"]})
@@ -237,7 +255,7 @@ def test_workload_uses_pinned_split_and_stable_seeded_order() -> None:
         case.pair_id for case in second.cases
     ]
     assert len(holdout.cases) == 3
-    assert first.entrypoint == "candidate.py"
+    assert first.entrypoint == "candidate:execute"
     assert first.warmups == 2
 
 

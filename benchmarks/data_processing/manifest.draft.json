@@ -1,0 +1,39 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m11-transaction-event-aggregation-v1",
+  "description": "Compare batch JSONL parsing, date and region filtering, and integer-cent aggregation across three input sizes.",
+  "adapter": "python",
+  "candidates": {
+    "materialized": ["materialized.py"],
+    "fused": ["fused.py"],
+    "chunked": ["chunked.py"],
+    "sorted_groups": ["sorted_groups.py"]
+  },
+  "entrypoints": {
+    "materialized": "materialized.py",
+    "fused": "fused.py",
+    "chunked": "chunked.py",
+    "sorted_groups": "sorted_groups.py"
+  },
+  "candidate_metadata": {
+    "materialized": {"description": "Baseline: parse and materialize all rows, filter into a second list, then aggregate."},
+    "fused": {"description": "Single-pass parse, filter, and scalar aggregation without intermediate row lists."},
+    "chunked": {"description": "Parse and aggregate bounded 256-row batches, merging batch partials."},
+    "sorted_groups": {"description": "Materialize qualifying records, sort by region, then aggregate contiguous groups."}
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "configurations": {"materialized": {}, "fused": {}, "chunked": {}, "sorted_groups": {}},
+  "warmups": 2,
+  "repetitions": 8,
+  "max_repetitions": 32,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 20261212,
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}

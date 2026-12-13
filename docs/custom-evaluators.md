@@ -8,6 +8,7 @@ An evaluator defines correctness or task quality for candidate outputs. It is pa
 | --- | --- | --- |
 | `exact` | Compare nested JSON values, optionally allowing numeric error | `abs_tolerance`, `rel_tolerance` (both nonnegative; default `0`) |
 | `classification` | Compare aligned labels or scores with registered classification measures | Optional `metrics` list and scalar `positive_label` (default `1`) |
+| `classification_batch` | Flatten aligned per-case label batches and score each example with classification measures | Optional `metrics` list and scalar `positive_label` (default `1`) |
 | `regression` | Compare aligned finite numeric values with registered regression measures | Optional `metrics` list |
 | `custom` | Select host-registered metric IDs and scalar JSON options | Required `metrics` list and optional scalar-valued `options` object |
 

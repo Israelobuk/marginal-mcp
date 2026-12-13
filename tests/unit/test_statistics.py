@@ -90,6 +90,18 @@ def test_block_bootstrap_warns_when_only_one_block() -> None:
     assert result.warnings
 
 
+def test_block_bootstrap_supports_unequal_repetition_counts_per_case() -> None:
+    result = bootstrap_interval(
+        [1.0, 2.0, 3.0, 10.0, 11.0],
+        block_ids=["case-a", "case-a", "case-a", "case-b", "case-b"],
+        resamples=100,
+        seed=42,
+    )
+
+    assert result.method == "seeded percentile block bootstrap"
+    assert result.lower <= result.estimate <= result.upper
+
+
 def test_paired_difference_not_ci_overlap_and_practical_direction() -> None:
     baseline = {str(i): float(i) for i in range(12)}
     candidate = {str(i): float(i) - 3 for i in range(12)}

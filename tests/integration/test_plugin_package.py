@@ -64,6 +64,7 @@ def test_plugin_archive_has_runtime_and_excludes_host_data(tmp_path: Path) -> No
     assert "LICENSE" in names
     assert "skills/marginal/SKILL.md" in names
     assert "src/marginal/storage/migrations/001_initial.sql" in names
+    assert "src/marginal_evaluation/__init__.py" in names
     assert "benchmarks/algorithms/manifest.json" in names
     assert "benchmarks/inference/manifest.json" in names
     assert not any(name.endswith((".duckdb", ".wal", ".pyc")) for name in names)

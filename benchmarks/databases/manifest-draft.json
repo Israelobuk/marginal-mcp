@@ -1,0 +1,45 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m11-sqlite-region-aggregation-v1",
+  "description": "Compare unindexed and indexed SQLite aggregation with a Python scan on separate seeded datasets and three table sizes.",
+  "adapter": "python",
+  "candidates": {
+    "table_scan": ["table_scan.py"],
+    "region_index": ["region_index.py"],
+    "covering_index": ["covering_index.py"],
+    "python_aggregate": ["python_aggregate.py"]
+  },
+  "entrypoints": {
+    "table_scan": "table_scan.py",
+    "region_index": "region_index.py",
+    "covering_index": "covering_index.py",
+    "python_aggregate": "python_aggregate.py"
+  },
+  "candidate_metadata": {
+    "table_scan": {"description": "Baseline: rebuild an in-memory table and query without an index."},
+    "region_index": {"description": "Create a single-column region index before the query."},
+    "covering_index": {"description": "Create a composite region and amount covering index before the query."},
+    "python_aggregate": {"description": "Filter and aggregate the input records directly in Python."}
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "configurations": {
+    "table_scan": {},
+    "region_index": {},
+    "covering_index": {},
+    "python_aggregate": {}
+  },
+  "warmups": 2,
+  "repetitions": 12,
+  "max_repetitions": 48,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 20261212,
+  "allowed_seeds": [20261212],
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}

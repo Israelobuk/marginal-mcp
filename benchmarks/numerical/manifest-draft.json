@@ -1,0 +1,43 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m11-numerical-integration-v1",
+  "description": "Compare scalar, compensated, chunked-vectorized and trapezoid quadrature across independently seeded intervals and resolutions.",
+  "adapter": "python",
+  "candidates": {
+    "baseline_midpoint": ["baseline_midpoint.py"],
+    "compensated_midpoint": ["compensated_midpoint.py"],
+    "numpy_chunked_midpoint": ["numpy_chunked_midpoint.py"],
+    "trapezoid": ["trapezoid.py"]
+  },
+  "entrypoints": {
+    "baseline_midpoint": "baseline_midpoint.py",
+    "compensated_midpoint": "compensated_midpoint.py",
+    "numpy_chunked_midpoint": "numpy_chunked_midpoint.py",
+    "trapezoid": "trapezoid.py"
+  },
+  "data": ["optimization.json", "holdout.json"],
+  "dependencies": ["requirements.txt"],
+  "splits": {
+    "optimization": "optimization.json",
+    "holdout": "holdout.json"
+  },
+  "configurations": {
+    "baseline_midpoint": {},
+    "compensated_midpoint": {},
+    "numpy_chunked_midpoint": {},
+    "trapezoid": {}
+  },
+  "warmups": 3,
+  "repetitions": 16,
+  "max_repetitions": 64,
+  "resource_limits": {"max_runtime_seconds": 30.0},
+  "seed": 20261212,
+  "allowed_seeds": [20261212],
+  "evaluator": {"type": "exact", "abs_tolerance": 0.000005},
+  "metrics": {
+    "function_latency_ms": "ms",
+    "process_latency_ms": "ms",
+    "peak_rss_bytes": "bytes",
+    "cpu_seconds": "s"
+  }
+}
