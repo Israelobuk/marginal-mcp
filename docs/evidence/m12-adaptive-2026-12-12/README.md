@@ -158,7 +158,7 @@ persisted result without a second execution.
 Final local Windows checks passed: 335 tests, 5 skipped, 80% branch coverage;
 Ruff check/format; strict mypy for 43 package sources; sdist and wheel builds;
 and an installed-wheel CLI smoke test. The local Docker Desktop daemon was not
-running, but GitHub Actions run [#115](https://github.com/Israelobuk/marginal-mcp/actions/runs/49141305162)
+running, but GitHub Actions run [#117](https://github.com/Israelobuk/marginal-mcp/actions/runs/49142232633)
 passed on Ubuntu and Windows. Linux completed the digest-pinned Docker probe;
 both platforms completed tests, builds, and installed-wheel smoke. No new
 datasets or host approvals were used. Earlier paragraphs saying M12 remains

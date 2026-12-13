@@ -828,8 +828,8 @@ The final controlled evidence is retained in `docs/evidence/m12-adaptive-2026-12
 - [x] Evaluate actual MCP behavior across six approved workloads and preserve deterministic readbacks and holdouts.
 - [x] Record the explicit deferral of EHVI and joint-posterior acquisition; add no heavy optimization dependency.
 - [x] Run final Windows quality gates, source/wheel builds, and installed-wheel smoke; local Windows Docker probe is unavailable because the Docker daemon is stopped. Final CI must run the Linux Docker probe.
-- [x] Synchronize this branch with current `main` through a normal merge and push, without rewriting remote history; final Linux/Windows CI run #115 passed, including the Linux digest-pinned Docker probe.
+- [x] Synchronize this branch with current `main` through a normal merge and push, without rewriting remote history; final Linux/Windows CI run #117 passed, including the Linux digest-pinned Docker probe.
 
-Final local Windows verification: 335 passed, 5 skipped, 80% branch coverage; Ruff check/format and strict mypy (43 package source files) passed; source/wheel build and installed-wheel CLI smoke passed. GitHub Actions run #115 passed on Ubuntu and Windows; Linux ran the digest-pinned Docker probe and both platforms completed tests, builds, and installed-wheel smoke.
+Final local Windows verification: 335 passed, 5 skipped, 80% branch coverage; Ruff check/format and strict mypy (43 package source files) passed; source/wheel build and installed-wheel CLI smoke passed. GitHub Actions run [#117](https://github.com/Israelobuk/marginal-mcp/actions/runs/49142232633) passed on Ubuntu and Windows; Linux ran the digest-pinned Docker probe and both platforms completed tests, builds, and installed-wheel smoke.
 
 M8 learned performance models and M10 controlled agent evaluation remain deferred. Do not start M13 until the owner reviews the final M12 report.
