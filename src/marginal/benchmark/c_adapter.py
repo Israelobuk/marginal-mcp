@@ -332,7 +332,9 @@ class CAdapter:
         if version_status != 0 or actual_version != expected_version:
             raise DomainError(
                 ErrorCode.NOT_APPROVED,
-                "Installed C compiler identity differs from the approved version",
+                "Installed C compiler identity differs from the approved version "
+                f"(status={version_status}, expected={expected_version!r}, "
+                f"actual={actual_version!r})",
             )
         source_path = self._root.joinpath(*posix.parts)
         source_path.parent.mkdir(parents=True, exist_ok=True)
