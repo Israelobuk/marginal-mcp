@@ -277,7 +277,7 @@ async def analyze(config: Path, source: Path, output: Path) -> None:
         for policy in policies:
             policy_runs = [by_scenario[(seed, budget, policy)] for seed in seeds]
             frontier_recovery: list[float] = []
-            regret: list[float] = []
+            hypervolume_delta: list[float] = []
             high_quality_steps: list[int | None] = []
             for run, oracle in zip(policy_runs, exhaustive_runs, strict=True):
                 own = _metric_points(run)
@@ -291,7 +291,7 @@ async def analyze(config: Path, source: Path, output: Path) -> None:
                     max(point["function_latency_ms"] for point in truth.values()) * 1.1,
                     max(point["peak_rss_bytes"] for point in truth.values()) * 1.1,
                 )
-                regret.append(
+                hypervolume_delta.append(
                     _hypervolume(truth, reference) - _hypervolume(own, reference)
                 )
                 best = min(point["function_latency_ms"] for point in truth.values())
@@ -312,7 +312,9 @@ async def analyze(config: Path, source: Path, output: Path) -> None:
             summaries[f"{policy};budget={budget}"] = {
                 "paired_search_seeds": len(seeds),
                 "mean_frontier_recovery_fraction": statistics.fmean(frontier_recovery),
-                "mean_hypervolume_regret": statistics.fmean(regret),
+                "mean_hypervolume_exhaustive_minus_policy": statistics.fmean(
+                    hypervolume_delta
+                ),
                 "high_quality_discovery_experiments_by_seed": high_quality_steps,
                 "mean_high_quality_discovery_experiments": (
                     statistics.fmean(
@@ -361,6 +363,7 @@ async def analyze(config: Path, source: Path, output: Path) -> None:
                 "host_pinned_workload_seed": 42,
                 "search_seed_count": len(seeds),
                 "confidence_note": "Paired intervals are exploratory with three optimizer seeds and one pinned workload input seed. Independent bootstrap blocks are input case IDs within each experiment.",
+                "hypervolume_note": "The signed difference is exhaustive one-pass hypervolume minus policy hypervolume on noisy observed estimates, using the exhaustive sample's reference point. It is not true frontier regret and may be negative when the policy's repeated estimates exceed the one-pass noisy reference.",
                 "summaries": summaries,
                 "paired_effects_vs_exhaustive": paired_effects,
                 "runs": report["runs"],

@@ -111,6 +111,9 @@ class _AdaptiveExperimentBudget(_StrictModel):
     max_repetitions: int = Field(gt=0, le=10_000)
     minimum_confidence: float = Field(gt=0, lt=1, allow_inf_nan=False)
     minimum_expected_improvement_per_second: float = Field(ge=0, allow_inf_nan=False)
+    exploration_mode: Literal["full_coverage", "budgeted_subset"] = "full_coverage"
+    exploration_candidate_limit: int | None = Field(default=None, gt=0, le=100_000)
+    minimum_practical_improvement: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
 
 class _Selection(_StrictModel):
@@ -1160,8 +1163,10 @@ def create_server(
     @server.tool(
         description=(
             "Persist an explainable recommendation for the next approved candidate experiment. "
-            "Select one objective declared by the session; the policy uses normal expected improvement per "
-            "estimated execution second, measured uncertainty, and constraint feasibility. "
+            "Select one objective declared by the session; full_coverage preserves exhaustive "
+            "candidate coverage, while budgeted_subset explores only up to an explicit candidate cap "
+            "and leaves the rest untested. Repetition proposals use confidence-adjusted normal "
+            "expected improvement per estimated execution second and constraint feasibility. "
             "It proposes only; call benchmark separately to execute through existing approval "
             "and budget gates. Estimated cost and observed consumption are returned separately."
         ),

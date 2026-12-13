@@ -576,6 +576,7 @@ class Orchestrator:
                     return None, None
                 estimates = [item.estimate for item in summaries]
                 estimate = sum(estimates) / len(estimates)
+                standard_error: float | None
                 if len(estimates) > 1:
                     variance = sum((value - estimate) ** 2 for value in estimates) / (
                         len(estimates) - 1
@@ -594,7 +595,7 @@ class Orchestrator:
                         and item.upper_bound is not None
                         and z_value is not None
                         and z_value > 0
-                        else 0.0
+                        else None
                     )
                 return estimate, standard_error
 
@@ -659,6 +660,9 @@ class Orchestrator:
                 max_repetitions=budget.max_repetitions,
                 minimum_confidence=budget.minimum_confidence,
                 minimum_expected_improvement_per_second=budget.minimum_expected_improvement_per_second,
+                exploration_mode=budget.exploration_mode,
+                exploration_candidate_limit=budget.exploration_candidate_limit,
+                minimum_practical_improvement=budget.minimum_practical_improvement,
             )
             elapsed_wallclock = 0.0
             if history:
@@ -709,7 +713,10 @@ class Orchestrator:
                 "adaptive_started_at": started_at,
                 "configuration": {
                     "seed": seed,
-                    "policy": "normal expected improvement per estimated cost",
+                    "policy": (
+                        f"{budget.exploration_mode}; confidence-adjusted normal "
+                        "expected improvement per estimated cost"
+                    ),
                 },
                 "is_prediction": decision.action == "repeat",
                 "empirically_validated": False,

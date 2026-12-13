@@ -46,3 +46,11 @@ They do not execute the six M11 cross-domain workloads. The host pins input
 seed 42; the study has eight input-case blocks and four repetitions per
 benchmark. The metric contract has no throughput metric or numeric CPU/RSS
 limits. See the evidence README for measured outcomes and inference limits.
+
+## M12 configuration recovery status
+
+The actual-MCP policy harness must use the current host-approved configuration supplied with `--config`; a previous isolated one-workload file is stale and must not be used to claim approval visibility. The active server has verified all six unchanged M11 pins plus sort-v1. See [`../../docs/results.md`](../../docs/results.md) for the correction and retained raw M11 reanalysis. The adaptive MCP API now supports default full coverage and explicit capped subset exploration, affordable proposals, and a normal-model confidence adjustment. The prior sort-only study is not cross-domain evidence. Six-workload policy evaluation, validated Pareto-oriented acquisition justification, interrupted/concurrent recovery checks and final cross-platform CI remain open. Do not describe M12 as complete.
+
+### Actual-MCP evaluation update
+
+The current seven-pin host-approved configuration was used for a fresh actual-MCP sort-only policy comparison. Six policies, two budgets and three policy seeds produced 36 sessions, 255 benchmark records, and 36 confirmed holdouts; each persisted session was re-read through MCP. Adaptive matched exhaustive trial count at budget 5 but used +0.062 charged seconds and +0.122 seconds optimizer overhead. At budget 10 it used five extra trials and +3.155 charged seconds, with +0.354 seconds optimizer overhead. Adaptive frontier recovery was lower than exhaustive at both budgets. All 36 selections were native and holdout-confirmed. Three alternatives were slower on function latency; the exact-correctness negative control failed. CPU and RSS were sampled, and the sort workload has no throughput metric or numeric resource caps. Three policy seeds share a pinned input seed. The signed hypervolume difference is against the noisy exhaustive one-pass sample, not true frontier regret. See the fresh readback and correction in `docs/results.md`; these results do not cover the six other approved workloads.

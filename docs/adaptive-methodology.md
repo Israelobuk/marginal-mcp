@@ -2,36 +2,51 @@
 
 ` suggest_adaptive_experiment` creates an inspectable next-step proposal for
 registered, host-approved candidates. The first action is always the declared
-baseline; the policy then covers each unevaluated candidate. After initial
-coverage it can allocate additional repetitions using normal expected
-improvement per estimated execution second, multiplied by the estimated
-probability of satisfying declared constraints. A correctness failure sets
-feasibility to zero. Repeated experiment aggregates estimate within-session
-mean and standard error; for a single aggregate, its declared confidence
-interval supplies a normal approximation. Cost is the median observed charged
-runtime, or an explicitly identified session-budget fallback when no runtime
-has been measured.
+baseline. `full_coverage` (the default) continues to cover all approved
+candidates before allocating repetitions. `budgeted_subset` is an explicit
+alternative that caps the number of distinct candidates measured; candidates
+left beyond that cap remain untested and unknown. It does not infer that an
+untested implementation is poor. Repetitions use normal expected improvement
+per estimated execution second, multiplied by the estimated feasibility
+probability. Incorrect candidates have zero feasibility. Missing constraint
+observations remain unknown and receive no invented probability. Cost is the
+median observed charged runtime, or an explicitly identified session-budget
+fallback when no runtime has been measured.
 
 This is a finite candidate-arm policy. It assumes approximately normal
-uncertainty, independent candidate observations, and that confidence intervals
-are meaningful for the metric. It does not learn performance across workloads
-or environments. The primary session objective drives the scalar acquisition;
-the regular `optimize` operation still constructs a Pareto frontier over all
-declared objectives from measured results. The policy performs full initial
-candidate coverage and therefore does not yet prune unmeasured candidates.
-It should not be described as a multiobjective EHVI optimizer or as a proven
-reduction in total experiment count.
+uncertainty and independent experiment aggregates with meaningful declared
+intervals. `minimum_confidence` is used in a Bonferroni adjustment over the
+finite candidate-by-repetition look family. A candidate is treated as having
+no practically meaningful possible improvement only when its confidence
+adjusted upper improvement bound is at or below
+`minimum_practical_improvement`. This is not an anytime-valid interval for
+arbitrary non-normal or dependent observations; the normality and independence
+assumptions must be checked for each workload. A zero or unavailable standard
+error is not evidence that the true value is known exactly; if objective
+uncertainty is unavailable, the policy recommends another independent run
+instead of computing a confidence-based score. The response keeps the nominal
+confidence target, adjusted interval width, probability of meaningful
+improvement, feasibility probability, expected improvement, cost-normalized
+score, and remaining budget in separate fields. The policy does not learn
+performance across workloads or environments.
 
-The adaptive budget is stored on the first decision and cannot be changed for
-that session. It bounds total experiments, cumulative charged execution time,
-wall-clock time from the first adaptive decision, and repetitions per candidate.
-The orchestrator checks those limits again at the benchmark execution boundary
-and caps each experiment deadline by remaining adaptive time. Existing session
-budgets remain an additional limit. CPU and RSS are sampled observations;
-these budgets do not enforce CPU or memory ceilings. `minimum_confidence` is
-retained in the policy configuration, while the current Gaussian approximation
-uses each observation's declared interval level. Confidence target and interval
-precision are distinct, so a separate minimum-width stopping rule remains open.
+The selected, declared primary objective drives the current scalar acquisition.
+The regular `optimize` operation constructs a Pareto frontier over every
+declared objective after measurements are collected. The adaptive acquisition
+does not implement EHVI or model Pareto dominance uncertainty. A finite-arm,
+single-objective rule is the smaller domain-agnostic method currently
+implemented; whether it is useful across objectives remains an empirical M12
+question, not an established result.
+
+The adaptive budget, including exploration mode/cap and practical improvement
+threshold, is stored on the first decision and cannot be changed for that
+session. It bounds experiment count, cumulative charged execution time,
+wall-clock time from the first adaptive decision, and repetitions per
+candidate. These are hard session and host execution limits. Candidate cost is
+only an admission estimate; it does not guarantee an experiment will fit. CPU
+and RSS are sampled observations and are not enforced ceilings. Remaining
+budget is checked for every exploration and repetition proposal, so an
+unaffordable expensive choice does not hide a cheaper eligible one.
 
 All proposals are persisted as append-only decision records with the seed,
 budget, selected candidate, acquisition inputs/score, estimated cost,

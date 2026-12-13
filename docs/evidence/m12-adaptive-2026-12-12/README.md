@@ -86,8 +86,14 @@ enforced. Three search seeds vary policy scheduling, not the workload data.
 Intervals are exploratory and do not establish cross-dataset benefit. All
 negative, failed and inconclusive results remain in the evidence files.
 
-This run satisfies actual-server evaluation on an approved workload, but not
-the six-workload M11 cross-domain evaluation. M12 remains incomplete pending
-those six approvals becoming visible to the live server, precision-aware
-stopping, decision replay/restart and failure-path checks, final local checks,
-and cross-platform CI/GitHub synchronization.
+This earlier 36-session study used a stale isolated one-workload config. It remains preserved unchanged but is not evidence that the six M11 approvals were absent. The active-config correction and fresh sort-only run are recorded below.
+
+## Active host-config correction and fresh actual-MCP rerun
+
+The original host-approved config was restored without modification. A doctor check and deterministic MCP listing verified all seven valid workload pins, including all six M11 fingerprints. The earlier 36-session report above remains a separate sort-only run with the stale isolated config.
+
+A new deterministic actual-MCP run used the original seven-pin config for sort-v1: six policies, two budgets, three policy seeds, 36 sessions, 255 benchmark records (225 correct, 30 incorrect-control failures), and 36 independent holdouts. All 36 session experiment sets were verified by fresh `get_session`; 30 candidate comparisons were available, and raw measurement analysis used DuckDB read-only. The new run and corrected readback are `actual-policy-study-active-config.json` and `actual-policy-readback-active-config-corrected.json`.
+
+At budget 5, adaptive and exhaustive both used five trials. Adaptive charged +0.062 seconds (paired 95% CI +0.001 to +0.169) and optimizer overhead +0.122 seconds (CI +0.110 to +0.133). At budget 10, adaptive used five extra trials and +3.155 charged seconds (CI +2.811 to +3.438); optimizer overhead was +0.354 seconds (CI +0.341 to +0.366). Frontier recovery was lower for adaptive at both budgets. Native was selected and holdout-confirmed in all sessions. The greedy policy repeated native and did not measure alternatives. Three correct alternatives were slower on function latency across all three seeds; the wrong control failed correctness. There is no throughput metric or numeric CPU/RSS cap, and the fixed input seed means the three search seeds are not independent datasets.
+
+The corrected readback names its hypervolume value as the signed exhaustive-one-pass-minus-policy difference on noisy in-sample points. It is not true regret and can be negative. The six other approved workloads are now visible through the actual MCP server, but this remains a sort-only M12 study and does not complete cross-domain policy evaluation. M12 is incomplete.

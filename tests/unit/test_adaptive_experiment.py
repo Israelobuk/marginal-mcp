@@ -95,6 +95,10 @@ def test_cost_aware_policy_prefers_more_improvement_per_second() -> None:
     assert decision.candidate_id == "cheap"
     assert decision.action == "repeat"
     assert decision.acquisition_score is not None and decision.acquisition_score > 0
+    assert decision.confidence_level == 0.95
+    assert decision.objective_confidence_interval_width is not None
+    assert decision.objective_confidence_interval_width > 0
+    assert decision.probability_meaningful_improvement is not None
 
 
 def test_adaptive_policy_rejects_incorrect_candidates_and_respects_constraints() -> (
@@ -147,3 +151,111 @@ def test_adaptive_policy_stops_at_each_budget_limit(
 def test_adaptive_budget_rejects_invalid_limits() -> None:
     with pytest.raises(ValueError, match="wallclock"):
         _budget(max_wallclock_seconds=float("inf"))
+
+
+def test_budgeted_exploration_can_leave_approved_candidates_untested() -> None:
+    budget = _budget(exploration_mode="budgeted_subset", exploration_candidate_limit=2)
+    arms = (
+        _arm("base", baseline=True, value=10.0),
+        _arm("measured", repetitions=1, value=8.0),
+        _arm("untested-a", repetitions=0, value=None, correct=None, cost=()),
+        _arm("untested-b", repetitions=0, value=None, correct=None, cost=()),
+    )
+    decision = recommend_experiment(
+        arms,
+        objective_direction="minimize",
+        constraint_limits=(),
+        budget=budget,
+        used_experiments=2,
+        used_execution_seconds=2.0,
+        elapsed_wallclock_seconds=2.0,
+        fallback_cost_seconds=1.0,
+        seed=8,
+    )
+    assert decision.action != "explore"
+    assert "untested" not in decision.rationale.lower()
+
+
+def test_exploration_skips_unaffordable_arm_for_cheaper_affordable_arm() -> None:
+    arms = (
+        _arm("base", baseline=True, value=10.0),
+        _arm("expensive", repetitions=0, value=None, correct=None, cost=(12.0,)),
+        _arm("affordable", repetitions=0, value=None, correct=None, cost=(2.0,)),
+    )
+    decision = recommend_experiment(
+        arms,
+        objective_direction="minimize",
+        constraint_limits=(),
+        budget=_budget(max_execution_seconds=5.0),
+        used_experiments=1,
+        used_execution_seconds=2.0,
+        elapsed_wallclock_seconds=2.0,
+        fallback_cost_seconds=1.0,
+    )
+    assert decision.candidate_id == "affordable"
+    assert decision.estimated_cost_seconds == 2.0
+
+
+def test_incumbent_remains_a_valid_candidate_after_repetition_limit() -> None:
+    arms = (
+        _arm("base", baseline=True, value=10.0, standard_error=0.0),
+        _arm("best-exhausted", repetitions=5, value=1.0, standard_error=0.0),
+        _arm("worse", repetitions=1, value=3.0, standard_error=2.0),
+    )
+    decision = recommend_experiment(
+        arms,
+        objective_direction="minimize",
+        constraint_limits=(),
+        budget=_budget(minimum_expected_improvement_per_second=0.2),
+        used_experiments=7,
+        used_execution_seconds=7.0,
+        elapsed_wallclock_seconds=7.0,
+        fallback_cost_seconds=1.0,
+    )
+    assert decision.action == "stop"
+
+
+def test_invalid_constraint_uncertainty_is_rejected() -> None:
+    arm = _arm("base", baseline=True)
+    invalid = ArmEvidence(
+        arm.candidate_id,
+        arm.baseline,
+        arm.repetitions,
+        arm.correctness_passed,
+        arm.objective_estimate,
+        arm.objective_standard_error,
+        (("memory", 1.0, float("nan")),),
+        arm.measured_cost_seconds,
+    )
+    with pytest.raises(ValueError, match="constraint observations"):
+        recommend_experiment(
+            (invalid,),
+            objective_direction="minimize",
+            constraint_limits=(("memory", "<=", 5.0),),
+            budget=_budget(),
+            used_experiments=1,
+            used_execution_seconds=1.0,
+            elapsed_wallclock_seconds=1.0,
+            fallback_cost_seconds=1.0,
+        )
+
+
+def test_missing_objective_uncertainty_requests_another_run() -> None:
+    arms = (
+        _arm("base", baseline=True, value=10.0, standard_error=None),
+        _arm("candidate", value=9.0, standard_error=0.1),
+    )
+    decision = recommend_experiment(
+        arms,
+        objective_direction="minimize",
+        constraint_limits=(),
+        budget=_budget(),
+        used_experiments=2,
+        used_execution_seconds=2.0,
+        elapsed_wallclock_seconds=2.0,
+        fallback_cost_seconds=1.0,
+    )
+    assert decision.action == "repeat"
+    assert decision.candidate_id == "base"
+    assert decision.uncertainty is None
+    assert "uncertainty is unavailable" in decision.rationale
