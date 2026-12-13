@@ -53,7 +53,11 @@ def _landscape(candidate_count: int, input_scale: float) -> list[dict[str, float
 
 
 def _observation(
-    truth: dict[str, float], seed: int, candidate: int, repeat: int
+    truth: dict[str, float],
+    seed: int,
+    candidate: int,
+    repeat: int,
+    noise_scale: float = 1.0,
 ) -> dict[str, float]:
     raw: dict[str, list[float]] = {"latency": [], "memory": [], "quality": []}
     for case in range(4):
@@ -61,12 +65,26 @@ def _observation(
             seed * 1_000_003 + candidate * 10_007 + repeat * 101 + case * 17
         )
         raw["latency"].append(
-            max(1e-6, rng.gauss(truth["latency"], truth["latency"] * 0.12))
+            max(
+                1e-6,
+                rng.gauss(truth["latency"], truth["latency"] * 0.12 * noise_scale),
+            )
         )
         raw["memory"].append(
-            max(1e-6, rng.gauss(truth["memory"], truth["memory"] * 0.08))
+            max(
+                1e-6,
+                rng.gauss(truth["memory"], truth["memory"] * 0.08 * noise_scale),
+            )
         )
-        raw["quality"].append(min(1.0, max(0.0, rng.gauss(truth["quality"], 0.025))))
+        raw["quality"].append(
+            min(
+                1.0,
+                max(
+                    0.0,
+                    rng.gauss(truth["quality"], 0.025 * noise_scale),
+                ),
+            )
+        )
     result = {key: statistics.fmean(values) for key, values in raw.items()}
     for key, values in raw.items():
         result[f"{key}_se"] = statistics.stdev(values) / math.sqrt(len(values))
@@ -236,10 +254,11 @@ def _run_one(
     seed: int,
     budget: int,
     input_scale: float,
+    noise_scale: float = 1.0,
 ) -> dict[str, Any]:
     observations: list[list[dict[str, float]]] = [[] for _ in truth]
     policy_seconds = 0.0
-    observations[0].append(_observation(truth[0], seed, 0, 0))
+    observations[0].append(_observation(truth[0], seed, 0, 0, noise_scale))
     order: list[int] = [0]
     if policy == "exhaustive":
         order.extend(range(1, len(truth)))
@@ -260,13 +279,17 @@ def _run_one(
             order.append(candidate)
             observations[candidate].append(
                 _observation(
-                    truth[candidate], seed, candidate, len(observations[candidate])
+                    truth[candidate],
+                    seed,
+                    candidate,
+                    len(observations[candidate]),
+                    noise_scale,
                 )
             )
     for candidate in order[: len(truth)]:
         if not observations[candidate]:
             observations[candidate].append(
-                _observation(truth[candidate], seed, candidate, 0)
+                _observation(truth[candidate], seed, candidate, 0, noise_scale)
             )
 
     measured_frontier = [
@@ -310,7 +333,7 @@ def _run_one(
     holdout_rows = [
         {
             "candidate_index": index,
-            **_observation(truth[index], seed + 900_001, index, 0),
+            **_observation(truth[index], seed + 900_001, index, 0, noise_scale),
         }
         for index in holdout_ids
     ]

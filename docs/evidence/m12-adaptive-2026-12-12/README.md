@@ -107,3 +107,12 @@ The first sorting session setup had a throughput-unit mismatch (`values/s` inste
 Within-session candidate effects use paired seeded 95% block-bootstrap intervals over repeated cases. Two policy seeds and one pinned dataset seed per workload do not support a reliable policy-level confidence interval. Full coverage used the same experiment count as fixed order at matched budgets and showed no consistent cost savings. CPU/RSS are sampled, while the host runtime deadline and session budgets are enforced. SQLite function time combines initialization/loading, optional index creation and query execution; process time includes protocol overhead.
 
 The actual-MCP study leaves M12 incomplete. It does not test independent dataset seeds, broader large candidate spaces or the requested variety of artificial landscapes. Scalar acquisition still prioritizes function latency; no EHVI or constraint-aware multiobjective acquisition is implemented. Interruption/recovery, active reservation restart, concurrent duplicate prevention, and the complete failure-path matrix remain unverified. See the analysis for candidate-level paired effects, estimated frontiers, selected arms and holdout measurements.
+## Synthetic landscape and scale matrix
+
+`m12_scenario_matrix.py` complements the smaller twelve-seed synthetic policy study. It uses six matched seeds per condition, 4/16/64 arms, baseline-dominant/superior-alternative/Pareto-tradeoff/infeasible-trap landscapes, stable/noisy observations, heterogeneous candidate costs and N/2N budgets. It compares adaptive cost-aware, exhaustive, random and greedy policies. It is a deterministic simulation only; no candidate code is run. Reproduce with:
+
+```powershell
+uv run --locked --extra adaptive python -m benchmarks.adaptive.m12_scenario_matrix --seeds 6 --output docs/evidence/m12-adaptive-2026-12-12/scenario-matrix.json
+```
+
+The retained output has 1,152 policy runs and 288 paired 95% bootstrap effects. Across 48 matched conditions, adaptive achieved no statistically supported experiment-count or synthetic-cost reduction versus exhaustive (22 conditions favored exhaustive; 26 were tied or inconclusive). Optimizer overhead was higher for adaptive in all 48. Frontier regret/recovery differed with an interval favoring adaptive in one condition; 47 remained inconclusive. Time to first feasible was inconclusive in all 48. See `scenario-matrix.md`; do not generalize these artificial results to the six host-approved workloads.
