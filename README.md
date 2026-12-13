@@ -18,7 +18,7 @@ Adaptive acquisition uses confidence-adjusted normal expected improvement per es
 
 The six-workload MCP study and 1,152-run synthetic matrix show no consistent experiment-count, execution-cost, or Pareto-quality advantage over simpler policies. In the synthetic matrix, adaptive had no interval-supported experiment or modeled-cost savings over exhaustive across 48 matched conditions; optimizer overhead was higher in all 48. In the actual MCP comparison, full-coverage adaptive used the same trial counts as fixed order and showed no consistent charged-cost savings. These outcomes do not establish synthetic improvements on real workloads. Policy-level uncertainty is limited by two policy seeds and one host-pinned data seed per workload. Adaptive remains optional, and no adaptive-superiority claim is made. See [measured results and limitations](docs/results.md), the [adaptive method](docs/adaptive-methodology.md), the [MCP API](docs/mcp-api.md), and the retained [M12 evidence](docs/evidence/m12-adaptive-2026-12-12/).
 
-M8 learned performance models and the M10 controlled agent pilot remain deferred. M13 has not started and requires owner review of the final M12 report.
+M12 is technically complete at this scope. M8 learned performance models and the M10 controlled agent pilot remain deferred. M13 has not started and requires owner review of the final M12 report.
 
 M9's approved workload discovery and demonstrations are documented in [the M9 guide](examples/m9/README.md). M11's six approved workloads, corrected raw-data analysis, Pareto results, and limitations are in [measured results](docs/results.md) and the [M11 evidence](docs/evidence/m11-results-2026-12-12/).
 

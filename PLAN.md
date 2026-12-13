@@ -1,7 +1,7 @@
 # Marginal — Master Development Plan
 
 **Version:** 1.1  
-**Status:** M12 implementation and empirical evaluation are complete; final verification and branch synchronization are in progress. M8 and M10 remain deferred under separate evidence gates
+**Status:** M12 is technically complete at its approved scope. M8 and M10 remain deferred under separate evidence gates; M13 waits for owner review of the final M12 report.
 **Deliverable:** Backend-only, local-first, open-source MCP optimization engine packaged as an explicitly invocable AI plugin  
 **Audience:** Maintainer and coding agents implementing the repository
 
@@ -828,8 +828,8 @@ The final controlled evidence is retained in `docs/evidence/m12-adaptive-2026-12
 - [x] Evaluate actual MCP behavior across six approved workloads and preserve deterministic readbacks and holdouts.
 - [x] Record the explicit deferral of EHVI and joint-posterior acquisition; add no heavy optimization dependency.
 - [x] Run final Windows quality gates, source/wheel builds, and installed-wheel smoke; local Windows Docker probe is unavailable because the Docker daemon is stopped. Final CI must run the Linux Docker probe.
-- [ ] Synchronize this branch with its existing remote without rewriting history and obtain Linux/Windows CI for the final head.
+- [x] Synchronize this branch with current `main` through a normal merge and push, without rewriting remote history; final Linux/Windows CI run #115 passed, including the Linux digest-pinned Docker probe.
 
-Final local Windows verification: 335 passed, 5 skipped, 80% branch coverage; Ruff check/format and strict mypy (43 package source files) passed; source/wheel build and installed-wheel CLI smoke passed. GitHub synchronization and final Linux/Windows CI remain pending.
+Final local Windows verification: 335 passed, 5 skipped, 80% branch coverage; Ruff check/format and strict mypy (43 package source files) passed; source/wheel build and installed-wheel CLI smoke passed. GitHub Actions run #115 passed on Ubuntu and Windows; Linux ran the digest-pinned Docker probe and both platforms completed tests, builds, and installed-wheel smoke.
 
 M8 learned performance models and M10 controlled agent evaluation remain deferred. Do not start M13 until the owner reviews the final M12 report.

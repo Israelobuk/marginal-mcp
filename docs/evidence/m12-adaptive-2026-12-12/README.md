@@ -40,7 +40,7 @@ covers all registered arms before allocating additional repetitions.
   latency/throughput, and real execution time were not measured.
 
 Reproduce from the repository root using the command in
-[`benchmarks/adaptive/README.md`](02%20-%20Projects/marginal-m2-ci-fix/marginal-mcp/benchmarks/adaptive/README.md). The
+[`benchmarks/adaptive/README.md`](../../../benchmarks/adaptive/README.md). The
 run is deterministic in modeled outcomes and seed schedule, but the measured
 optimizer overhead varies by host and load. The retained evidence file is the
 authoritative output for this run.
@@ -96,7 +96,7 @@ A new deterministic actual-MCP run used the original seven-pin config for sort-v
 
 At budget 5, adaptive and exhaustive both used five trials. Adaptive charged +0.062 seconds (paired 95% CI +0.001 to +0.169) and optimizer overhead +0.122 seconds (CI +0.110 to +0.133). At budget 10, adaptive used five extra trials and +3.155 charged seconds (CI +2.811 to +3.438); optimizer overhead was +0.354 seconds (CI +0.341 to +0.366). Frontier recovery was lower for adaptive at both budgets. Native was selected and holdout-confirmed in all sessions. The greedy policy repeated native and did not measure alternatives. Three correct alternatives were slower on function latency across all three seeds; the wrong control failed correctness. There is no throughput metric or numeric CPU/RSS cap, and the fixed input seed means the three search seeds are not independent datasets.
 
-The corrected readback names its hypervolume value as the signed exhaustive-one-pass-minus-policy difference on noisy in-sample points. It is not true regret and can be negative. The six other approved workloads are now visible through the actual MCP server, but this remains a sort-only M12 study and does not complete cross-domain policy evaluation. M12 is incomplete.
+The corrected readback names its hypervolume value as the signed exhaustive-one-pass-minus-policy difference on noisy in-sample points. It is not true regret and can be negative. The six other approved workloads are now visible through the actual MCP server, but this earlier run remains a sort-only M12 study and does not complete cross-domain policy evaluation. M12 was incomplete at this checkpoint; see the final status below.
 
 ## Actual six-workload MCP policy evaluation (December 13, 2026)
 
@@ -106,7 +106,7 @@ The first sorting session setup had a throughput-unit mismatch (`values/s` inste
 
 Within-session candidate effects use paired seeded 95% block-bootstrap intervals over repeated cases. Two policy seeds and one pinned dataset seed per workload do not support a reliable policy-level confidence interval. Full coverage used the same experiment count as fixed order at matched budgets and showed no consistent cost savings. CPU/RSS are sampled, while the host runtime deadline and session budgets are enforced. SQLite function time combines initialization/loading, optional index creation and query execution; process time includes protocol overhead.
 
-The actual-MCP study leaves M12 incomplete. It does not test independent dataset seeds, broader large candidate spaces or the requested variety of artificial landscapes. Scalar acquisition still prioritizes function latency; no EHVI or constraint-aware multiobjective acquisition is implemented. Interruption/recovery, active reservation restart, concurrent duplicate prevention, and the complete failure-path matrix remain unverified. See the analysis for candidate-level paired effects, estimated frontiers, selected arms and holdout measurements.
+At that checkpoint, the actual-MCP study did not test independent dataset seeds, broader large candidate spaces or the requested variety of artificial landscapes. Scalar acquisition still prioritizes function latency; no EHVI or constraint-aware multiobjective acquisition is implemented. Interruption/recovery, active reservation restart, concurrent duplicate prevention, and the complete failure-path matrix remained unverified then. See the analysis for candidate-level paired effects, estimated frontiers, selected arms and holdout measurements.
 ## Synthetic landscape and scale matrix
 
 `m12_scenario_matrix.py` complements the smaller twelve-seed synthetic policy study. It uses six matched seeds per condition, 4/16/64 arms, baseline-dominant/superior-alternative/Pareto-tradeoff/infeasible-trap landscapes, stable/noisy observations, heterogeneous candidate costs and N/2N budgets. It compares adaptive cost-aware, exhaustive, random and greedy policies. It is a deterministic simulation only; no candidate code is run. Reproduce with:
@@ -157,7 +157,9 @@ persisted result without a second execution.
 Final local Windows checks passed: 335 tests, 5 skipped, 80% branch coverage;
 Ruff check/format; strict mypy for 43 package sources; sdist and wheel builds;
 and an installed-wheel CLI smoke test. The local Docker Desktop daemon was not
-running; the Linux digest-pinned Docker probe must be confirmed in final CI.
-No new datasets or host approvals were used. Earlier paragraphs saying M12
-remains incomplete record the state at those earlier checkpoints and are
-superseded by this section and the current [results report](../../results.md).
+running, but GitHub Actions run [#115](https://github.com/Israelobuk/marginal-mcp/actions/runs/49141305162)
+passed on Ubuntu and Windows. Linux completed the digest-pinned Docker probe;
+both platforms completed tests, builds, and installed-wheel smoke. No new
+datasets or host approvals were used. Earlier paragraphs saying M12 remains
+incomplete record the state at those earlier checkpoints and are superseded by
+this section and the current [results report](../../results.md).
