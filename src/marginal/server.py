@@ -832,6 +832,17 @@ def create_server(
                     "Candidate is not listed in the approved manifest.",
                 )
             candidate_config = configuration or {}
+            execution_map = manifest.get("execution", {})
+            execution = (
+                execution_map.get(implementation_ref, {})
+                if isinstance(execution_map, dict)
+                else {}
+            )
+            if not isinstance(execution, dict):
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Approved candidate execution metadata is invalid.",
+                )
             snapshot = approval.approve_candidate(
                 workload.manifest_ref, implementation_ref, candidate_config
             )
@@ -842,7 +853,9 @@ def create_server(
                 ),
                 session_id=session_id,
                 implementation_ref=implementation_ref,
-                language=str(manifest.get("language", "python")),
+                language=str(
+                    execution.get("language", manifest.get("language", "python"))
+                ),
                 configuration=candidate_config,
                 content_hash=snapshot.candidate_hash,
             )
@@ -980,6 +993,9 @@ def create_server(
             "correctness": result.correctness.value,
             "metrics": [_model_json(item) for item in result.metrics],
             "warnings": list(result.warnings),
+            "error_code": experiment.attempt_metadata.get("error_code"),
+            "build_seconds": experiment.attempt_metadata.get("build_seconds"),
+            "build_provenance": experiment.attempt_metadata.get("build_provenance"),
             "budget": _budget_view(repository, session_id),
         }
 

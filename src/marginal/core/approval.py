@@ -102,6 +102,24 @@ class ApprovalRegistry:
             dependency_artifacts[name] for name in sorted(dependency_artifacts)
         )
         candidate_hash = _hash_parts(artifacts)
+        execution = manifest.get("execution", {}).get(candidate_id)
+        if execution is not None:
+            try:
+                execution_bytes = json.dumps(
+                    execution,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    separators=(",", ":"),
+                    sort_keys=True,
+                ).encode("utf-8", errors="strict")
+            except (TypeError, ValueError, UnicodeError) as exc:
+                raise DomainError(
+                    ErrorCode.INVALID_ARGUMENT,
+                    "Execution configuration is not strict JSON",
+                ) from exc
+            candidate_hash = hashlib.sha256(
+                bytes.fromhex(candidate_hash) + execution_bytes
+            ).hexdigest()
         return ApprovedSnapshot(
             workload_id,
             candidate_id,

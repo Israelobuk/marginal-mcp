@@ -1,0 +1,58 @@
+{
+  "protocol_version": 1,
+  "workload_id": "m13-int64-sorting-v1",
+  "description": "Exact int64 sorting comparison across three sizes, five input families, independent optimization and holdout cases, with Python, NumPy, C, and an incorrect negative control.",
+  "candidates": {
+    "python-sort": [{"path": "python_sort.py"}],
+    "numpy-sort": [{"path": "numpy_sort.py"}],
+    "c-qsort": [{"path": "sort.c"}],
+    "incorrect-reverse": [{"path": "incorrect_reverse.py"}]
+  },
+  "entrypoints": {
+    "python-sort": "python_sort.py",
+    "numpy-sort": "numpy_sort.py",
+    "incorrect-reverse": "incorrect_reverse.py"
+  },
+  "execution": {
+    "c-qsort": {
+      "language": "c",
+      "source": "sort.c",
+      "compiler": "cc",
+      "compiler_version": "OWNER_LINUX_COMPILER_VERSION_REQUIRED",
+      "compiler_sha256": "OWNER_LINUX_COMPILER_SHA256_REQUIRED",
+      "target_architecture": "OWNER_LINUX_TARGET_ARCH_REQUIRED",
+      "operating_system": "linux",
+      "flags": ["-std=c11", "-O2", "-Wall", "-Wextra"]
+    }
+  },
+  "data": [{"path": "optimization.json"}, {"path": "holdout.json"}],
+  "dependencies": [{"path": "requirements.txt"}],
+  "configurations": {
+    "python-sort": {},
+    "numpy-sort": {},
+    "c-qsort": {},
+    "incorrect-reverse": {}
+  },
+  "splits": {"optimization": "optimization.json", "holdout": "holdout.json"},
+  "warmups": 2,
+  "repetitions": 8,
+  "max_repetitions": 64,
+  "seed": 20261213,
+  "allowed_seeds": [20261213],
+  "evaluator": {"type": "exact"},
+  "metrics": {
+    "cpu_seconds": "s",
+    "function_latency_ms": "ms",
+    "function_throughput_per_second": "items/s",
+    "peak_rss_bytes": "bytes",
+    "process_latency_ms": "ms",
+    "process_throughput_per_second": "items/s"
+  },
+  "throughput": {"unit": "items"},
+  "resource_limits": {"max_runtime_seconds": 120.0},
+  "resource_measurements": {
+    "cpu_seconds": "sampled_only_no_enforced_limit",
+    "peak_rss_bytes": "sampled_peak_only_no_enforced_limit",
+    "runtime": "enforced_by_host_deadline"
+  }
+}

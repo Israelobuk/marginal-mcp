@@ -35,6 +35,7 @@ class WorkloadSummary:
     resource_limits: Any = None
     approved_candidate_count: int = 0
     execution_adapters: tuple[str, ...] = ()
+    toolchains: tuple[tuple[str, str, str, str | None], ...] = ()
     evaluation_method: str = "unknown"
     compatibility_status: str = "no_compatible_history"
     approval_status: str = "approved"
@@ -53,6 +54,7 @@ class ApprovedCandidate:
     supported_configurations: tuple[tuple[str, tuple[Any, ...]], ...]
     approval_status: str
     artifact_fingerprint: str
+    language: str = "python"
     metadata_truncated: bool = False
 
 

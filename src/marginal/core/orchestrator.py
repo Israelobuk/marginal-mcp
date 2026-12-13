@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import platform
@@ -105,6 +106,18 @@ class Orchestrator:
                 deadline: float,
                 cancelled: Callable[[], bool],
             ) -> Adapter:
+                manifest = json.loads(snapshot.manifest_bytes)
+                execution = manifest.get("execution", {}).get(
+                    snapshot.candidate_id, {"language": "python"}
+                )
+                if (
+                    not isinstance(execution, dict)
+                    or execution.get("language", "python") != "python"
+                ):
+                    raise DomainError(
+                        ErrorCode.UNSUPPORTED_PLATFORM,
+                        "The restricted Docker adapter currently supports Python workloads only",
+                    )
                 return DockerAdapter(
                     snapshot,
                     entrypoint,
@@ -381,6 +394,9 @@ class Orchestrator:
                     "startup_seconds": run.startup_seconds,
                     "setup_seconds": run.setup_seconds,
                     "teardown_seconds": run.teardown_seconds,
+                    "build_seconds": run.build_seconds,
+                    "build_provenance": run.build_provenance,
+                    "error_code": run.error_code,
                     "failed_attempts": sum(
                         not item.warmup
                         and (item.status != "completed" or item.correctness is False)
