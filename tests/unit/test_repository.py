@@ -257,6 +257,26 @@ def test_budget_snapshot_survives_reopen_and_failed_inflight_is_kept(
     reopened.close()
 
 
+def test_adaptive_decisions_are_append_only_and_persisted(storage) -> None:
+    _database, repo = storage
+    workload, session, candidate = records()
+    save_parent(repo, workload, session, candidate)
+    decision_id = uuid4()
+    payload = {
+        "candidate_id": str(candidate.id),
+        "action": "explore",
+        "rationale": "Initial candidate coverage.",
+        "seed": 5,
+        "budget": {"max_experiments": 10},
+    }
+
+    assert repo.put_adaptive_decision(decision_id, session.id, payload) == payload
+    decisions = repo.list_adaptive_decisions(session.id)
+    assert len(decisions) == 1
+    assert decisions[0]["decision_id"] == str(decision_id)
+    assert decisions[0]["payload"] == payload
+
+
 def test_applied_migration_checksum_is_verified(tmp_path: Path) -> None:
     path = tmp_path / "migrated.duckdb"
     db = Database(path)

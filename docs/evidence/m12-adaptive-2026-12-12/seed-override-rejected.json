@@ -1,0 +1,217 @@
+{
+  "analysis": {},
+  "blocked_attempt": {
+    "candidate_code_executed": false,
+    "host_pinned_workload_seed": 42,
+    "note": "The server created an empty session and registered approved references before rejecting the benchmark request. No benchmark experiment was persisted; no approval or manifest was changed.",
+    "requested_execution_seed": 20261212,
+    "server_error": "[NOT_APPROVED] Seed override is not approved",
+    "status": "rejected_before_execution"
+  },
+  "complete": false,
+  "expected_manifest_sha256": "1efc7212afef0d70aa54e8d6885864de1df5dfd731d45cf5f2b53f5848ad9df6",
+  "expected_workload_id": "sort-v1",
+  "experiment_repetitions": 4,
+  "experiment_type": "host-approved Marginal MCP adaptive-policy comparison",
+  "host_config_path": "C:\\Users\\isobu\\.codex\\plugins\\data\\marginal-marginal-local\\config.toml",
+  "policies": [
+    "adaptive_cost_aware",
+    "exhaustive",
+    "random",
+    "greedy",
+    "uniform",
+    "cost_unaware_bo"
+  ],
+  "runs": [],
+  "schema_version": 1,
+  "seed_count": 3,
+  "started_at_utc": "2026-12-13T02:40:57.740129+00:00",
+  "verified_mcp_candidates": [
+    {
+      "approval_status": "approved",
+      "artifact_fingerprint": "513f6f1db2d471813d5b52473b1bf57032975a3ff881e7f5bf2dd6f33dfed4ca",
+      "candidate_count": 1,
+      "candidate_ids": [
+        "1cb0a69e-5e0a-5505-b153-66c1b82fa66d"
+      ],
+      "compatible_history_available": true,
+      "content_hash_count": 1,
+      "content_hashes": [
+        "f8202291b22108084b7530be7d5f0cb3d03e88041cf5bcc86c370ac09942d8fe"
+      ],
+      "description": null,
+      "implementation_ref": "native",
+      "languages": [
+        "python"
+      ],
+      "metadata_truncated": false,
+      "session_count": 1,
+      "session_ids": [
+        "b0c0fa67-d345-4925-9fb0-7ee98c4f845a"
+      ],
+      "supported_configurations": []
+    },
+    {
+      "approval_status": "approved",
+      "artifact_fingerprint": "77208a870cdacac575d9cfae9fd15e79c2bfacaad703cedc525cb5ccfbd28445",
+      "candidate_count": 1,
+      "candidate_ids": [
+        "05134507-d282-5cf6-ab3f-08c5cde91550"
+      ],
+      "compatible_history_available": true,
+      "content_hash_count": 1,
+      "content_hashes": [
+        "c4797ca8291814c4a6fdbf481f548067bd5fe832ac0bd42e15be9c1d2a10ac8d"
+      ],
+      "description": null,
+      "implementation_ref": "alternative",
+      "languages": [
+        "python"
+      ],
+      "metadata_truncated": false,
+      "session_count": 1,
+      "session_ids": [
+        "b0c0fa67-d345-4925-9fb0-7ee98c4f845a"
+      ],
+      "supported_configurations": []
+    },
+    {
+      "approval_status": "approved",
+      "artifact_fingerprint": "4d2253a6a70ebeb58ce8229ce8bee1feeb66a6fbf64aff9ffc176c41e53a6479",
+      "candidate_count": 0,
+      "candidate_ids": [],
+      "compatible_history_available": false,
+      "content_hash_count": 0,
+      "content_hashes": [],
+      "description": null,
+      "implementation_ref": "merge_sort",
+      "languages": [],
+      "metadata_truncated": false,
+      "session_count": 0,
+      "session_ids": [],
+      "supported_configurations": []
+    },
+    {
+      "approval_status": "approved",
+      "artifact_fingerprint": "b280afd6fd5008d2aa986d15536634004b8becb794514da138ee444438dab378",
+      "candidate_count": 0,
+      "candidate_ids": [],
+      "compatible_history_available": false,
+      "content_hash_count": 0,
+      "content_hashes": [],
+      "description": null,
+      "implementation_ref": "numpy_candidate",
+      "languages": [],
+      "metadata_truncated": false,
+      "session_count": 0,
+      "session_ids": [],
+      "supported_configurations": []
+    },
+    {
+      "approval_status": "approved",
+      "artifact_fingerprint": "99a8b4de949b4bd20514061811e8c4931efa6ce1f8461e681a03fa696a030ae6",
+      "candidate_count": 0,
+      "candidate_ids": [],
+      "compatible_history_available": false,
+      "content_hash_count": 0,
+      "content_hashes": [],
+      "description": null,
+      "implementation_ref": "incorrect",
+      "languages": [],
+      "metadata_truncated": false,
+      "session_count": 0,
+      "session_ids": [],
+      "supported_configurations": []
+    }
+  ],
+  "verified_mcp_workload": {
+    "approval_status": "approved",
+    "approved_candidate_count": 5,
+    "compatibility_status": "compatible_history_available",
+    "constraints": [],
+    "description": null,
+    "evaluation_method": "exact",
+    "execution_adapters": [
+      "python"
+    ],
+    "input_schema": null,
+    "manifest_hash": "1efc7212afef0d70aa54e8d6885864de1df5dfd731d45cf5f2b53f5848ad9df6",
+    "max_repetitions": 2000,
+    "metadata_truncated": false,
+    "metrics": [
+      [
+        "cpu_seconds",
+        "s"
+      ],
+      [
+        "function_latency_ms",
+        "ms"
+      ],
+      [
+        "peak_rss_bytes",
+        "bytes"
+      ],
+      [
+        "process_latency_ms",
+        "ms"
+      ]
+    ],
+    "objectives": [],
+    "output_schema": null,
+    "protocol_version": 1,
+    "repetitions": 8,
+    "resource_limits": {},
+    "seed": 42,
+    "splits": [
+      "holdout",
+      "optimization"
+    ],
+    "warmups": 2,
+    "workload_id": "sort-v1"
+  },
+  "workload_contract": {
+    "approval_status": "approved",
+    "approved_candidate_count": 5,
+    "compatibility_status": "compatible_history_available",
+    "constraints": [],
+    "description": null,
+    "evaluation_method": "exact",
+    "execution_adapters": [
+      "python"
+    ],
+    "input_schema": null,
+    "manifest_hash": "1efc7212afef0d70aa54e8d6885864de1df5dfd731d45cf5f2b53f5848ad9df6",
+    "max_repetitions": 2000,
+    "metadata_truncated": false,
+    "metrics": [
+      [
+        "cpu_seconds",
+        "s"
+      ],
+      [
+        "function_latency_ms",
+        "ms"
+      ],
+      [
+        "peak_rss_bytes",
+        "bytes"
+      ],
+      [
+        "process_latency_ms",
+        "ms"
+      ]
+    ],
+    "objectives": [],
+    "output_schema": null,
+    "protocol_version": 1,
+    "repetitions": 8,
+    "resource_limits": {},
+    "seed": 42,
+    "splits": [
+      "holdout",
+      "optimization"
+    ],
+    "warmups": 2,
+    "workload_id": "sort-v1"
+  }
+}

@@ -29,6 +29,7 @@ _TOOLS = {
     "compare",
     "optimize",
     "suggest_experiment",
+    "suggest_adaptive_experiment",
     "suggest_adaptive_configuration",
     "validate",
     "get_session",
@@ -124,6 +125,146 @@ def test_stdio_rejects_invalid_optimize_policy_without_corrupting_session(
                 )
             )
             assert stored["session"]["selection_policy"] is None
+
+    asyncio.run(exercise())
+
+
+def test_adaptive_decision_replays_after_server_restart(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = root / "benchmarks" / "algorithms" / "manifest.json"
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "host.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'restart.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        adaptive_budget = {
+            "max_experiments": 4,
+            "max_execution_seconds": 120.0,
+            "max_wallclock_seconds": 600.0,
+            "max_repetitions": 2,
+            "minimum_confidence": 0.95,
+            "minimum_expected_improvement_per_second": 0.0,
+            "exploration_mode": "budgeted_subset",
+            "exploration_candidate_limit": 2,
+            "minimum_practical_improvement": 0.01,
+        }
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            created = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "adaptive restart recovery",
+                        "workload_id": "sort-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {"max_trials": 4, "max_runtime_seconds": 120.0},
+                    },
+                )
+            )
+            session_id = created["session_id"]
+            baseline = _payload(
+                await client.call_tool(
+                    "register_candidate",
+                    {
+                        "session_id": session_id,
+                        "implementation_ref": "native",
+                        "baseline": True,
+                    },
+                )
+            )
+            alternative = _payload(
+                await client.call_tool(
+                    "register_candidate",
+                    {"session_id": session_id, "implementation_ref": "alternative"},
+                )
+            )
+            decision = _payload(
+                await client.call_tool(
+                    "suggest_adaptive_experiment",
+                    {
+                        "session_id": session_id,
+                        "objective_metric": "function_latency_ms",
+                        "seed": 157,
+                        "budget": adaptive_budget,
+                    },
+                )
+            )
+            assert decision["candidate_id"] == baseline["candidate_id"]
+            before_restart = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            first_decision_id = before_restart["adaptive_decisions"][0]["decision_id"]
+
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            restored = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            assert len(restored["adaptive_decisions"]) == 1
+            assert restored["adaptive_decisions"][0]["decision_id"] == first_decision_id
+            replay = _payload(
+                await client.call_tool(
+                    "suggest_adaptive_experiment",
+                    {
+                        "session_id": session_id,
+                        "objective_metric": "function_latency_ms",
+                        "seed": 157,
+                        "budget": adaptive_budget,
+                    },
+                )
+            )
+            assert replay["candidate_id"] == baseline["candidate_id"]
+            assert replay["candidate_id"] != alternative["candidate_id"]
+            stored = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            assert len(stored["adaptive_decisions"]) == 2
+
+            changed_budget = {**adaptive_budget, "max_experiments": 5}
+            rejected = await client.call_tool(
+                "suggest_adaptive_experiment",
+                {
+                    "session_id": session_id,
+                    "objective_metric": "function_latency_ms",
+                    "seed": 157,
+                    "budget": changed_budget,
+                },
+            )
+            assert rejected.isError
+            assert "INVALID_ARGUMENT" in str(rejected.content)
 
     asyncio.run(exercise())
 
@@ -345,6 +486,37 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                     )
                     candidates[implementation] = registered["candidate_id"]
 
+                adaptive = _payload(
+                    await client.call_tool(
+                        "suggest_adaptive_experiment",
+                        {
+                            "session_id": session_id,
+                            "objective_metric": "function_latency_ms",
+                            "seed": 9,
+                            "budget": {
+                                "max_experiments": 3,
+                                "max_execution_seconds": 120.0,
+                                "max_wallclock_seconds": 600.0,
+                                "max_repetitions": 1,
+                                "minimum_confidence": 0.95,
+                                "minimum_expected_improvement_per_second": 0.0,
+                            },
+                        },
+                    )
+                )
+                assert adaptive["candidate_id"] == candidates["native"]
+                assert adaptive["action"] == "explore"
+                adaptive_state = _payload(
+                    await client.call_tool("get_session", {"session_id": session_id})
+                )
+                assert len(adaptive_state["adaptive_decisions"]) == 1
+                assert (
+                    adaptive_state["adaptive_decisions"][0]["payload"]["configuration"][
+                        "seed"
+                    ]
+                    == 9
+                )
+
                 invalid = await client.call_tool(
                     "benchmark",
                     {
@@ -379,6 +551,19 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                     assert measured["status"] == "completed"
                     assert measured["correctness"] == "passed"
                     experiment_ids.append(measured["experiment_id"])
+                    if implementation == "native":
+                        repeated = await client.call_tool(
+                            "benchmark",
+                            {
+                                "session_id": session_id,
+                                "candidate_id": candidates["native"],
+                                "request_id": "stdio-adaptive-repeat-blocked",
+                                "repetitions": 1,
+                                "seed": 42,
+                            },
+                        )
+                        assert repeated.isError
+                        assert "BUDGET_EXHAUSTED" in str(repeated.content)
 
                 compared = _payload(
                     await client.call_tool(

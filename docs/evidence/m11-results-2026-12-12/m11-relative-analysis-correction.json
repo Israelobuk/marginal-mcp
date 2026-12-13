@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "status": "historical_percentage_intervals_withdrawn_pending_raw_paired_observations",
+  "original_analysis_preserved": "statistical-analysis.json",
+  "paired_sample_observations_retained": false,
+  "diagnosis": "Five reported latency improvement confidence intervals have upper bounds above 100%, which is impossible for 100 * (1 - candidate_latency / baseline_latency) when latencies are non-negative and baseline latency is positive. The retained evidence contains only aggregates, so the original per-case ratio bootstrap cannot be reconstructed or verified from this bundle.",
+  "invalidated_latency_intervals": [
+    {"workload_id": "m11-sorting-scalability-v1", "work_units": 8192, "implementation_ref": "numpy_sort", "metric": "function_latency_ms", "reported_ci95_pct": [16.20774781617927, 105.38834029624005]},
+    {"workload_id": "m11-sqlite-region-aggregation-v1", "work_units": 20000, "implementation_ref": "python_aggregate", "metric": "function_latency_ms", "reported_ci95_pct": [89.42124762190849, 102.97887253429461]},
+    {"workload_id": "m11-numerical-integration-v1", "work_units": 4096, "implementation_ref": "numpy_chunked_midpoint", "metric": "function_latency_ms", "reported_ci95_pct": [74.81113129960791, 106.87577699148893]},
+    {"workload_id": "m11-numerical-integration-v1", "work_units": 4096, "implementation_ref": "numpy_chunked_midpoint", "metric": "process_latency_ms", "reported_ci95_pct": [32.29117840067497, 103.41708071622762]},
+    {"workload_id": "m11-numerical-integration-v1", "work_units": 32768, "implementation_ref": "numpy_chunked_midpoint", "metric": "function_latency_ms", "reported_ci95_pct": [90.21012878861238, 108.09528420644912]}
+  ],
+  "reanalysis_method": "Unavailable: final MCP readback stores AggregateMetric summaries, not paired per-case measurements. No corrected numerical interval is claimed.",
+  "future_estimator": "Seeded percentile bootstrap of the paired ratio of means, resampling independent input-case blocks jointly for baseline and candidate. For lower-is-better non-negative latency with a positive baseline, compute 100 * (1 - candidate_mean / baseline_mean) within each bootstrap resample; do not clip interval endpoints.",
+  "scope_note": "All historical paired percentage point estimates and percentage intervals remain provisional until raw paired measurements can be retained and analyzed. Absolute persisted metric summaries, correctness outcomes, Pareto records and holdout records are unchanged."
+}
