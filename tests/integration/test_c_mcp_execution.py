@@ -29,8 +29,9 @@ def test_c_candidate_executes_through_mcp_and_retains_build_provenance(
 ) -> None:
     compiler = shutil.which("cc")
     if compiler is not None and sys.platform == "linux":
+        compiler_executable = Path(compiler).resolve()
         version_result = subprocess.run(
-            [compiler, "--version"],
+            [str(compiler_executable), "--version"],
             capture_output=True,
             check=True,
             timeout=5,
@@ -41,9 +42,7 @@ def test_c_candidate_executes_through_mcp_and_retains_build_provenance(
             .decode("utf-8", errors="replace")
             .splitlines()[0]
         )
-        compiler_hash = hashlib.sha256(
-            Path(compiler).resolve().read_bytes()
-        ).hexdigest()
+        compiler_hash = hashlib.sha256(compiler_executable.read_bytes()).hexdigest()
     else:
         compiler_version = "unavailable-on-this-platform"
         compiler_hash = "0" * 64
