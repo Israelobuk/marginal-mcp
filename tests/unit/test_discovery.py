@@ -199,6 +199,38 @@ def test_candidate_catalog_is_available_before_session_registration(
         database.close()
 
 
+def test_discovery_preserves_absent_vs_explicit_empty_objective_policy(
+    discovery_setup,
+) -> None:
+    _service, config, _repo, _workload, _session, _candidates, manifest_path = (
+        discovery_setup
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest.pop("objectives")
+    raw = json.dumps(manifest).encode()
+    manifest_path.write_bytes(raw)
+    pin = PinnedManifest("sort-v1", manifest_path, hashlib.sha256(raw).hexdigest())
+    absent_config = replace(config, approved_manifests=(pin,))
+    absent = (
+        DiscoveryService(absent_config, _repo).describe_workload("sort-v1").workload
+    )
+    assert absent.objectives is None
+    assert absent.objectives_declared is False
+
+    manifest["objectives"] = []
+    raw = json.dumps(manifest).encode()
+    manifest_path.write_bytes(raw)
+    explicit_pin = PinnedManifest(
+        "sort-v1", manifest_path, hashlib.sha256(raw).hexdigest()
+    )
+    explicit_config = replace(config, approved_manifests=(explicit_pin,))
+    explicit = (
+        DiscoveryService(explicit_config, _repo).describe_workload("sort-v1").workload
+    )
+    assert explicit.objectives == ()
+    assert explicit.objectives_declared is True
+
+
 def test_rust_discovery_reports_the_pinned_compiler_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

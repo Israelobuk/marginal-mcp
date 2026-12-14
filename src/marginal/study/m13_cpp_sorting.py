@@ -483,34 +483,24 @@ def _verify_discovery(
         raise RuntimeError("Actual MCP approved candidate count changed")
     if workload.get("repetitions") != 30 or workload.get("seed") != SEEDS[0]:
         raise RuntimeError("Actual MCP split sampling configuration changed")
-    if not {"optimization", "holdout"}.issubset(set(workload.get("splits", []))):
-        raise RuntimeError("Actual MCP did not discover both approved splits")
-    metric_units = {
-        item[0]: item[1]
-        for item in workload.get("metrics", [])
-        if isinstance(item, list) and len(item) == 2
-    }
-    if any(
-        metric_units.get(objective["metric"]) != objective["unit"]
-        for objective in OBJECTIVES
-    ):
+    if workload.get("splits") != ["holdout", "optimization"]:
+        raise RuntimeError("Actual MCP split set differs from the approved manifest")
+    metrics = workload.get("metrics")
+    if not isinstance(metrics, list):
+        raise TypeError("Actual MCP did not expose the approved metric set")
+    metric_units: dict[str, str] = {}
+    for item in metrics:
+        if (
+            not isinstance(item, list)
+            or len(item) != 2
+            or not all(isinstance(value, str) for value in item)
+            or item[0] in metric_units
+        ):
+            raise RuntimeError("Actual MCP metric metadata is malformed")
+        metric_units[item[0]] = item[1]
+    if metric_units != {item["metric"]: item["unit"] for item in OBJECTIVES}:
         raise RuntimeError("Actual MCP objective metric units changed")
-    actual_objectives = workload.get("objectives")
-    if not isinstance(actual_objectives, list):
-        raise TypeError("Actual MCP did not expose the approved objective policy")
-    normalized_objectives = [
-        {
-            "metric": item.get("metric"),
-            "direction": item.get("direction"),
-            "unit": item.get("unit"),
-        }
-        for item in actual_objectives
-        if isinstance(item, dict)
-    ]
-    if normalized_objectives != OBJECTIVES:
-        raise RuntimeError(
-            "Actual MCP objective policy differs from the four approved objectives"
-        )
+    _verify_objective_policy(workload)
     adapters = set(workload.get("execution_adapters", []))
     if not EXPECTED_ADAPTERS.issubset(adapters):
         raise RuntimeError(
@@ -555,6 +545,75 @@ def _verify_discovery(
         "candidates": discovered,
         "case_coverage": manifest_summary["case_coverage"],
     }
+
+
+def _normalize_objectives(value: Any, *, context: str) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        raise TypeError(f"{context} does not expose a valid objective list")
+    normalized: list[dict[str, str]] = []
+    for item in value:
+        if not isinstance(item, dict) or set(item) != {"metric", "direction", "unit"}:
+            raise RuntimeError(f"{context} contains a malformed objective")
+        if not all(
+            isinstance(item[key], str) for key in ("metric", "direction", "unit")
+        ):
+            raise RuntimeError(f"{context} contains a malformed objective")
+        normalized.append(
+            {
+                "metric": item["metric"],
+                "direction": item["direction"],
+                "unit": item["unit"],
+            }
+        )
+    return normalized
+
+
+def _verify_objective_policy(
+    workload: dict[str, Any], expected: list[dict[str, str]] = OBJECTIVES
+) -> dict[str, Any]:
+    """Accept an absent workload policy; reject every conflicting declaration."""
+    declared = workload.get("objectives_declared")
+    actual = workload.get("objectives")
+    if not isinstance(declared, bool):
+        raise TypeError(
+            "Actual MCP does not identify whether workload objectives were declared"
+        )
+    if declared is False:
+        if actual is not None:
+            raise RuntimeError("Undeclared MCP objective policy contains values")
+        return {"declared": False, "objectives": None}
+    if declared is True:
+        normalized = _normalize_objectives(actual, context="Actual MCP workload policy")
+        if normalized != expected:
+            raise RuntimeError(
+                "Actual MCP objective policy conflicts with the approved session objectives"
+            )
+        return {"declared": True, "objectives": normalized}
+    raise AssertionError("unreachable objective declaration state")
+
+
+def _verify_session_objectives(
+    payload: dict[str, Any],
+    session_id: str,
+    expected: list[dict[str, str]] = OBJECTIVES,
+    *,
+    workload_id: str = WORKLOAD_ID,
+) -> dict[str, Any]:
+    session = payload.get("session")
+    if not isinstance(session, dict):
+        raise TypeError("Fresh MCP session readback omitted the persisted session")
+    if session.get("id") != session_id or session.get("workload_id") != workload_id:
+        raise RuntimeError(
+            "Fresh MCP session readback does not match the created session"
+        )
+    actual = _normalize_objectives(
+        session.get("objectives"), context="Persisted MCP session objectives"
+    )
+    if actual != expected:
+        raise RuntimeError(
+            "Persisted MCP session objectives differ from the approved policy"
+        )
+    return {"verified": True, "objectives": actual}
 
 
 async def _run(args: argparse.Namespace) -> dict[str, Any]:
@@ -666,7 +725,6 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
 
             # This branch is reachable only after both the exact digest and host
             # approval status have been confirmed through the actual MCP server.
-            evidence["candidate_execution_started"] = True
             session = await call(
                 "create_session",
                 {
@@ -682,6 +740,12 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
             )
             session_id = session["session_id"]
             evidence["session_id"] = session_id
+            persisted_session = await call(
+                "get_session", {"session_id": session_id, "limit": 1}
+            )
+            evidence["session_objectives"] = _verify_session_objectives(
+                persisted_session, session_id
+            )
             candidate_ids: dict[str, str] = {}
             for implementation_ref in CANDIDATES:
                 registered = await call(
@@ -707,6 +771,9 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
             for block, (seed, order) in enumerate(
                 zip(SEEDS, (first_order, second_order), strict=True), start=1
             ):
+                if not evidence["candidate_execution_started"]:
+                    evidence["candidate_execution_started"] = True
+                    _checkpoint(output, evidence)
                 records: dict[str, dict[str, Any]] = {}
                 for candidate in order:
                     request_id = f"m13-cpp-b{block}-{candidate}-{uuid4().hex[:8]}"

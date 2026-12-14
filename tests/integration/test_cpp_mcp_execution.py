@@ -16,6 +16,8 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from marginal.study import m13_cpp_sorting
+
 
 def _payload(result: Any) -> dict[str, Any]:
     if result.isError:
@@ -155,6 +157,8 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                 )
             )
             workload = described["workload"]
+            assert workload["objectives_declared"] is False
+            assert workload["objectives"] is None
             assert "cpp-native" in workload["execution_adapters"]
             assert (
                 "cpp",
@@ -162,24 +166,37 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                 "fingerprint_matches",
                 compiler_version,
             ) in [tuple(item) for item in workload["toolchains"]]
+            objective_policy = [
+                {
+                    "metric": "function_latency_ms",
+                    "direction": "minimize",
+                    "unit": "ms",
+                }
+            ]
+            assert m13_cpp_sorting._verify_objective_policy(
+                workload, expected=objective_policy
+            ) == {"declared": False, "objectives": None}
             session = _payload(
                 await client.call_tool(
                     "create_session",
                     {
                         "name": "C++ actual MCP integration",
                         "workload_id": "m13-cpp-mcp-integration-fixture",
-                        "objectives": [
-                            {
-                                "metric": "function_latency_ms",
-                                "direction": "minimize",
-                                "unit": "ms",
-                            }
-                        ],
+                        "objectives": objective_policy,
                         "budget": {"max_trials": 3, "max_runtime_seconds": 300.0},
                     },
                 )
             )
             session_id = session["session_id"]
+            session_readback = _payload(
+                await client.call_tool("get_session", {"session_id": session_id})
+            )
+            assert m13_cpp_sorting._verify_session_objectives(
+                session_readback,
+                session_id,
+                objective_policy,
+                workload_id="m13-cpp-mcp-integration-fixture",
+            )["verified"]
             candidate_ids = {}
             for name in candidates:
                 registered = _payload(

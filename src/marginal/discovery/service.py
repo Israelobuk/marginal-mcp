@@ -355,7 +355,12 @@ def _read_summary(
     description = _safe_description(raw_description)
     if isinstance(raw_description, str) and len(raw_description) > 500:
         metadata_budget[1] = True
-    objectives = _bounded_safe_metadata(manifest.get("objectives", []), metadata_budget)
+    objectives_declared = "objectives" in manifest
+    objectives = (
+        _bounded_safe_metadata(manifest["objectives"], metadata_budget)
+        if objectives_declared
+        else _OMIT
+    )
     constraints = _bounded_safe_metadata(
         manifest.get("constraints", []), metadata_budget
     )
@@ -388,6 +393,7 @@ def _read_summary(
         max_repetitions=_safe_positive_int(manifest.get("max_repetitions")),
         seed=_safe_nonnegative_int(manifest.get("seed")),
         objectives=None if objectives is _OMIT else objectives,
+        objectives_declared=objectives_declared,
         constraints=None if constraints is _OMIT else constraints,
         input_schema=None if input_schema is _OMIT else input_schema,
         output_schema=None if output_schema is _OMIT else output_schema,

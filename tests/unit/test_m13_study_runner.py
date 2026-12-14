@@ -112,11 +112,12 @@ def test_cpp_mcp_discovery_requires_exact_approved_candidate_pins() -> None:
         "approved_candidate_count": len(m13_cpp_sorting.CANDIDATES),
         "repetitions": 30,
         "seed": m13_cpp_sorting.SEEDS[0],
-        "splits": ["optimization", "holdout"],
+        "splits": ["holdout", "optimization"],
         "metrics": [
             [item["metric"], item["unit"]] for item in m13_cpp_sorting.OBJECTIVES
         ],
-        "objectives": m13_cpp_sorting.OBJECTIVES,
+        "objectives": None,
+        "objectives_declared": False,
         "execution_adapters": sorted(m13_cpp_sorting.EXPECTED_ADAPTERS),
         "toolchains": [
             list(item) for item in sorted(m13_cpp_sorting.EXPECTED_TOOLCHAINS)
@@ -160,6 +161,76 @@ def test_cpp_mcp_discovery_requires_exact_approved_candidate_pins() -> None:
         discovery["candidates"]["cpp-qsort"]["artifact_fingerprint"]
         == fingerprints["cpp-qsort"]
     )
+    assert m13_cpp_sorting._verify_objective_policy(workload) == {
+        "declared": False,
+        "objectives": None,
+    }
+
+
+def test_cpp_discovery_rejects_conflicting_or_malformed_explicit_objectives() -> None:
+    conflicting = {
+        "objectives_declared": True,
+        "objectives": [
+            {"metric": "function_latency_ms", "direction": "maximize", "unit": "ms"}
+        ],
+    }
+    try:
+        m13_cpp_sorting._verify_objective_policy(conflicting)
+    except RuntimeError as error:
+        assert "conflicts" in str(error)
+    else:
+        raise AssertionError("Conflicting workload objective policy was accepted")
+
+    malformed = {
+        "objectives_declared": True,
+        "objectives": [
+            {
+                **m13_cpp_sorting.OBJECTIVES[0],
+                "unexpected": "field",
+            },
+            *m13_cpp_sorting.OBJECTIVES[1:],
+        ],
+    }
+    try:
+        m13_cpp_sorting._verify_objective_policy(malformed)
+    except RuntimeError as error:
+        assert "malformed" in str(error)
+    else:
+        raise AssertionError("Malformed workload objective policy was accepted")
+
+    for undeclared_shape in (
+        {"objectives": None},
+        {"objectives_declared": False, "objectives": []},
+        {"objectives_declared": True, "objectives": []},
+    ):
+        try:
+            m13_cpp_sorting._verify_objective_policy(undeclared_shape)
+        except (RuntimeError, TypeError):
+            pass
+        else:
+            raise AssertionError(
+                f"Ambiguous or conflicting objective metadata was accepted: {undeclared_shape!r}"
+            )
+
+
+def test_cpp_session_policy_must_be_persisted_exactly_before_execution() -> None:
+    session_id = "session-123"
+    objectives = [dict(item) for item in m13_cpp_sorting.OBJECTIVES]
+    payload = {
+        "session": {
+            "id": session_id,
+            "workload_id": m13_cpp_sorting.WORKLOAD_ID,
+            "objectives": objectives,
+        }
+    }
+    assert m13_cpp_sorting._verify_session_objectives(payload, session_id)["verified"]
+    payload["session"]["objectives"] = objectives[:-1]
+    try:
+        m13_cpp_sorting._verify_session_objectives(payload, session_id)
+    except RuntimeError as error:
+        assert "differ" in str(error)
+    else:
+        raise AssertionError("Mismatched persisted session objectives were accepted")
 
 
 def test_rust_runner_candidate_map_and_mcp_result_errors_are_actionable() -> None:

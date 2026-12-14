@@ -16,7 +16,7 @@ The audit reproduces nine native build records (six Rust, three C). Their record
 
 ## Coverage and correctness
 
-Each valid candidate has 30 optimization cases in each block and 30 separate holdout cases: ten cases at each of N=32, 4,096, and 65,536, with six per family across random int64, duplicates, sorted, reverse-sorted, and signed-int64-boundary families. The counts include two independent 15-case cohorts per split. All six boundary cases per block/split are present. The five valid candidates passed exact correctness in both optimization blocks and all five holdouts. The descending incorrect control failed in both optimization blocks. No holdout experiment was run for the failed control.
+Each valid candidate has 30 optimization cases in each block and 30 holdout correctness checks: ten at each of N=32, 4,096, and 65,536, with six per family across random int64, duplicates, sorted, reverse-sorted, and signed-int64-boundary families. The six signed-int64 boundary entries in each holdout overlap optimization inputs (three vectors repeated twice); only the other 24 holdout inputs per candidate are disjoint from optimization and support independent generalization evidence. All 30 holdout cases remain useful correctness regression coverage. The five valid candidates passed exact correctness in both optimization blocks and all five holdouts. The descending incorrect control failed in both optimization blocks. No holdout experiment was run for the failed control.
 
 ## Relative latency analysis
 
@@ -50,7 +50,9 @@ Rust's median sampled CPU was about 0.93–1.02 s for stable and 0.96–0.965 s 
 
 ## Final recommendation and readback limitation
 
-The session's retained recommendation has no unique winner. It remains `validation_status: pending` because validation status only promotes a uniquely selected candidate; no candidate was selected, even though all five valid holdout runs passed. `mcp-run.json` says IDs matched after a `get_session` call, but that call used the same MCP stdio server process as the experiments. The historical bundle contains no fresh-server reconnect or post-holdout `optimize` call. The audit therefore does not claim a post-holdout recommendation was freshly persisted. The updated Rust runner now recomputes after holdout, exports the raw database after closing the study server, reconnects a new MCP server, and verifies experiment IDs. To refresh and verify this existing session without rerunning candidates, run on the owner Ubuntu checkout:
+The session recommendation has no unique winner. Its persisted four-objective frontier contains Python and Rust stable; `selected_candidate_id` is null. The validation status remains pending because the optimizer selected no single candidate, even though all five valid holdouts passed. The owner subsequently completed the two-process fresh-server audit without rerunning candidates. Its retained `session-audit.json` confirms that the recomputed recommendation matches across the audit and verification server processes, and that the same 17 experiment IDs are visible in the fresh process. `raw-database.json` from that audit exports 17 experiments, 2,700 measurements, 90 aggregates, 17 results, one session, and the six candidates. The outstanding Rust persistence gate is closed. The audit evidence is retained in [`fresh-server-audit/`](fresh-server-audit/README.md).
+
+The original owner command, retained here for provenance, was:
 
 ```bash
 cd /home/isobu/src/marginal-mcp
@@ -61,6 +63,6 @@ uv run --locked python -m marginal.study.m13_rust_session_audit \
   --output /home/isobu/Downloads/m13-rust-sorting-evidence/session-audit.json
 ```
 
-The utility performs no candidate execution. It recalculates the no-winner recommendation in one newly started server, then starts a second server to confirm that recommendation and all 17 experiment IDs persisted, and writes a raw DuckDB export.
+The utility performs no candidate execution. It recalculates the no-winner recommendation in one newly started server, then starts a second server to confirm that recommendation and all 17 experiment IDs persisted, and writes a raw DuckDB export. The supplied audit response reports both `fresh_process_experiment_ids_match: true` and `fresh_process_recommendations_match: true`.
 
 The repeated-case blocks and one WSL host are the main uncertainty limits. Candidate order was reversed between blocks, but this is not a randomized crossover and block differences may include machine-time drift and candidate-order effects. Preserve both fronts, all negative values, correctness failures, wide intervals, and the no-winner conclusion.
