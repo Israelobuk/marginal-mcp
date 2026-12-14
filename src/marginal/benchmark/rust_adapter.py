@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -18,7 +17,6 @@ from marginal.benchmark.c_adapter import (
     _safe_relative,
     _sha256,
 )
-from marginal.benchmark.runner import _controlled_environment
 from marginal.core.approval import ApprovedSnapshot
 from marginal.errors import DomainError, ErrorCode
 
@@ -88,18 +86,22 @@ class RustAdapter(CAdapter):
             raise DomainError(
                 ErrorCode.NOT_APPROVED, "Approved Rust source is not in the snapshot"
             )
-        compiler = shutil.which(compiler_id, path=_controlled_environment().get("PATH"))
-        if compiler is None:
+        try:
+            compiler_path = Path(expected_path).resolve(strict=True)
+        except OSError as exc:
             raise DomainError(
                 ErrorCode.TOOLCHAIN_UNAVAILABLE,
-                "Approved Rust compiler 'rustc' is unavailable",
-            )
-        compiler_path = Path(compiler).resolve(strict=True)
-        approved_path = Path(expected_path).resolve(strict=False)
-        if compiler_path != approved_path:
+                "Approved Rust compiler executable is unavailable",
+            ) from exc
+        if (
+            str(compiler_path) != expected_path
+            or compiler_path.name != "rustc"
+            or not compiler_path.is_file()
+            or not os.access(compiler_path, os.X_OK)
+        ):
             raise DomainError(
                 ErrorCode.NOT_APPROVED,
-                "Resolved Rust compiler path differs from the approved executable",
+                "Approved Rust compiler path is not the canonical rustc executable",
             )
         compiler_hash = _hash_file(compiler_path)
         if compiler_hash != expected_hash:
@@ -169,7 +171,8 @@ class RustAdapter(CAdapter):
             self.build_seconds = time.monotonic() - started
         if status != 0 or not library_path.is_file():
             raise DomainError(
-                ErrorCode.BUILD_FAILED, "Approved Rust source did not compile"
+                ErrorCode.BUILD_FAILED,
+                f"Approved Rust source did not compile (compiler exit status {status})",
             )
         config = {
             "compiler": compiler_id,

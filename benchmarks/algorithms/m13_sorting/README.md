@@ -152,3 +152,15 @@ hashes, compiler pin, flags, target and permissions, then type the exact
 confirmation token. It changes only the Linux host-owned config. Do not copy its
 approval to Windows, substitute the temporary C integration fixture, or change
 the database/configuration used by the existing Windows host.
+
+## Separate Rust comparison
+
+The Rust follow-up is a separate workload ID, `m13-int64-sorting-rust-v1`,
+with the exact owner-supplied `rustc` path, version, host triple and executable
+SHA-256 in [`rust-approval-packet.md`](rust-approval-packet.md). It includes
+Python, NumPy, C qsort, stable and unstable Rust sorting, and the incorrect
+control. New `optimization-rust.json` and `holdout-rust.json` files each contain
+30 cases: the original 15 plus a second independently seeded cohort of 15,
+including signed-int64 boundaries. The original C workload and its data files
+are unchanged. The separate Rust manifest remains unapproved; follow its packet
+for manifest preparation, owner approval, live-MCP preflight and execution.

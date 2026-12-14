@@ -42,9 +42,19 @@ def _split(seed: int, prefix: str) -> list[dict[str, Any]]:
 
 
 def main() -> None:
-    for name, seed in (("optimization", 20261213), ("holdout", 20261214)):
-        payload = json.dumps(_split(seed, name), separators=(",", ":"), allow_nan=False)
+    seeds = {
+        "optimization": (20261213, 20261215),
+        "holdout": (20261214, 20261216),
+    }
+    for name, (seed, rust_seed) in seeds.items():
+        original = _split(seed, name)
+        payload = json.dumps(original, separators=(",", ":"), allow_nan=False)
         (ROOT / f"{name}.json").write_bytes((payload + "\n").encode("utf-8"))
+        expanded = original + _split(rust_seed, f"{name}-independent")
+        expanded_payload = json.dumps(expanded, separators=(",", ":"), allow_nan=False)
+        (ROOT / f"{name}-rust.json").write_bytes(
+            (expanded_payload + "\n").encode("utf-8")
+        )
 
 
 if __name__ == "__main__":
