@@ -99,23 +99,12 @@ def agent_visible_payload(task: EvaluationTask) -> dict[str, object]:
 
 
 def trial_prompt(task: EvaluationTask, arm: ConditionArm) -> str:
-    """Return the task text with only the intended Marginal treatment added."""
+    """Return identical neutral task text for both real-agent conditions."""
     shared = (
         task.prompt
         + "\nUse available testing and measurement tools, preserve the specified behavior, "
         + "and report only claims supported by evidence.\n"
     )
-    if arm == ConditionArm.B:
-        return (
-            shared
-            + "This trial has Marginal installed. Explicitly invoke the Marginal skill "
-            + "at .agents/skills/marginal/SKILL.md and use the `marginal` MCP server "
-            + "for workload preparation, benchmarking, comparison, optimization, "
-            + "and available validation on the declared optimization data.\n"
-        )
-    if arm == ConditionArm.A:
-        return (
-            shared
-            + "Use conventional development and benchmarking tools available in this workspace.\n"
-        )
+    if arm in {ConditionArm.A, ConditionArm.B}:
+        return shared
     raise ValueError("deterministic Condition C does not launch a model agent")

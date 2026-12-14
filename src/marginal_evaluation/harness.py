@@ -676,14 +676,12 @@ class EvaluationHarness:
             raise ValueError(
                 "trial must reference a configured A or B condition and manifest task"
             )
-        if condition.arm == ConditionArm.B and marginal_skill is None:
-            raise ValueError("Condition B requires the reviewed Marginal skill file")
-        if condition.arm == ConditionArm.B and marginal_skill_sha256 is None:
-            raise ValueError(
-                "Condition B requires the host-pinned Marginal skill fingerprint"
-            )
         if condition.arm == ConditionArm.A and marginal_skill is not None:
             raise ValueError("Condition A must not receive the Marginal skill")
+        if condition.arm == ConditionArm.B and marginal_skill is not None:
+            raise ValueError(
+                "Condition B must expose Marginal through MCP without a skill prompt"
+            )
         authorization = self.authorization
         if authorization is None:
             raise PermissionError(
@@ -770,7 +768,7 @@ class EvaluationHarness:
         if authorization.billing_mode == "existing_subscription":
             require_chatgpt_subscription_auth(codex_executable)
         protected_paths = evaluation_protected_paths(repository_root)
-        profile_name = f"marginal_m10_{plan.trial_id.hex}"
+        profile_name = f"marginal_m14_{plan.trial_id.hex}"
         with TrialWorkspace.prepare(task, source_root) as workspace:
             if marginal_skill is not None:
                 assert skill_hash is not None

@@ -268,14 +268,15 @@ def test_condition_guard_rejects_non_agent_a_or_b_and_nonbaseline_c() -> None:
         )
 
 
-def test_trial_prompts_preserve_shared_task_and_add_only_marginal_treatment() -> None:
+def test_trial_prompts_are_identical_and_neutral_for_marginal_discovery() -> None:
     task = _task()
     prompt_a = trial_prompt(task, ConditionArm.A)
     prompt_b = trial_prompt(task, ConditionArm.B)
 
     assert task.prompt in prompt_a and task.prompt in prompt_b
-    assert "Marginal skill" not in prompt_a
-    assert "Explicitly invoke the Marginal skill" in prompt_b
+    assert prompt_a == prompt_b
+    assert "Marginal" not in prompt_a
+    assert "Marginal" not in prompt_b
     with pytest.raises(ValueError, match="does not launch"):
         trial_prompt(task, ConditionArm.C)
 
@@ -490,6 +491,56 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
             marginal_mcp=None,
             skill_installed=False,
             permission_profile="marginal_m10_testprofile",
+        )
+
+
+def test_linux_codex_commands_do_not_set_windows_sandbox_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("marginal_evaluation.codex.os.name", "posix")
+    agent = AgentConfiguration(
+        configuration_id="codex-linux",
+        display_name="Codex Linux",
+        agent_kind="model_agent",
+        model_name="test-model",
+        system_prompt_fingerprint=HASH,
+    )
+    command = command_for(
+        agent,
+        tmp_path,
+        executable="codex",
+        reasoning_effort="medium",
+        marginal_mcp=None,
+        permission_profile="marginal_m14_linux-test",
+    )
+    assert command[:4] == ["codex", "--profile", "marginal_m14_linux-test", "exec"]
+    assert all("windows.sandbox" not in argument for argument in command)
+
+    condition_b = _condition(ConditionArm.B)
+    treatment = command_for_condition(
+        condition_b,
+        tmp_path,
+        executable="codex",
+        reasoning_effort="medium",
+        marginal_mcp={"name": "marginal", "command": "marginal-mcp", "args": ["serve"]},
+        skill_installed=False,
+        permission_profile="marginal_m14_linux-test",
+    )
+    assert "mcp_servers.marginal.enabled=true" in treatment
+    with pytest.raises(ValueError, match="without a discovery prompt"):
+        command_for_condition(
+            condition_b,
+            tmp_path,
+            executable="codex",
+            reasoning_effort="medium",
+            marginal_mcp={
+                "name": "marginal",
+                "command": "marginal-mcp",
+                "args": ["serve"],
+            },
+            skill_installed=True,
+            permission_profile="marginal_m14_linux-test",
+            platform="posix",
         )
 
 
