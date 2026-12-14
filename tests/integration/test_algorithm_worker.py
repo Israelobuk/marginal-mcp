@@ -50,3 +50,4 @@ def test_domain_conversion_preserves_metric_scope_and_correctness(
             "worker_process_tree",
         }
         assert all(metric.sample_count == 8 for metric in result.metrics)
+        assert all(metric.expected_sample_count == 8 for metric in result.metrics)

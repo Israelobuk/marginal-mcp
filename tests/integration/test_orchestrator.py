@@ -30,6 +30,15 @@ def test_local_session_persists_baseline_alternatives_control_and_recommendation
     pin = next(item for item in config.approved_manifests if item.id == "sort-v1")
     manifest = json.loads(pin.path.read_text(encoding="utf-8"))
     metrics = manifest["metrics"]
+    expected_measurement_keys = {
+        (metric, case["id"])
+        for metric in metrics
+        for case in json.loads(
+            (pin.path.parent / manifest["splits"]["optimization"]).read_text(
+                encoding="utf-8"
+            )
+        )
+    }
     workload = Workload(
         id=uuid4(),
         manifest_ref=pin.id,
@@ -101,9 +110,19 @@ def test_local_session_persists_baseline_alternatives_control_and_recommendation
         )
         assert repeated_experiment == experiment
         assert repeated_result == result
-        assert len(repository.list_measurements(experiment.id)) == (
-            0 if implementation == "incorrect" else 32
-        )
+        persisted = repository.list_measurements(experiment.id)
+        if implementation == "incorrect":
+            assert persisted == []
+        else:
+            actual_measurement_keys = {
+                (measurement.metric, measurement.input_id) for measurement in persisted
+            }
+            missing = sorted(expected_measurement_keys - actual_measurement_keys)
+            unexpected = sorted(actual_measurement_keys - expected_measurement_keys)
+            assert actual_measurement_keys == expected_measurement_keys, (
+                f"measurement rows missing={missing!r}, unexpected={unexpected!r}"
+            )
+            assert len(persisted) == 32
 
     outcome = orchestrator.recommend(session.id)
     assert outcome.recommendation.frontier

@@ -26,13 +26,16 @@ def aggregate(
     unit: str = "ms",
     *,
     interval: tuple[float, float] | None = None,
+    sample_count: int = 10,
+    expected_sample_count: int | None = None,
 ) -> AggregateMetric:
     lower, upper = interval if interval is not None else (None, None)
     data = {
         "metric": metric,
         "unit": unit,
         "estimate": value,
-        "sample_count": 10,
+        "sample_count": sample_count,
+        "expected_sample_count": expected_sample_count,
         "lower_bound": lower,
         "upper_bound": upper,
         "confidence_level": 0.95 if interval is not None else None,
@@ -172,11 +175,15 @@ def test_pareto_excludes_missing_incompatible_and_incorrect_results_with_reasons
     None
 ):
     objectives = (Objective(metric="latency", unit="ms", direction=Direction.MINIMIZE),)
-    candidates = [candidate(1), candidate(2), candidate(3), candidate(4)]
+    candidates = [candidate(1), candidate(2), candidate(3), candidate(4), candidate(5)]
     results = {
         UUID(int=1): result(1, aggregate("latency", 1, "seconds")),
         UUID(int=2): result(2, correctness=CorrectnessStatus.FAILED),
         UUID(int=3): result(3),
+        UUID(int=5): result(
+            5,
+            aggregate("latency", 2, sample_count=7, expected_sample_count=8),
+        ),
     }
     frontier = pareto_frontier(candidates, objectives, results)
     assert frontier.frontier == ()
@@ -185,6 +192,7 @@ def test_pareto_excludes_missing_incompatible_and_incorrect_results_with_reasons
     assert "correctness is failed" in by_id[UUID(int=2)][0]
     assert "missing" in by_id[UUID(int=3)][0]
     assert "result is missing" in by_id[UUID(int=4)][0]
+    assert "incomplete evidence (7 of 8 expected samples)" in by_id[UUID(int=5)][0]
 
 
 def test_pareto_single_and_empty_sets() -> None:

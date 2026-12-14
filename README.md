@@ -57,3 +57,6 @@ Candidate execution uses host-approved immutable snapshots and a bounded worker.
 Marginal exposes thirteen stdio tools. `suggest_adaptive_experiment` persists an inspectable next-step or stop decision; `suggest_adaptive_configuration` optionally proposes finite, host-approved Optuna configurations and requires the `adaptive` extra. All candidate execution goes through the benchmark approval and budget gates.
 
 For the current native execution contract and its limits, see [execution adapters](docs/execution-adapters.md) and [native C protocol](docs/native-c-protocol.md). Python workloads remain backward compatible. The first C vertical slice reuses protocol v1 and the shared correctness, budget, persistence, and Pareto pipeline; it adds no Python compiler package or optimization dependency.
+
+
+Post-merge PR #34 verification remains mixed: Windows passed, while Ubuntu run #178 failed the measurement-persistence integration test (28 of 32 rows; 425 passed, 1 failed). The source-level first-poll race is fixed in a focused follow-up; the failed CI logs did not preserve the identities of the four missing rows. See [benchmarking methodology](docs/benchmarking.md) and [M14 execution readiness](docs/m14-execution-readiness.md). No benchmark evidence was changed, and M14 trials remain blocked by the unverified **$0.00 CAD boundary**.
