@@ -31,6 +31,10 @@ The script validates raw counts, IDs, objectives, scopes, correctness, case cove
 | `original/study.json` | 25660628 | `d57e83c3ce1a5e6bd306e8f0c7fa1e5d68ec6a3958459b567341292afb17f572` |
 | `original/raw-database.json` | 1327400 | `726fc2d2bd999eb877eaa8220c76fb81e8a6a75a90b84ad216e040f2046e985e` |
 
+## Final verification status
+
+The audited branch head `9e7affc8611dde7d478b50ea9b91a4c352412023` passed GitHub Actions push run #169 and PR run #170 on Ubuntu and Windows. Local Windows verification passed: 394 tests, 8 skipped, 75% combined coverage; Ruff check/format, strict mypy, package build, and installed-wheel CLI smoke also passed. M13 remains open for compiler/platform inventory and the protocol boundary/error matrix.
+
 ## Limits
 
 The evidence describes one Ubuntu 24.04.5 / WSL2 host and one pinned workload. Paired intervals are exploratory and unadjusted; optimization seeds reuse the same case inputs and were not pooled. No reliable tail-latency quantiles or language-causal claims are made. CPU and RSS are sampled observations, not hard caps. Function latency includes JSON parsing, native allocation, sorting, and serialization inside the ABI. Compilation is excluded from invocation latency but included in charged runtime.
