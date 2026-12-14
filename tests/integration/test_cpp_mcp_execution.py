@@ -159,6 +159,24 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
             workload = described["workload"]
             assert workload["objectives_declared"] is False
             assert workload["objectives"] is None
+            catalog = _payload(
+                await client.call_tool(
+                    "list_candidates",
+                    {
+                        "workload_ref": "m13-cpp-mcp-integration-fixture",
+                        "limit": 50,
+                    },
+                )
+            )
+            discovered_candidates = {
+                item["implementation_ref"]: item for item in catalog["items"]
+            }
+            assert set(discovered_candidates) == set(candidates)
+            assert all(
+                item["approval_status"] == "approved"
+                and len(item["artifact_fingerprint"]) == 64
+                for item in discovered_candidates.values()
+            )
             assert "cpp-native" in workload["execution_adapters"]
             assert (
                 "cpp",
