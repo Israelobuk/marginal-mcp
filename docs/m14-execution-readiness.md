@@ -150,3 +150,46 @@ The sampler is started asynchronously after worker process creation, before prot
 Historical GitHub logs preserve the 28-row count and a pytest-truncated preview (including one present CPU row), but no exported database or complete key list. Therefore the exact four missing metric/input pairs in those historical failures cannot be reconstructed and are not inferred. `put_measurements` is transactional and idempotent on `(experiment, metric, sample_index)`; code review found no evidence of persistence dropping supplied rows. `to_domain_result` is the point where `None` is intentionally omitted. New aggregates retain expected counts, and Pareto excludes a missing or incomplete objective metric; regressions cover absent and partial objective evidence. Older saved aggregates without an expected count preserve their original behavior. CPU values are sampled cumulative process-tree counters at observation times, not isolated per-input CPU deltas or exact OS accounting. Peak RSS is a sampled high-water lower bound, not a hard cap or exact peak.
 
 Managed-Windows focused tests pass (19 passed), the full suite passes (419 passed, 8 skipped, 7 optional Optuna warnings), Ruff lint/format and strict mypy pass, both distributions build, and the installed wheel reports version 0.1.0. PR #35 (`https://github.com/Israelobuk/marginal-mcp/pull/35`) passed push workflow #179 (`49342487345`) and pull-request workflow #180 (`49343251002`) on Ubuntu and Windows at `bfacd4a2211bab499674297a6c47d6336d51566d`. PR CI reports 427 passed tests on Ubuntu and 423 passed, 4 skipped on Windows; lint, format, strict mypy, build, and installed-wheel smoke passed on both platforms. The historical CI rows remain unrecoverable, and the initial failure remains preserved without a claim that the exact four keys are known. No historical benchmark evidence changed; no M14 agent trial or candidate benchmark ran; the $0.00 CAD boundary remains unverified and closed. M8 and M10 remain deferred.
+
+## PR #35 merge, final CI, and current execution gate — December 14, 2026
+
+PR #35 merged as `3eae5df6c2973f1b4e9daa1371cd19f1836e0616` (previous main `71ad90e196b871826903576f5bf7b0e3a51d80e3`). Post-merge run #183 (`49352182692`) passed Ubuntu job `151876163947` (427 passed) and Windows job `151876163321` (423 passed, 4 skipped). Ruff lint/format, strict mypy, source/wheel builds, installed-wheel smoke, and Linux MCP integration passed. The historic run #178 failure remains documented; its exact four absent measurement keys were not retained and are not inferred. Resource CPU and peak RSS are sampled observations, not exact OS accounting.
+
+### Billing and execution gate
+
+Official OpenAI documentation states that available credits may be used after included Codex usage, automatic reload controls new purchases rather than use of an existing balance, and an active Codex turn may continue after the usage limit. Therefore account settings do not guarantee an immediate stop or provider-enforced $0.00 CAD limit. References: [Codex with ChatGPT plans](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), [credits for flexible usage](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans), [usage limits](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits), and [Codex resets](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex).
+
+Keep the $0.00 CAD gate closed. Do not use resets, buy credits, upgrade, configure API credentials, enable fallback, or deliberately exhaust the plan. No actual agent trial has been run.
+
+Code review of the merged implementation also confirms that `marginal-m14-pilot` is only the no-model preflight CLI. The actual pair is currently a Python API, not a runnable CLI; it requires a locally asserted provider-verification state that the policy loader deliberately rejects. Quota exhaustion is recognized after Codex exits, not as an immediate streaming kill signal. There is no valid experiment command to provide until this fail-closed path and stop procedure are reviewed and the gate is independently established.
+
+### Safe Ubuntu synchronization and no-model preflight
+
+The managed Windows environment reported `Wsl/E_ACCESSDENIED`; this is a managed-shell restriction, not evidence of a broken Ubuntu installation. In the owner’s Ubuntu shell, preserve local changes and stop if the tree is dirty:
+
+```sh
+cd /home/isobu/src/marginal-m14
+test "$(git branch --show-current)" = milestone/m14-codex-pilot || exit 1
+git status --short --branch
+test -z "$(git status --porcelain)" || { echo 'Working tree is not clean; preserve and review changes before continuing.'; exit 1; }
+git fetch origin main
+git merge --no-edit origin/main
+git merge-base --is-ancestor 3eae5df6c2973f1b4e9daa1371cd19f1836e0616 HEAD
+git rev-parse HEAD
+git status --short --branch
+```
+
+Once synchronized, this runs the existing preflight only; it makes no model call, candidate benchmark, or session and does not open the billing gate:
+
+```sh
+cd /home/isobu/src/marginal-m14
+uv run --locked marginal-m14-pilot --policy evaluation/configs/m14-codex-pilot.toml --repository /home/isobu/src/marginal-m14 --host-config /home/isobu/.config/marginal/config-m14.toml --codex-executable "$(command -v codex)"
+```
+
+There is currently no safe actual-pair command. Do not launch either trial until an independently credible zero-additional-spend and stop-on-exhaustion boundary exists, the code path is reviewed, and the owner separately authorizes execution. M14 remains in progress; M8 and M10 remain deferred; do not begin M15.
+
+## Final M14 execution decision — December 14, 2026
+
+**Outcome B: M14 cannot currently satisfy the mandatory zero-additional-spend and stop-on-exhaustion requirements; defer agent execution.** Subscription-only authentication and account-level controls do not establish a provider-enforced monetary ceiling. OpenAI documents that eligible credits can be used after included usage limits; automatic reload controls new purchases, not use of an existing credit balance. Codex may continue an active turn after a usage limit. See [credits for flexible usage](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans), [Codex usage limits](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits), and [Codex resets](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex). No reset or additional purchase is part of this study.
+
+The current `run_codex` starts reader threads but buffers stdout/stderr until the child exits. The harness recognizes quota errors after `run_codex` returns. It therefore cannot terminate the process immediately when an observable quota signal arrives. Since the strict execution gate is not established, no actual-pair CLI or quota termination change is being added. The no-model preflight is not an experiment and does not resolve this gate. No model call, trial, benchmark, session, or additional purchase occurred. This is a final deferral decision, not a request to keep retrying readiness checks. M14 agent execution remains deferred; M8/M10 remain deferred; do not start M15.
