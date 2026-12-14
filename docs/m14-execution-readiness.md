@@ -24,7 +24,7 @@ git rev-parse HEAD
 uv run --locked pytest tests/unit/test_evaluation_isolation.py tests/unit/test_evaluation_conditions_workspace_codex.py tests/unit/test_evaluation_codex_provenance.py tests/unit/test_evaluation_harness_persistence.py -q
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-uv run --locked mypy --strict src
+uv run --locked --extra adaptive mypy --strict src
 ```
 
 Inspect API-key presence without printing values, and verify the existing subscription login:
