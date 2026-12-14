@@ -27,6 +27,19 @@ interval adds the worker protocol round trip. CPU time and peak RSS from the Pyt
 process-tree monitor are sampled observations, not enforced quotas. The host
 enforces the manifest's per-experiment wall-clock deadline.
 
+The resource monitor is started with the worker and waits for its first polling
+attempt before the first candidate request is sent. It samples at a 10 ms interval.
+CPU observations are cumulative process-tree CPU counters seen by the poller; they
+are not isolated per-input CPU deltas or exact accounting for every short-lived
+child. Sampled peak RSS is the largest process-tree RSS total seen by those polls
+and can miss peaks between polls, so it is a lower bound. Unavailable CPU/RSS values
+remain unavailable and produce no measurement row; they are never replaced with
+zero. New aggregate records include the observed and expected sample counts. Pareto
+excludes a candidate when an objective metric is absent or its count is incomplete.
+Older persisted aggregates without an expected count retain their historical
+behavior. The orchestrator persistence regression checks all expected metric/input
+pairs and reports the missing keys if any are absent.
+
 Reproduce the algorithm acceptance trace through the installed plugin as described in
 [`benchmarks/algorithms/README.md`](../benchmarks/algorithms/README.md). Run the tests
 and release build using the commands in [`PLAN.md`](../PLAN.md); do not infer passing

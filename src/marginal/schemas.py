@@ -339,6 +339,7 @@ class AggregateMetric(DomainModel):
     measurement_scope: str = "unspecified"
     estimate: StrictFloat
     sample_count: int = Field(gt=0, strict=True)
+    expected_sample_count: int | None = Field(default=None, gt=0, strict=True)
     lower_bound: StrictFloat | None = None
     upper_bound: StrictFloat | None = None
     confidence_level: StrictFloat | None = None
@@ -370,6 +371,11 @@ class AggregateMetric(DomainModel):
 
     @model_validator(mode="after")
     def valid_interval(self) -> AggregateMetric:
+        if (
+            self.expected_sample_count is not None
+            and self.sample_count > self.expected_sample_count
+        ):
+            raise ValueError("sample_count cannot exceed expected_sample_count")
         if (self.lower_bound is None) != (self.upper_bound is None):
             raise ValueError("interval requires both lower and upper bounds")
         if self.lower_bound is not None and self.upper_bound is not None:

@@ -28,6 +28,7 @@ class ProcessResourceMonitor:
         self._pid = pid
         self._interval = interval_seconds
         self._stop = threading.Event()
+        self._first_poll_complete = threading.Event()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._cpu_by_pid: dict[int, float] = {}
@@ -43,6 +44,10 @@ class ProcessResourceMonitor:
             target=self._run, name=f"marginal-resource-{self._pid}", daemon=True
         )
         self._thread.start()
+        # Do not let the first candidate invocation race the monitor's initial
+        # process-tree poll. The returned metrics remain sampled observations;
+        # if the poll cannot read them, they stay unavailable.
+        self._first_poll_complete.wait(timeout=max(1.0, self._interval * 4))
 
     def stop(self) -> None:
         self._stop.set()
@@ -65,31 +70,37 @@ class ProcessResourceMonitor:
             )
 
     def _run(self) -> None:
+        first_poll = True
         while not self._stop.is_set():
-            processes: list[psutil.Process] = []
             try:
-                root = psutil.Process(self._pid)
-                processes = [root, *root.children(recursive=True)]
-            except psutil.Error:
+                processes: list[psutil.Process] = []
                 try:
-                    processes = [psutil.Process(self._pid)]
+                    root = psutil.Process(self._pid)
+                    processes = [root, *root.children(recursive=True)]
                 except psutil.Error:
-                    processes = []
-            cpu_values: dict[int, float] = {}
-            rss_total = 0
-            for process in processes:
-                try:
-                    cpu_times = process.cpu_times()
-                    cpu_values[process.pid] = cpu_times.user + cpu_times.system
-                    rss_total += process.memory_info().rss
-                except psutil.NoSuchProcess:
-                    continue
-                except psutil.AccessDenied:
-                    self._children_included = False
-            if processes:
-                with self._lock:
-                    self._cpu_by_pid.update(cpu_values)
-                    self._cpu_supported = self._cpu_supported or bool(cpu_values)
-                    self._rss_supported = self._rss_supported or rss_total > 0
-                    self._peak_rss = max(self._peak_rss, rss_total)
+                    try:
+                        processes = [psutil.Process(self._pid)]
+                    except psutil.Error:
+                        processes = []
+                cpu_values: dict[int, float] = {}
+                rss_total = 0
+                for process in processes:
+                    try:
+                        cpu_times = process.cpu_times()
+                        cpu_values[process.pid] = cpu_times.user + cpu_times.system
+                        rss_total += process.memory_info().rss
+                    except psutil.NoSuchProcess:
+                        continue
+                    except psutil.AccessDenied:
+                        self._children_included = False
+                if processes:
+                    with self._lock:
+                        self._cpu_by_pid.update(cpu_values)
+                        self._cpu_supported = self._cpu_supported or bool(cpu_values)
+                        self._rss_supported = self._rss_supported or rss_total > 0
+                        self._peak_rss = max(self._peak_rss, rss_total)
+            finally:
+                if first_poll:
+                    self._first_poll_complete.set()
+                    first_poll = False
             self._stop.wait(self._interval)

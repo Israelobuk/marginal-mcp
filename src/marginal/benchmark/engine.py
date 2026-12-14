@@ -250,6 +250,19 @@ def to_domain_result(
                 measurement_scope=summary.measurement_scope,
                 estimate=float(summary.median),
                 sample_count=summary.sample_count,
+                expected_sample_count=(
+                    len(
+                        {
+                            sample.block_id
+                            for sample in result.samples
+                            if not sample.warmup
+                            and sample.status == "completed"
+                            and sample.correctness is True
+                        }
+                    )
+                    if summary.measurement_scope == "workload_quality"
+                    else total_attempts
+                ),
                 lower_bound=interval.lower if interval else None,
                 upper_bound=interval.upper if interval else None,
                 confidence_level=interval.confidence_level if interval else None,

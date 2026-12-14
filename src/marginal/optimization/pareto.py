@@ -71,6 +71,15 @@ def pareto_frontier(
                         f"objective metric {objective.metric!r} has incompatible unit "
                         f"{metric.unit!r}; expected {objective.unit!r}"
                     )
+                elif (
+                    metric.expected_sample_count is not None
+                    and metric.sample_count != metric.expected_sample_count
+                ):
+                    reasons.append(
+                        f"objective metric {objective.metric!r} has incomplete "
+                        f"evidence ({metric.sample_count} of "
+                        f"{metric.expected_sample_count} expected samples)"
+                    )
                 else:
                     value = metric.estimate
                     values.append(
