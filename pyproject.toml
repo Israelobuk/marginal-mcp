@@ -23,6 +23,7 @@ adaptive = [
 
 [project.scripts]
 marginal = "marginal.__main__:main"
+marginal-m14-pilot = "marginal_evaluation.m14_pilot:main"
 
 [dependency-groups]
 dev = ["mypy", "pytest", "pytest-cov", "ruff"]

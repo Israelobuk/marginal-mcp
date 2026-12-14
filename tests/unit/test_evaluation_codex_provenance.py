@@ -111,6 +111,15 @@ def test_subscription_auth_rejects_api_login_and_api_key_environment(
         require_chatgpt_subscription_auth()
     run.assert_not_called()
 
+    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setenv("CODEX_API_KEY", "")
+    with (
+        patch("marginal_evaluation.codex.subprocess.run") as run,
+        pytest.raises(PermissionError, match="forbids API-key environment"),
+    ):
+        require_chatgpt_subscription_auth()
+    run.assert_not_called()
+
 
 def test_subscription_auth_fails_closed_when_status_cannot_be_checked() -> None:
     with (

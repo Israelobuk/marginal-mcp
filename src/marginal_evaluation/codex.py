@@ -12,6 +12,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -145,7 +146,7 @@ def require_chatgpt_subscription_auth(
     """
     if timeout_seconds <= 0 or timeout_seconds > 30:
         raise ValueError("authentication status timeout must be between 0 and 30s")
-    if any(os.environ.get(name) for name in ("OPENAI_API_KEY", "CODEX_API_KEY")):
+    if any(name in os.environ for name in ("OPENAI_API_KEY", "CODEX_API_KEY")):
         raise PermissionError(
             "subscription-only execution forbids API-key environment variables"
         )
@@ -229,20 +230,21 @@ def command_for(
     reasoning_effort: str,
     marginal_mcp: dict[str, object] | None,
     permission_profile: str,
+    platform: str | None = None,
 ) -> list[str]:
     """Build a constrained CLI invocation; B receives one explicit MCP server."""
     if agent.agent_kind != "model_agent" or not agent.model_name:
         raise ValueError("Codex adapter requires a model-agent configuration")
     if reasoning_effort not in {"low", "medium", "high", "xhigh"}:
         raise ValueError("unsupported Codex reasoning effort")
-    if not re.fullmatch(r"marginal_m10_[a-z0-9_-]{1,64}", permission_profile):
-        raise ValueError("M10 requires a host-created isolated permission profile")
+    if not re.fullmatch(r"marginal_m(?:10|14)_[a-z0-9_-]{1,64}", permission_profile):
+        raise ValueError(
+            "evaluation requires a host-created isolated permission profile"
+        )
     args = [
         executable,
         "--profile",
         permission_profile,
-        "--config",
-        'windows.sandbox="mxc"',
         "exec",
         "--json",
         "--ephemeral",
@@ -254,21 +256,30 @@ def command_for(
         "--config",
         f"model_reasoning_effort={reasoning_effort}",
     ]
+    if (platform or os.name) == "nt":
+        args[3:3] = ["--config", 'windows.sandbox="mxc"']
     if marginal_mcp is not None:
         name = marginal_mcp.get("name", "marginal")
         command = marginal_mcp.get("command")
         server_args = marginal_mcp.get("args")
+        disabled_tools = marginal_mcp.get("disabled_tools", [])
         if (
             name != "marginal"
             or not isinstance(command, str)
             or not command
             or not isinstance(server_args, list)
+            or not isinstance(disabled_tools, list)
         ):
             raise ValueError(
                 "MCP adapter config must name a host-selected marginal command and args list"
             )
         if any(not isinstance(item, str) or "\x00" in item for item in server_args):
             raise ValueError("MCP server arguments must be strings")
+        if any(
+            not isinstance(item, str) or not item or "\x00" in item
+            for item in disabled_tools
+        ) or len(disabled_tools) != len(set(disabled_tools)):
+            raise ValueError("MCP disabled tool names must be unique strings")
         args.extend(("--config", "mcp_servers.marginal.enabled=true"))
         args.extend(
             ("--config", f"mcp_servers.marginal.command={_toml_string(command)}")
@@ -276,6 +287,13 @@ def command_for(
         args.extend(
             ("--config", f"mcp_servers.marginal.args={json.dumps(server_args)}")
         )
+        if disabled_tools:
+            args.extend(
+                (
+                    "--config",
+                    f"mcp_servers.marginal.disabled_tools={json.dumps(disabled_tools)}",
+                )
+            )
     return args
 
 
@@ -288,6 +306,7 @@ def command_for_condition(
     marginal_mcp: dict[str, object] | None,
     skill_installed: bool,
     permission_profile: str,
+    platform: str | None = None,
 ) -> list[str]:
     """Enforce the A/B capability difference before creating a client process."""
     if condition.arm == ConditionArm.C:
@@ -296,11 +315,19 @@ def command_for_condition(
         marginal_mcp is not None or skill_installed
     ):
         raise ValueError("Condition A must not receive Marginal MCP or its skill")
-    if condition.arm == ConditionArm.B and (
-        marginal_mcp is None or not skill_installed
+    if condition.arm == ConditionArm.B and marginal_mcp is None:
+        raise ValueError("Condition B requires the explicit Marginal MCP server")
+    if condition.arm == ConditionArm.B and skill_installed:
+        raise ValueError(
+            "Condition B must expose Marginal through MCP without a discovery prompt"
+        )
+    if (
+        condition.arm == ConditionArm.B
+        and permission_profile.startswith("marginal_m14_")
+        and (marginal_mcp or {}).get("disabled_tools") != ["validate"]
     ):
         raise ValueError(
-            "Condition B requires the explicit Marginal MCP server and pinned skill"
+            "M14 Condition B must disable holdout validation during agent execution"
         )
     return command_for(
         condition.agent,
@@ -309,6 +336,7 @@ def command_for_condition(
         reasoning_effort=reasoning_effort,
         marginal_mcp=marginal_mcp,
         permission_profile=permission_profile,
+        platform=platform,
     )
 
 
@@ -404,7 +432,10 @@ def run_codex(
         value = os.environ.get(key)
         if value:
             environment[key] = value
-    creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    if sys.platform == "win32":
+        creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        creationflags = 0
     process = subprocess.Popen(
         command,
         cwd=workspace,

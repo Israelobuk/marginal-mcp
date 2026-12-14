@@ -20,6 +20,8 @@ from mcp.types import (
     ClientNotification,
 )
 
+from marginal_evaluation.m14_pilot import discover_approved_workload
+
 _TOOLS = {
     "list_workloads",
     "describe_workload",
@@ -126,6 +128,46 @@ def test_stdio_rejects_invalid_optimize_policy_without_corrupting_session(
                 )
             )
             assert stored["session"]["selection_policy"] is None
+
+    asyncio.run(exercise())
+
+
+def test_m14_preflight_discovers_only_approved_workload_without_execution(
+    tmp_path: Path,
+) -> None:
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = (
+            root
+            / "benchmarks"
+            / "data_processing"
+            / ("m11-transaction-event-aggregation-v1.manifest.json")
+        )
+        config = tmp_path / "m14-host.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(root / 'benchmarks'))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'm14-clean.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "m11-transaction-event-aggregation-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    'sha256 = "91ec54077b410d25cb565b67e0c9406da2faa380e05e2e74ad5f8a16f0e4a22f"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        report = await discover_approved_workload(root, config)
+        assert report["workload_id"] == "m11-transaction-event-aggregation-v1"
+        assert report["manifest_sha256"] == (
+            "91ec54077b410d25cb565b67e0c9406da2faa380e05e2e74ad5f8a16f0e4a22f"
+        )
+        assert len(report["mcp_tools"]) == 13
+        assert report["treatment_disabled_tools"] == ["validate"]
+        assert report["candidate_execution_performed"] is False
+        assert report["session_created"] is False
 
     asyncio.run(exercise())
 

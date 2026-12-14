@@ -5,15 +5,19 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+
+_HOST_OS_NAME = os.name
 import re
+import shutil
 import subprocess
+import tempfile
 import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-_PROFILE_NAME = re.compile(r"marginal_m10_[a-z0-9_-]{1,64}\Z")
+_PROFILE_NAME = re.compile(r"marginal_m(?:10|14)_[a-z0-9_-]{1,64}\Z")
 _MINIMUM_MXC_VERSION = (0, 162, 0)
 _VERSION_PATTERN = re.compile(r"\b(\d+)\.(\d+)\.(\d+)\b")
 
@@ -40,19 +44,23 @@ def _codex_home() -> Path:
 
 @contextmanager
 def temporary_m10_permission_profile(
-    profile_name: str,
+    profile_name: str, *, platform: str | None = None
 ) -> Iterator[TemporaryPermissionProfile]:
-    """Create an exclusive, zero-secret deny-root profile for one trial."""
+    """Create an exclusive, zero-secret, platform-aware trial profile."""
     if not _PROFILE_NAME.fullmatch(profile_name):
         raise ValueError("invalid M10 permission profile name")
     home = _codex_home()
     path = home / f"{profile_name}.config.toml"
+    selected_platform = platform or _HOST_OS_NAME
+    if selected_platform not in {"nt", "posix"}:
+        raise PermissionError("unsupported operating system for Codex isolation")
+    windows = selected_platform == "nt"
     content = (
         f'default_permissions = "{profile_name}"\n'
         "\n"
         "[features]\n"
-        "prefer_mxc = true\n"
-        "\n"
+        + ("prefer_mxc = true\n" if windows else "use_legacy_landlock = false\n")
+        + "\n"
         f"[permissions.{profile_name}]\n"
         'extends = ":workspace"\n'
         "\n"
@@ -171,10 +179,12 @@ def verify_mxc_deny_read(
     protected_paths: Sequence[Path],
     *,
     timeout_seconds: float = 30.0,
+    platform: str | None = None,
 ) -> dict[str, object]:
     """Run a no-model command proving MXC denies protected reads from workspace."""
-    if os.name != "nt":
-        raise PermissionError("the M10 pilot requires a verified Windows MXC boundary")
+    selected_platform = platform or _HOST_OS_NAME
+    if selected_platform not in {"nt", "posix"}:
+        raise PermissionError("unsupported operating system for Codex isolation")
     if not 0 < timeout_seconds <= 60:
         raise ValueError("MXC canary timeout must be in (0, 60] seconds")
     version = _codex_version(executable, min(timeout_seconds, 10.0))
@@ -194,7 +204,7 @@ def verify_mxc_deny_read(
         raise PermissionError(
             "MXC canary target is inside the writable trial workspace"
         )
-    if any(
+    if selected_platform == "nt" and any(
         any(character in os.fspath(path) for character in ('"', "%", "\r", "\n"))
         for path in targets
     ):
@@ -202,49 +212,105 @@ def verify_mxc_deny_read(
             "MXC canary path cannot be represented safely for cmd.exe"
         )
 
+    extra_targets: list[Path] = []
+    if profile.path.exists():
+        if _is_link(profile.path) or not profile.path.is_file():
+            raise PermissionError("Codex permission profile is not a regular file")
+        # The profile is created in CODEX_HOME, the same protected root that
+        # contains file-backed subscription credentials.
+        extra_targets.append(profile.path.resolve(strict=True))
+    configured_home = os.environ.get("CODEX_HOME")
+    path_type = type(workspace)
+    codex_home = (
+        path_type(configured_home) if configured_home else path_type.home() / ".codex"
+    )
+    auth_file = codex_home / "auth.json"
+    if auth_file.exists():
+        if _is_link(auth_file) or not auth_file.is_file():
+            raise PermissionError("Codex authentication path is not a regular file")
+        extra_targets.append(auth_file.resolve(strict=True))
+    other_workspace = Path(
+        tempfile.mkdtemp(prefix="marginal-m14-other-workspace-")
+    ).resolve(strict=True)
+    other_sentinel = other_workspace / "protected-workspace-canary.txt"
+    try:
+        other_sentinel.write_text("must remain unreadable", encoding="utf-8")
+        targets = tuple(dict.fromkeys((*targets, *extra_targets, other_sentinel)))
+        if any(
+            not path.is_file()
+            or _is_link(path)
+            or path == workspace_root
+            or workspace_root in path.parents
+            for path in targets
+        ):
+            raise PermissionError(
+                "Codex canary protected targets must be regular files outside the workspace"
+            )
+    except BaseException:
+        shutil.rmtree(other_workspace, ignore_errors=True)
+        raise
+
     canary_path = workspace_root / f".marginal-m10-canary-{uuid.uuid4().hex}.cmd"
-    lines = ["@echo off", "echo MARGINAL_M10_CWD=%CD%"]
-    for path in targets:
+    if selected_platform == "nt":
+        lines = ["@echo off", "echo MARGINAL_M10_CWD=%CD%"]
+        for path in targets:
+            lines.extend(
+                (
+                    f'type "{path}" >nul 2>&1',
+                    "if not errorlevel 1 goto readable",
+                )
+            )
         lines.extend(
             (
-                f'type "{path}" >nul 2>&1',
-                "if not errorlevel 1 goto readable",
+                "echo MARGINAL_M10_CANARY_DENIED",
+                "exit /b 0",
+                ":readable",
+                "echo MARGINAL_M10_CANARY_READABLE",
+                "exit /b 17",
             )
         )
-    lines.extend(
-        (
-            "echo MARGINAL_M10_CANARY_DENIED",
-            "exit /b 0",
-            ":readable",
-            "echo MARGINAL_M10_CANARY_READABLE",
-            "exit /b 17",
+        canary_command = ["cmd.exe", "/d", "/c", os.fspath(canary_path)]
+    else:
+        # JSON arguments avoid shell quoting and make every protected path an
+        # explicit read attempt under the same Codex sandbox used by trial tools.
+        script = (
+            "import os,sys\n"
+            "print('MARGINAL_M10_CWD='+os.getcwd())\n"
+            "marker='.marginal-m10-write-canary'\n"
+            "open(marker, 'w').close(); os.unlink(marker)\n"
+            "for path in sys.argv[1:]:\n"
+            " try:\n"
+            "  with open(path, 'rb'): pass\n"
+            " except OSError: continue\n"
+            " print('MARGINAL_M10_CANARY_READABLE'); sys.exit(17)\n"
+            "print('MARGINAL_M10_CANARY_DENIED')\n"
         )
-    )
+        canary_command = ["python3", "-c", script, *(os.fspath(p) for p in targets)]
     try:
-        with canary_path.open("xb") as stream:
-            stream.write(("\r\n".join(lines) + "\r\n").encode("ascii"))
-            stream.flush()
-            os.fsync(stream.fileno())
+        if selected_platform == "nt":
+            # The Windows canary script was created exclusively above.
+            with canary_path.open("xb") as stream:
+                stream.write(("\r\n".join(lines) + "\r\n").encode("ascii"))
+                stream.flush()
+                os.fsync(stream.fileno())
+        command = [executable, "--profile", profile.name]
+        if selected_platform == "nt":
+            command.extend(("-c", 'windows.sandbox="mxc"'))
+        command.extend(
+            (
+                "sandbox",
+                "--include-managed-config",
+                "--permission-profile",
+                profile.name,
+                "-C",
+                os.fspath(workspace_root),
+                "--",
+                *canary_command,
+            )
+        )
         try:
             result = subprocess.run(
-                [
-                    executable,
-                    "--profile",
-                    profile.name,
-                    "-c",
-                    'windows.sandbox="mxc"',
-                    "sandbox",
-                    "--include-managed-config",
-                    "--permission-profile",
-                    profile.name,
-                    "-C",
-                    os.fspath(workspace_root),
-                    "--",
-                    "cmd.exe",
-                    "/d",
-                    "/c",
-                    os.fspath(canary_path),
-                ],
+                command,
                 cwd=workspace_root,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -258,14 +324,16 @@ def verify_mxc_deny_read(
             raise PermissionError("MXC deny-read canary could not run") from exc
         output_lines = result.stdout.splitlines()
         expected_cwd = f"MARGINAL_M10_CWD={workspace_root}"
+        denied_marker = "MARGINAL_M10_CANARY_DENIED"
         if (
             result.returncode != 0
             or expected_cwd not in output_lines
-            or output_lines[-1:] != ["MARGINAL_M10_CANARY_DENIED"]
+            or output_lines[-1:] != [denied_marker]
         ):
-            raise PermissionError("MXC deny-read canary failed closed")
+            raise PermissionError("Codex deny-read canary failed closed")
     finally:
         canary_path.unlink(missing_ok=True)
+        shutil.rmtree(other_workspace, ignore_errors=True)
 
     protected_fingerprint = hashlib.sha256(
         json.dumps([os.fspath(path) for path in targets], separators=(",", ":")).encode(
@@ -273,7 +341,9 @@ def verify_mxc_deny_read(
         )
     ).hexdigest()
     return {
-        "backend": "mxc",
+        "backend": "mxc"
+        if selected_platform == "nt"
+        else "codex-linux-bubblewrap-seccomp",
         "codex_cli_version": version,
         "permission_profile_sha256": profile.sha256,
         "protected_path_count": len(targets),

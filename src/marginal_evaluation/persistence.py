@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import sys
 import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -89,7 +90,7 @@ class TrialJournal:
         with self._local_lock:
             self.lock_path.parent.mkdir(parents=True, exist_ok=True)
             with self.lock_path.open("a+b") as lock_stream:
-                if os.name == "nt":
+                if sys.platform == "win32":
                     import msvcrt
 
                     lock_stream.seek(0)
@@ -107,16 +108,16 @@ class TrialJournal:
                 else:
                     import fcntl
 
-                    fcntl.flock(  # type: ignore[attr-defined]
+                    fcntl.flock(
                         lock_stream.fileno(),
-                        fcntl.LOCK_EX,  # type: ignore[attr-defined]
+                        fcntl.LOCK_EX,
                     )
                     try:
                         yield
                     finally:
-                        fcntl.flock(  # type: ignore[attr-defined]
+                        fcntl.flock(
                             lock_stream.fileno(),
-                            fcntl.LOCK_UN,  # type: ignore[attr-defined]
+                            fcntl.LOCK_UN,
                         )
 
     def _reservation_records(self) -> list[dict[str, Any]]:
