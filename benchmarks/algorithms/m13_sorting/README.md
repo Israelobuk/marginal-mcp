@@ -185,3 +185,8 @@ inputs and are analyzed separately. The candidate named `cpp-qsort` calls C's
 not idiomatic `std::sort` performance. Function latency includes ABI JSON
 parsing, allocation, sorting, and serialization. Paired intervals are
 exploratory, and no statistically supported C++ advantage is claimed.
+
+For the verified OS/compiler/architecture matrix and distinction between actual
+approved studies and CI fixtures, see [the M13 compiler/platform inventory](../../../docs/compiler-platform-inventory.md).
+The protocol failure/status behavior and corresponding regression coverage are
+listed in [the MCP boundary/error matrix](../../../docs/protocol-boundary-matrix.md).

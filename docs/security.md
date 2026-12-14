@@ -43,3 +43,5 @@ The backend is selected by the host-owned `[execution]` configuration and is not
 ## Reporting
 
 Security properties should be documented only after implementation and verification on each supported platform. Report unsupported controls and failure modes plainly. Do not claim a sandbox, network isolation, filesystem isolation, or safe untrusted execution based on process separation alone.
+
+The M13 platform evidence and limits are summarized in the [compiler/platform inventory](compiler-platform-inventory.md). Protocol boundary outcomes, caller-visible errors, and regression coverage are in the [MCP boundary/error matrix](protocol-boundary-matrix.md).
