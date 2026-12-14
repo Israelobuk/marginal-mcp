@@ -190,3 +190,16 @@ For the verified OS/compiler/architecture matrix and distinction between actual
 approved studies and CI fixtures, see [the M13 compiler/platform inventory](../../../docs/compiler-platform-inventory.md).
 The protocol failure/status behavior and corresponding regression coverage are
 listed in [the MCP boundary/error matrix](../../../docs/protocol-boundary-matrix.md).
+
+## M13 final verification
+
+M13 is complete at its documented, owner-approved evidence scope. GitHub Actions
+CI push run [#171](https://github.com/Israelobuk/marginal-mcp/actions/runs/49217674964)
+passed on head `9cf1d0936745956470715b294840557181b162bb`. Ubuntu job
+`151411788250` passed 403 tests with no skips; Windows job `151411788543` passed
+399 tests with four platform-gated skips. Both jobs passed Ruff lint and format,
+strict mypy, source and wheel builds, and installed-wheel smoke. Linux exercised
+native MCP integration; Windows tested supported Python paths and explicit
+unsupported native behavior. This does not establish Windows-native C, C++, or
+Rust execution. PR #33 is open and unmerged for owner review. M8/M10 remain
+deferred; M14 has not started.

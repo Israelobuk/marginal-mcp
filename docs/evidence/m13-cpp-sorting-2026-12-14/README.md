@@ -33,7 +33,7 @@ The script validates raw counts, IDs, objectives, scopes, correctness, case cove
 
 ## Final verification status
 
-The audited branch head `9e7affc8611dde7d478b50ea9b91a4c352412023` passed GitHub Actions push run #169 and PR run #170 on Ubuntu and Windows; these historical runs do not verify later commits. The compiler/platform inventory and protocol boundary/error matrix are now recorded. Local Windows verification passed: 395 tests, 8 skipped, 75% combined coverage; Ruff check/format, strict mypy for 52 source files, source/wheel build, and installed-wheel smoke also passed. Local follow-up commits `5b52432` and `6051a2082b355841d20a6855d4130293f965158f` are not yet on GitHub because `git push` could not resolve `github.com`; CI on the current head is pending. M13 remains open until Ubuntu and Windows CI pass on the final branch head.
+The local follow-up commits `5b52432`, `6051a2082b355841d20a6855d4130293f965158f`, and `9cf1d0936745956470715b294840557181b162bb` are published on the PR branch. GitHub Actions CI push run [#171](https://github.com/Israelobuk/marginal-mcp/actions/runs/49217674964) passed on head `9cf1d0936745956470715b294840557181b162bb`: Ubuntu job `151411788250` ran 403 tests with 0 skips; Windows job `151411788543` ran 399 tests with 4 platform skips. Both passed Ruff, formatting, strict mypy, source/wheel builds, and installed-wheel smoke. Historical runs #169/#170 are not verification for this head. M13 is complete at its documented approved scope; PR #33 remains open and unmerged for owner review.
 
 ## Limits
 
