@@ -760,13 +760,16 @@ def _toolchain_metadata(
                     continue
                 compiler = spec.get("compiler")
                 expected_path = spec.get("compiler_path")
+                expected_path_value = (
+                    expected_path if isinstance(expected_path, str) else ""
+                )
                 expected_hash = spec.get("compiler_sha256")
                 expected_version = spec.get("compiler_version")
                 expected_triple = spec.get("target_triple")
                 valid = (
                     compiler == "g++"
-                    and isinstance(expected_path, str)
-                    and Path(expected_path).is_absolute()
+                    and bool(expected_path_value)
+                    and Path(expected_path_value).is_absolute()
                     and isinstance(expected_hash, str)
                     and len(expected_hash) == 64
                     and all(char in "0123456789abcdef" for char in expected_hash)
@@ -782,21 +785,21 @@ def _toolchain_metadata(
                     state = "unsupported_platform"
                 else:
                     try:
-                        compiler_path = Path(expected_path).resolve(strict=True)
+                        compiler_path = Path(expected_path_value).resolve(strict=True)
                     except OSError:
                         compiler_path = None
                     if compiler_path is None:
                         result.add(("cpp", "g++", "unavailable", expected_version))
                         continue
                     try:
-                        version = subprocess.run(
+                        version_result = subprocess.run(
                             [str(compiler_path), "--version"],
                             capture_output=True,
                             check=False,
                             timeout=5,
                             text=True,
                         )
-                        target = subprocess.run(
+                        target_result = subprocess.run(
                             [str(compiler_path), "-dumpmachine"],
                             capture_output=True,
                             check=False,
@@ -806,18 +809,20 @@ def _toolchain_metadata(
                     except (OSError, subprocess.TimeoutExpired):
                         state = "unavailable"
                     else:
-                        actual_version = (version.stdout or version.stderr).splitlines()
+                        actual_version = (
+                            version_result.stdout or version_result.stderr
+                        ).splitlines()
                         state = (
                             "fingerprint_matches"
-                            if str(compiler_path) == expected_path
+                            if str(compiler_path) == expected_path_value
                             and compiler_path.is_file()
                             and os.access(compiler_path, os.X_OK)
                             and _file_fingerprint(compiler_path) == expected_hash
-                            and version.returncode == 0
+                            and version_result.returncode == 0
                             and bool(actual_version)
                             and actual_version[0] == expected_version
-                            and target.returncode == 0
-                            and target.stdout.strip() == expected_triple
+                            and target_result.returncode == 0
+                            and target_result.stdout.strip() == expected_triple
                             else "fingerprint_mismatch"
                         )
                 result.add(("cpp", "g++", state, expected_version))
