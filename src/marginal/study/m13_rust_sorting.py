@@ -12,8 +12,11 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import duckdb
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+
+from marginal.config import load_config
 
 WORKLOAD_ID = "m13-int64-sorting-rust-v1"
 CANDIDATES = {
@@ -70,6 +73,79 @@ def _tool_value(result: Any, operation: str, arguments: dict[str, Any]) -> Any:
         if item.type == "text":
             return json.loads(item.text)
     raise RuntimeError(f"MCP {operation} returned no structured content")
+
+
+def _checkpoint(path: Path, evidence: dict[str, Any]) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def _export_raw_session(config_path: Path, session_id: str, destination: Path) -> None:
+    """Export raw persisted rows through a read-only DuckDB connection."""
+    database_path = load_config(config_path).database_path
+    session_uuid = session_id
+    export: dict[str, Any] = {}
+    with duckdb.connect(str(database_path), read_only=True) as connection:
+        session_rows = connection.execute(
+            "SELECT payload FROM sessions WHERE session_id = ?", [session_uuid]
+        ).fetchall()
+        if not session_rows:
+            raise RuntimeError("Session was not found in the configured database")
+        session = json.loads(session_rows[0][0])
+        workload_id = session["workload_id"]
+        export["sessions"] = [session]
+        export["workloads"] = [
+            json.loads(row[0])
+            for row in connection.execute(
+                "SELECT payload FROM workloads WHERE workload_id = ?", [workload_id]
+            ).fetchall()
+        ]
+        for table, key in (("candidates", "session_id"), ("experiments", "session_id")):
+            export[table] = [
+                json.loads(row[0])
+                for row in connection.execute(
+                    f"SELECT payload FROM {table} WHERE {key} = ? ORDER BY 1",
+                    [session_uuid],
+                ).fetchall()
+            ]
+        export["measurements"] = []
+        for experiment_id, metric, sample_index, payload in connection.execute(
+            "SELECT m.experiment_id, m.metric, m.sample_index, m.payload "
+            "FROM measurements m JOIN experiments e USING (experiment_id) "
+            "WHERE e.session_id = ? ORDER BY m.experiment_id, m.metric, m.sample_index",
+            [session_uuid],
+        ).fetchall():
+            item = json.loads(payload)
+            item.update(
+                experiment_id=str(experiment_id),
+                metric=metric,
+                sample_index=sample_index,
+            )
+            export["measurements"].append(item)
+        for table in ("aggregates", "results"):
+            export[table] = [
+                json.loads(row[0])
+                for row in connection.execute(
+                    f"SELECT t.payload FROM {table} t JOIN experiments e USING (experiment_id) "
+                    "WHERE e.session_id = ? ORDER BY 1",
+                    [session_uuid],
+                ).fetchall()
+            ]
+        export["recommendations"] = [
+            json.loads(row[0])
+            for row in connection.execute(
+                "SELECT payload FROM recommendations WHERE session_id = ?",
+                [session_uuid],
+            ).fetchall()
+        ]
+    destination.write_text(
+        json.dumps(export, indent=2, sort_keys=True, default=str) + "\n",
+        encoding="utf-8",
+    )
 
 
 def _candidate_map(items: list[dict[str, Any]]) -> dict[str, str]:
@@ -140,6 +216,8 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
                 evidence["calls"].append(
                     {"tool": name, "arguments": values, "response": response}
                 )
+                _checkpoint(output, evidence)
+                print(f"[{len(evidence['calls'])}] {name} complete", flush=True)
                 return response
 
             description = await call("describe_workload", {"workload_ref": WORKLOAD_ID})
@@ -190,10 +268,7 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
             }
             if not args.execute:
                 evidence["workflow_complete"] = True
-                output.write_text(
-                    json.dumps(evidence, indent=2, sort_keys=True) + "\n",
-                    encoding="utf-8",
-                )
+                _checkpoint(output, evidence)
                 return evidence
 
             session = await call(
@@ -278,6 +353,8 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
                     },
                 )
             evidence["holdout_results"] = holdout_results
+            recommendation = await call("optimize", {"session_id": session_id})
+            evidence["final_recommendation"] = recommendation
             readback = await call(
                 "get_session", {"session_id": session_id, "limit": 100}
             )
@@ -291,23 +368,66 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
             readback_ids = {item["id"] for item in readback.get("experiments", [])}
             if expected_ids != readback_ids:
                 raise RuntimeError(
-                    "Fresh MCP session experiment IDs did not match responses"
+                    "Same-server session experiment IDs did not match responses"
                 )
-            evidence["readback_experiment_ids_match"] = True
+            evidence["same_server_readback_experiment_ids_match"] = True
+        if args.execute:
+            session_id = evidence["session_id"]
+            current_operation = "export raw database"
+            raw_path = output.with_name("raw-database.json")
+            _export_raw_session(config, session_id, raw_path)
+            evidence["raw_database_export"] = str(raw_path)
+            _checkpoint(output, evidence)
+
+            # Start a second stdio server process to verify persistence independently.
+            current_operation = "fresh-server persistence readback"
+            async with (
+                stdio_client(parameters) as (read_stream, write_stream),
+                ClientSession(read_stream, write_stream) as fresh_client,
+            ):
+                await fresh_client.initialize()
+                result = await fresh_client.call_tool(
+                    "get_session", {"session_id": session_id, "limit": 100}
+                )
+                fresh_readback = _tool_value(
+                    result,
+                    "get_session",
+                    {"session_id": session_id, "limit": 100},
+                )
+                evidence["calls"].append(
+                    {
+                        "tool": "get_session",
+                        "arguments": {"session_id": session_id, "limit": 100},
+                        "response": fresh_readback,
+                        "fresh_server_process": True,
+                    }
+                )
+                ids = {
+                    item["response"]["experiment_id"]
+                    for item in evidence["calls"]
+                    if item["tool"] in {"benchmark", "validate"}
+                    and isinstance(item.get("response"), dict)
+                    and isinstance(item["response"].get("experiment_id"), str)
+                }
+                persisted_ids = {
+                    item["id"] for item in fresh_readback.get("experiments", [])
+                }
+                if ids != persisted_ids:
+                    raise RuntimeError(
+                        "Fresh-server experiment IDs did not match persisted MCP readback"
+                    )
+                evidence["fresh_server_readback_ids_match"] = True
+                evidence["fresh_server_recommendation"] = fresh_readback.get(
+                    "recommendation"
+                )
             evidence["workflow_complete"] = True
     except Exception as error:
         evidence.setdefault("errors", []).append(
             _exception_details(current_operation, error)
         )
-        output.write_text(
-            json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n",
-            encoding="utf-8",
-        )
+        _checkpoint(output, evidence)
         raise
-    output.write_text(
-        json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n",
-        encoding="utf-8",
-    )
+    _checkpoint(output, evidence)
     return evidence
 
 

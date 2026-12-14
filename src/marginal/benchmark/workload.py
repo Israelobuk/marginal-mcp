@@ -95,6 +95,21 @@ def load_workload(
             ):
                 if field not in execution:
                     raise ValueError(f"Rust execution specification requires {field}")
+        elif language == "cpp":
+            entrypoint = execution.get("source")
+            if not isinstance(entrypoint, str):
+                raise ValueError("C++ source is missing")
+            _validate_cpp_source(entrypoint, snapshot)
+            for field in (
+                "compiler",
+                "compiler_path",
+                "compiler_version",
+                "compiler_sha256",
+                "target_triple",
+                "flags",
+            ):
+                if field not in execution:
+                    raise ValueError(f"C++ execution specification requires {field}")
         else:
             raise ValueError("execution language is unsupported")
         throughput = manifest.get("throughput")
@@ -276,6 +291,18 @@ def _validate_rust_source(value: str, snapshot: ApprovedSnapshot) -> None:
         or value not in snapshot.artifacts
     ):
         raise ValueError("Rust source is not in the approved candidate snapshot")
+
+
+def _validate_cpp_source(value: str, snapshot: ApprovedSnapshot) -> None:
+    pure = value.split("/")
+    if (
+        not value.endswith(".cpp")
+        or value.startswith("/")
+        or "\\" in value
+        or any(part in {"", ".", ".."} for part in pure)
+        or value not in snapshot.artifacts
+    ):
+        raise ValueError("C++ source is not in the approved candidate snapshot")
 
 
 def _positive_int(value: object, name: str, *, allow_zero: bool = False) -> int:
