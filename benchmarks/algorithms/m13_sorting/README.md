@@ -164,3 +164,42 @@ control. New `optimization-rust.json` and `holdout-rust.json` files each contain
 including signed-int64 boundaries. The original C workload and its data files
 are unchanged. The separate Rust manifest remains unapproved; follow its packet
 for manifest preparation, owner approval, live-MCP preflight and execution.
+
+## Completed C++ compatibility study
+
+The owner-approved C++ workload `m13-int64-sorting-cpp-v1` has completed through
+the actual Marginal MCP server. The exact manifest SHA-256 is
+`c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6`; the
+compiler is `/usr/bin/x86_64-linux-gnu-g++-13` 13.3.0 with SHA-256
+`ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7`.
+The session persisted 20 experiments and 3,240 measurement rows. See the
+[independent raw-data audit](../../../docs/evidence/m13-cpp-sorting-2026-12-14/README.md)
+and [owner approval packet](cpp-approval-packet.md).
+
+All six correct implementations passed holdout; incorrect-reverse failed
+correctness. Six signed-int64 holdout entries repeat three optimization inputs,
+so they remain correctness coverage and only the other 24 holdout inputs count
+as disjoint generalization evidence. Optimization seed groups reuse pinned case
+inputs and are analyzed separately. The candidate named `cpp-qsort` calls C's
+`qsort` inside the C++ adapter; the study establishes C++ adapter compatibility,
+not idiomatic `std::sort` performance. Function latency includes ABI JSON
+parsing, allocation, sorting, and serialization. Paired intervals are
+exploratory, and no statistically supported C++ advantage is claimed.
+
+For the verified OS/compiler/architecture matrix and distinction between actual
+approved studies and CI fixtures, see [the M13 compiler/platform inventory](../../../docs/compiler-platform-inventory.md).
+The protocol failure/status behavior and corresponding regression coverage are
+listed in [the MCP boundary/error matrix](../../../docs/protocol-boundary-matrix.md).
+
+## M13 final verification
+
+M13 is complete at its documented, owner-approved evidence scope. GitHub Actions
+CI push run [#171](https://github.com/Israelobuk/marginal-mcp/actions/runs/49217674964)
+passed on head `9cf1d0936745956470715b294840557181b162bb`. Ubuntu job
+`151411788250` passed 403 tests with no skips; Windows job `151411788543` passed
+399 tests with four platform-gated skips. Both jobs passed Ruff lint and format,
+strict mypy, source and wheel builds, and installed-wheel smoke. Linux exercised
+native MCP integration; Windows tested supported Python paths and explicit
+unsupported native behavior. This does not establish Windows-native C, C++, or
+Rust execution. PR #33 is open and unmerged for owner review. M8/M10 remain
+deferred; M14 has not started.

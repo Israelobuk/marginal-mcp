@@ -29,6 +29,7 @@ class WorkloadSummary:
     max_repetitions: int | None = None
     seed: int | None = None
     objectives: Any = ()
+    objectives_declared: bool = False
     constraints: Any = ()
     input_schema: Any | None = None
     output_schema: Any | None = None

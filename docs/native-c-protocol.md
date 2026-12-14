@@ -1,4 +1,4 @@
-# Native worker protocol (C and Rust ABI)
+# Native worker protocol (C, C++, and Rust ABI)
 
 The C adapter reuses Marginal's existing [protocol v1](../src/marginal/benchmark/protocol.py), rather than defining a second wire format. The host continues to encode and validate JSON-lines requests; `native_worker.py` implements the worker lifecycle and delegates one bounded call to the compiled library.
 
@@ -6,6 +6,8 @@ The lifecycle remains `handshake`, `setup`, repeated `run`, then `teardown`. Eve
 
 Candidate stdout is redirected to stderr before the shared library is loaded, including constructors that may write during loading. Only the saved protocol descriptor writes JSON-lines responses. Compiler and candidate diagnostics are drained separately with an 8 KiB retained excerpt cap; diagnostic text is not returned as an untrusted MCP error. Candidate output is parsed as strict UTF-8 JSON and then encoded through the common response encoder. The host-side workload evaluator, not the candidate, determines correctness.
 
-The fixed native ABI in [execution adapters](execution-adapters.md) accepts and returns JSON byte strings with explicit lengths and a bounded output capacity. C and Rust exports use the same ABI symbols and pointer/length contract. It does not promise arbitrary ABI reflection, automatic object marshaling, or complete precision equivalence. Workload authors must declare integer limits, floating-point tolerances, structured output expectations, and overflow-sensitive inputs in the approved workload contract. The M13 sorting sources parse signed 64-bit inputs with range checks; the C qsort comparator avoids subtractive overflow. Protocol v1 is backward compatible for existing Python workloads; protocol v2 is not introduced.
+The fixed native ABI in [execution adapters](execution-adapters.md) accepts and returns JSON byte strings with explicit lengths and a bounded output capacity. C, C++, and Rust exports use the same ABI symbols and pointer/length contract. It does not promise arbitrary ABI reflection, automatic object marshaling, or complete precision equivalence. Workload authors must declare integer limits, floating-point tolerances, structured output expectations, and overflow-sensitive inputs in the approved workload contract. The M13 sorting sources parse signed 64-bit inputs with range checks; the C qsort comparator avoids subtractive overflow. Protocol v1 is backward compatible for existing Python workloads; protocol v2 is not introduced.
 
 The native library executes inside a dedicated worker subprocess because native faults can terminate or corrupt that process. This is a crash-containment boundary only; it is not filesystem, network, memory-safety, or privilege isolation. Rust panics are configured to abort in the approved build; a resulting worker exit is handled by the existing process monitor. See the [security model](security.md).
+
+The requested edge conditions, expected MCP/experiment errors, and concrete regression-test references are tracked in the [protocol boundary/error matrix](protocol-boundary-matrix.md).

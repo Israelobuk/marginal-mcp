@@ -13,6 +13,7 @@ import numpy as np
 
 from marginal.benchmark.adapter import Adapter
 from marginal.benchmark.c_adapter import CAdapter
+from marginal.benchmark.cpp_adapter import CppAdapter
 from marginal.benchmark.evaluator import (
     DEFAULT_METRIC_REGISTRY,
     ExactEvaluator,
@@ -89,6 +90,8 @@ def _create_execution_adapter(
         return CAdapter(snapshot, execution, deadline, cancelled)
     if language == "rust":
         return RustAdapter(snapshot, execution, deadline, cancelled)
+    if language == "cpp":
+        return CppAdapter(snapshot, execution, deadline, cancelled)
     if language == "python":
         return PythonAdapter(snapshot, entrypoint, deadline, cancelled)
     raise DomainError(

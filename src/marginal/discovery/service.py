@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
 from collections import defaultdict
 from collections.abc import Sequence
@@ -354,7 +355,12 @@ def _read_summary(
     description = _safe_description(raw_description)
     if isinstance(raw_description, str) and len(raw_description) > 500:
         metadata_budget[1] = True
-    objectives = _bounded_safe_metadata(manifest.get("objectives", []), metadata_budget)
+    objectives_declared = "objectives" in manifest
+    objectives = (
+        _bounded_safe_metadata(manifest["objectives"], metadata_budget)
+        if objectives_declared
+        else _OMIT
+    )
     constraints = _bounded_safe_metadata(
         manifest.get("constraints", []), metadata_budget
     )
@@ -387,6 +393,7 @@ def _read_summary(
         max_repetitions=_safe_positive_int(manifest.get("max_repetitions")),
         seed=_safe_nonnegative_int(manifest.get("seed")),
         objectives=None if objectives is _OMIT else objectives,
+        objectives_declared=objectives_declared,
         constraints=None if constraints is _OMIT else constraints,
         input_schema=None if input_schema is _OMIT else input_schema,
         output_schema=None if output_schema is _OMIT else output_schema,
@@ -753,7 +760,79 @@ def _toolchain_metadata(
                     expected_version if isinstance(expected_version, str) else None
                 )
                 result.add(("rust", compiler_name, state, version))
-    for language in languages - {"python", "c", "rust", "unknown"}:
+        elif language == "cpp":
+            for spec in specs.values():
+                if not isinstance(spec, dict) or spec.get("language") != "cpp":
+                    continue
+                compiler = spec.get("compiler")
+                expected_path = spec.get("compiler_path")
+                expected_path_value = (
+                    expected_path if isinstance(expected_path, str) else ""
+                )
+                expected_hash = spec.get("compiler_sha256")
+                expected_version = spec.get("compiler_version")
+                expected_triple = spec.get("target_triple")
+                valid = (
+                    compiler == "g++"
+                    and bool(expected_path_value)
+                    and Path(expected_path_value).is_absolute()
+                    and isinstance(expected_hash, str)
+                    and len(expected_hash) == 64
+                    and all(char in "0123456789abcdef" for char in expected_hash)
+                    and isinstance(expected_version, str)
+                    and bool(expected_version.strip())
+                    and isinstance(expected_triple, str)
+                    and bool(expected_triple)
+                )
+                if not valid:
+                    result.add(("cpp", "unknown", "invalid_approval", expected_version))
+                    continue
+                if sys.platform != "linux":
+                    state = "unsupported_platform"
+                else:
+                    try:
+                        compiler_path = Path(expected_path_value).resolve(strict=True)
+                    except OSError:
+                        compiler_path = None
+                    if compiler_path is None:
+                        result.add(("cpp", "g++", "unavailable", expected_version))
+                        continue
+                    try:
+                        version_result = subprocess.run(
+                            [str(compiler_path), "--version"],
+                            capture_output=True,
+                            check=False,
+                            timeout=5,
+                            text=True,
+                        )
+                        target_result = subprocess.run(
+                            [str(compiler_path), "-dumpmachine"],
+                            capture_output=True,
+                            check=False,
+                            timeout=5,
+                            text=True,
+                        )
+                    except (OSError, subprocess.TimeoutExpired):
+                        state = "unavailable"
+                    else:
+                        actual_version = (
+                            version_result.stdout or version_result.stderr
+                        ).splitlines()
+                        state = (
+                            "fingerprint_matches"
+                            if str(compiler_path) == expected_path_value
+                            and compiler_path.is_file()
+                            and os.access(compiler_path, os.X_OK)
+                            and _file_fingerprint(compiler_path) == expected_hash
+                            and version_result.returncode == 0
+                            and bool(actual_version)
+                            and actual_version[0] == expected_version
+                            and target_result.returncode == 0
+                            and target_result.stdout.strip() == expected_triple
+                            else "fingerprint_mismatch"
+                        )
+                result.add(("cpp", "g++", state, expected_version))
+    for language in languages - {"python", "c", "rust", "cpp", "unknown"}:
         result.add((language, "", "not_implemented", None))
     return tuple(sorted(result))
 

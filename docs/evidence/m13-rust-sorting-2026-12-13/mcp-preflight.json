@@ -1,0 +1,259 @@
+{
+  "calls": [
+    {
+      "arguments": {
+        "workload_ref": "m13-int64-sorting-rust-v1"
+      },
+      "response": {
+        "workload": {
+          "approval_status": "approved",
+          "approved_candidate_count": 6,
+          "compatibility_status": "no_compatible_history",
+          "constraints": [],
+          "description": "Python, NumPy, C and Rust int64 sorting under protocol v1, with two independently seeded cohorts per split and all signed-int64 boundary cases.",
+          "evaluation_method": "exact",
+          "execution_adapters": [
+            "c-native",
+            "python",
+            "rust-native"
+          ],
+          "input_schema": null,
+          "manifest_hash": "86bde8a8077968e120629c9cbd2d952f30473c9404864e77b4cefe4d4bb94f93",
+          "max_repetitions": 64,
+          "metadata_truncated": true,
+          "metrics": [
+            [
+              "cpu_seconds",
+              "s"
+            ],
+            [
+              "function_latency_ms",
+              "ms"
+            ],
+            [
+              "peak_rss_bytes",
+              "bytes"
+            ],
+            [
+              "process_latency_ms",
+              "ms"
+            ]
+          ],
+          "objectives": [],
+          "output_schema": null,
+          "protocol_version": 1,
+          "repetitions": 30,
+          "resource_limits": {
+            "max_runtime_seconds": 2400.0
+          },
+          "seed": 20261213,
+          "splits": [
+            "holdout",
+            "optimization"
+          ],
+          "toolchains": [
+            [
+              "c",
+              "cc",
+              "fingerprint_matches",
+              "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+            ],
+            [
+              "python",
+              "python",
+              "available",
+              "3.12.3"
+            ],
+            [
+              "rust",
+              "rustc",
+              "fingerprint_matches",
+              "rustc 1.100.1 (20ddd0171 2026-11-25)"
+            ]
+          ],
+          "warmups": 2,
+          "workload_id": "m13-int64-sorting-rust-v1"
+        }
+      },
+      "tool": "describe_workload"
+    },
+    {
+      "arguments": {
+        "limit": 50,
+        "workload_ref": "m13-int64-sorting-rust-v1"
+      },
+      "response": {
+        "items": [
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "d23a847e39daf67d957c12db666113858c1340138766145805d8eae811b7a411",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "c-qsort",
+            "languages": [
+              "c"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": []
+          },
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "d55d30b4651a01b1e232af6345a5158ac7c9db07e8c7b58678cf47772ae7caea",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "incorrect-reverse",
+            "languages": [
+              "python"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": []
+          },
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "d685eeb204a3f973ab669505e95d378a48e7c7ddc4409bf2107df3a73468f28d",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "numpy-sort",
+            "languages": [
+              "python"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": []
+          },
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "79e4f13fdb5c6a43c3cdf89ec3996c799bb305fa9630b9ab0dcea2f879d73134",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "python-sort",
+            "languages": [
+              "python"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": []
+          },
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "2cbf598f73e53f0899a76dbfca114bdf464bb6b80a3b3b194d98edabdadd8e74",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "rust-sort-stable",
+            "languages": [
+              "rust"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": [
+              [
+                "stable",
+                [
+                  true
+                ]
+              ]
+            ]
+          },
+          {
+            "approval_status": "approved",
+            "artifact_fingerprint": "2cbf598f73e53f0899a76dbfca114bdf464bb6b80a3b3b194d98edabdadd8e74",
+            "candidate_count": 0,
+            "candidate_ids": [],
+            "compatible_history_available": false,
+            "content_hash_count": 0,
+            "content_hashes": [],
+            "description": null,
+            "implementation_ref": "rust-sort-unstable",
+            "languages": [
+              "rust"
+            ],
+            "metadata_truncated": false,
+            "session_count": 0,
+            "session_ids": [],
+            "supported_configurations": [
+              [
+                "stable",
+                [
+                  false
+                ]
+              ]
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "page_limit": 50
+      },
+      "tool": "list_candidates"
+    }
+  ],
+  "config": "/home/isobu/.config/marginal/config.toml",
+  "manifest_sha256": "86bde8a8077968e120629c9cbd2d952f30473c9404864e77b4cefe4d4bb94f93",
+  "mode": "preflight",
+  "preflight": {
+    "candidates": {
+      "c-qsort": "c",
+      "incorrect-reverse": "python",
+      "numpy-sort": "python",
+      "python-sort": "python",
+      "rust-sort-stable": "rust",
+      "rust-sort-unstable": "rust"
+    },
+    "execution_adapters": [
+      "c-native",
+      "python",
+      "rust-native"
+    ],
+    "manifest_sha256": "86bde8a8077968e120629c9cbd2d952f30473c9404864e77b4cefe4d4bb94f93",
+    "toolchains": [
+      [
+        "c",
+        "cc",
+        "fingerprint_matches",
+        "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+      ],
+      [
+        "python",
+        "python",
+        "available",
+        "3.12.3"
+      ],
+      [
+        "rust",
+        "rustc",
+        "fingerprint_matches",
+        "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      ]
+    ]
+  },
+  "project": "/home/isobu/src/marginal-mcp",
+  "started_at_utc": "2026-12-14T00:43:12.252577+00:00",
+  "workflow_complete": true,
+  "workload_id": "m13-int64-sorting-rust-v1"
+}

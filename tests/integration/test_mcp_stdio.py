@@ -624,6 +624,114 @@ def test_stdio_allows_workload_scoped_units_for_generic_throughput(
     asyncio.run(exercise())
 
 
+def test_compare_rejects_explicitly_mixed_seed_evidence(
+    tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
+) -> None:
+    """An explicit comparison cannot pair candidates from different seed groups."""
+
+    async def exercise() -> None:
+        root = Path(__file__).resolve().parents[2]
+        workspace = tmp_path / "incompatible-evidence"
+        shutil.copytree(root / "benchmarks" / "algorithms", workspace)
+        manifest = workspace / "manifest.json"
+        manifest_data = json.loads(manifest.read_text(encoding="utf-8"))
+        manifest_data["allowed_seeds"] = [42, 43]
+        manifest.write_text(json.dumps(manifest_data), encoding="utf-8")
+        manifest_hash = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        config = tmp_path / "incompatible-evidence.toml"
+        config.write_text(
+            "\n".join(
+                (
+                    f"workspace_roots = [{json.dumps(str(workspace))}]",
+                    f"database_path = {json.dumps(str(tmp_path / 'incompatible.duckdb'))}",
+                    "",
+                    "[[approved_manifests]]",
+                    'id = "sort-v1"',
+                    f"path = {json.dumps(str(manifest))}",
+                    f'sha256 = "{manifest_hash}"',
+                    "",
+                )
+            ),
+            encoding="utf-8",
+        )
+        parameters = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "marginal", "serve", "--config", str(config)],
+            cwd=root,
+            env=coverage_subprocess_environment,
+        )
+        async with (
+            stdio_client(parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as client,
+        ):
+            await client.initialize()
+            created = _payload(
+                await client.call_tool(
+                    "create_session",
+                    {
+                        "name": "reject mixed seed evidence",
+                        "workload_id": "sort-v1",
+                        "objectives": [
+                            {
+                                "metric": "function_latency_ms",
+                                "direction": "minimize",
+                                "unit": "ms",
+                            }
+                        ],
+                        "budget": {"max_trials": 4, "max_runtime_seconds": 120},
+                    },
+                )
+            )
+            session_id = created["session_id"]
+            candidates: dict[str, str] = {}
+            for implementation, baseline in (("native", True), ("alternative", False)):
+                registered = _payload(
+                    await client.call_tool(
+                        "register_candidate",
+                        {
+                            "session_id": session_id,
+                            "implementation_ref": implementation,
+                            "baseline": baseline,
+                        },
+                    )
+                )
+                candidates[implementation] = registered["candidate_id"]
+
+            experiments: dict[tuple[str, int], str] = {}
+            for seed in (42, 43):
+                for implementation in ("native", "alternative"):
+                    measured = _payload(
+                        await client.call_tool(
+                            "benchmark",
+                            {
+                                "session_id": session_id,
+                                "candidate_id": candidates[implementation],
+                                "request_id": f"seed-{seed}-{implementation}",
+                                "repetitions": 1,
+                                "seed": seed,
+                            },
+                        )
+                    )
+                    assert measured["status"] == "completed"
+                    experiments[(implementation, seed)] = measured["experiment_id"]
+
+            mixed = await client.call_tool(
+                "compare",
+                {
+                    "session_id": session_id,
+                    "candidate_ids": list(candidates.values()),
+                    "experiment_ids": [
+                        experiments[("native", 42)],
+                        experiments[("alternative", 43)],
+                    ],
+                },
+            )
+            assert mixed.isError
+            assert "INCOMPATIBLE_EVIDENCE" in str(mixed.content)
+
+    asyncio.run(exercise())
+
+
 def test_stdio_client_discovers_and_executes_approved_workflow(
     tmp_path: Path, coverage_subprocess_environment: dict[str, str] | None
 ) -> None:
@@ -681,6 +789,18 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                 )
                 assert len(page["items"]) == 2
                 assert page["next_cursor"]
+                malformed_cursor = await client.call_tool(
+                    "list_candidates",
+                    {"workload_ref": "sort-v1", "cursor": "!", "limit": 2},
+                )
+                assert malformed_cursor.isError
+                assert "INVALID_ARGUMENT" in str(malformed_cursor.content)
+                cross_scope_cursor = await client.call_tool(
+                    "list_workloads",
+                    {"cursor": page["next_cursor"], "limit": 2},
+                )
+                assert cross_scope_cursor.isError
+                assert "INVALID_ARGUMENT" in str(cross_scope_cursor.content)
                 assert len(page["items"][0]["artifact_fingerprint"]) == 64
                 assert str(root) not in json.dumps(
                     {"catalog": catalog, "detail": detail, "page": page}
@@ -731,6 +851,33 @@ def test_stdio_client_discovers_and_executes_approved_workflow(
                     )
                 )
                 session_id = created["session_id"]
+                invalid_session_cursor = await client.call_tool(
+                    "get_session", {"session_id": session_id, "cursor": "!"}
+                )
+                assert invalid_session_cursor.isError
+                assert "INVALID_ARGUMENT" in str(invalid_session_cursor.content)
+
+                unknown_implementation = await client.call_tool(
+                    "register_candidate",
+                    {
+                        "session_id": session_id,
+                        "implementation_ref": "not-in-approved-manifest",
+                    },
+                )
+                assert unknown_implementation.isError
+                assert "NOT_APPROVED" in str(unknown_implementation.content)
+
+                invalid_configuration = await client.call_tool(
+                    "register_candidate",
+                    {
+                        "session_id": session_id,
+                        "implementation_ref": "native",
+                        "configuration": {"arbitrary": True},
+                    },
+                )
+                assert invalid_configuration.isError
+                assert "NOT_APPROVED" in str(invalid_configuration.content)
+
                 candidates: dict[str, str] = {}
                 for implementation, baseline in (
                     ("native", True),
