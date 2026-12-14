@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Independently audit the retained M13 C++ study export without MCP calls.
 
 Run from any directory with the project environment:
