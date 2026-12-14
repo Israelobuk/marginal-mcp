@@ -1,59 +1,96 @@
-# M13 C++ sorting approval packet
+# M13 C++ sorting study packet
 
-Workload ID: `m13-int64-sorting-cpp-v1`
-Status: **draft; must be pinned on the owner host, reviewed, and separately approved**
-Draft: [`manifest-cpp-draft.json`](manifest-cpp-draft.json)
-C++ ABI source: [`sort.cpp`](sort.cpp)
+**Workload:** `m13-int64-sorting-cpp-v1`
 
-This workload has its own ID and approval digest. It preserves the existing approved C and Rust workload manifests, their sources, the host's DuckDB database, and all retained evidence. It covers equivalent Python, NumPy, C, C++, Rust stable, Rust unstable, and incorrect-control candidates on the two 30-case signed-int64 cohorts already used in the Rust study. Reusing source and data files in this new manifest does not reuse prior approval: the owner must inspect and separately approve this complete new manifest.
+**Prepared manifest:** `/home/isobu/src/marginal-mcp/benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json`
 
-The C++ candidate is qsort-based and exports the same three protocol-v1 C ABI symbols. It compiles only as a fixed C++20 shared object through the existing native worker; the C++ adapter reuses the bounded worker lifecycle, JSON protocol, deadline, resource sampling, build accounting, persistence, statistics, optimizer, and holdout path. It uses no Cargo, package manager, build script, downloaded dependency, arbitrary linker input, or caller-provided compiler arguments. Its allowlisted build flags are exactly `-std=c++20 -O2 -Wall -Wextra`; Marginal adds `-fPIC -shared`.
+**Prepared manifest SHA-256:** `c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6`
+**Approval status:** Prepared by the owner; approval has not yet been independently verified through MCP. The runner refuses to create a session unless actual MCP discovery reports `approved` for this exact manifest digest and all candidate fingerprints match.
 
-The owner supplied that Ubuntu has G++ 13.3.0 installed, but this Windows Codex process cannot read the WSL compiler binary. The executable path, exact `--version` line, `-dumpmachine` target, and binary SHA-256 therefore must be taken from that actual Linux checkout; the helper below fills these values from the installed compiler and produces a reviewable pinned draft. It rejects a non-Linux/non-x86_64 host or a version other than GCC 13.3.0. It does not build or execute candidate code.
+This is a separate workload and approval from the existing C and Rust studies. It preserves those approvals, the owner's experimental database, and retained evidence. No candidate from this workload has been executed by this study runner.
 
-## Pin and review on Ubuntu
+## Pinned C++ toolchain and source
 
-Run in the actual owner checkout:
+- Executable: `/usr/bin/x86_64-linux-gnu-g++-13`
+- Version: `x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0`
+- Target: `x86_64-linux-gnu`
+- Compiler SHA-256: `ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7`
+- C++ source SHA-256: `3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82`
+- Flags: `-std=c++20 -O2 -Wall -Wextra` (Marginal adds the fixed shared-library flags)
+
+The C++ candidate is intentionally `qsort`-based, using the shared C ABI. It demonstrates compiler-pinned C++ execution compatibility. It does not measure idiomatic `std::sort` performance and must not be described as doing so. The C candidate is likewise qsort-based; Rust has stable and unstable standard-library sorts. Python and NumPy retain their existing approved implementations. The incorrect reverse candidate is an exact-correctness negative control.
+
+## Approved study design (subject to exact host approval)
+
+- Seven candidate references: `python-sort`, `numpy-sort`, `c-qsort`, `cpp-qsort`, `rust-sort-stable`, `rust-sort-unstable`, and `incorrect-reverse`.
+- Python is the baseline. Every candidate has the exact manifest-approved configuration; the two Rust sort modes retain their `stable` setting.
+- Four minimized objectives: function latency, process latency, sampled CPU seconds, and sampled peak RSS. Function and process throughput remain reported metrics.
+- Two exhaustive optimization blocks, 30 repetitions per candidate, seeds `20261213` and `20261214`, with the candidate order reversed between blocks: 14 planned benchmark experiments total.
+- Six planned independent holdout validations (30 cases each), for the six candidates that pass exact correctness in both optimization blocks. The workload contains 30 cases in each split, including six signed-int64 boundary cases.
+- Trial budget 24: 20 planned trials plus four slots for bounded retries/recovery. Runtime budget 1,800 seconds: 90 seconds per planned trial on average, about 9.5 times the prior Rust study's total charged runtime of 189.2 seconds. Per-experiment limits and host-level policy remain authoritative.
+- Both compatible seed groups are analyzed independently. The runner records the MCP paired comparisons for each exact group and separately reconstructs each four-objective median frontier from that group's returned evidence. It does not silently pool seeds. Pairing uses case-level pair IDs; the 30 repetitions of a case are not treated as 30 independent input cases.
+- Build time and compiler provenance are retained separately from candidate latency. Compilation is outside function latency but consumes experiment runtime. C++ function latency covers JSON parsing, native allocation, sorting, and output serialization inside the ABI call; it is not isolated `qsort` time. Process latency includes worker protocol and IPC. CPU and peak RSS are sampled observations, not enforced limits.
+- Checkpoints and live progress are written after each MCP call. The runner exports raw session/database evidence and starts a separate MCP process to verify persisted experiment IDs and recommendation after the original server exits.
+
+## Ubuntu preflight
+
+Run in the actual owner WSL checkout. These commands only inspect files, compiler identities, host configuration, and MCP discovery; preflight does not create a session or execute candidates.
 
 ```bash
 cd /home/isobu/src/marginal-mcp
-uv run --locked python benchmarks/algorithms/m13_sorting/prepare_cpp_manifest.py
-
-cat benchmarks/algorithms/m13_sorting/manifest-cpp-generated.json
-sha256sum benchmarks/algorithms/m13_sorting/sort.cpp
-```
-
-Inspect the printed canonical compiler path, exact version line, binary digest, and target. Review the generated file's candidate fingerprints, source paths, signed-int64 data hashes, flags, limits, split, repetitions, compiler identity and distinct workload ID. The helper only writes `manifest-cpp-generated.json` and does not change any existing approved manifest.
-
-Prepare the pinned host manifest and inspect every digest:
-
-```bash
-uv run --locked marginal prepare \
-  benchmarks/algorithms/m13_sorting/manifest-cpp-generated.json \
-  --project-root benchmarks/algorithms/m13_sorting \
-  --output benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json
-
-MANIFEST=benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json
-sha256sum "$MANIFEST"
+MANIFEST=/home/isobu/src/marginal-mcp/benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json
+OUT=/home/isobu/Downloads/m13-cpp-sorting-evidence
+mkdir -p "$OUT"
+printf '%s  %s\n' c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6 "$MANIFEST" | sha256sum --check
+/usr/bin/x86_64-linux-gnu-g++-13 --version
+/usr/bin/x86_64-linux-gnu-g++-13 -dumpmachine
+sha256sum /usr/bin/x86_64-linux-gnu-g++-13 benchmarks/algorithms/m13_sorting/sort.cpp
 uv run --locked marginal workloads --config /home/isobu/.config/marginal/config.toml
 uv run --locked marginal doctor --config /home/isobu/.config/marginal/config.toml
+uv run --locked python -m marginal.study.m13_cpp_sorting \
+  --project /home/isobu/src/marginal-mcp \
+  --config /home/isobu/.config/marginal/config.toml \
+  --manifest "$MANIFEST" \
+  --manifest-sha256 c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6 \
+  --output "$OUT/preflight.json"
 ```
 
-The existing host configuration must already cover this checkout and preserve both approved Linux entries and `/home/isobu/.local/share/marginal/marginal.duckdb`. Do not replace the configuration or database. If the new C++ manifest is not listed in `workspace_roots`, stop; the owner may add the checkout root while preserving all current settings.
+Review the exact compiler output, manifest digest, workload/candidate fingerprints, and `preflight.json`. `doctor` and workload listing must preserve both existing Linux approvals and the configured database at `/home/isobu/.local/share/marginal/marginal.duckdb`. If the prepared digest or any source/toolchain/configuration pin differs, stop; do not edit the prepared workload to make it pass.
 
-`marginal prepare` is inspection only. The explicit owner approval is a separate action after reviewing the exact generated manifest digest and all pins:
+The current checkout's pinned Rust-derived split files reveal that the six signed-int64 boundary input vectors are byte-identical between optimization and holdout (three distinct vectors are each repeated twice). The remaining holdout cases have distinct inputs. The runner records this overlap rather than modifying approved data or overstating holdout independence. Any results must identify boundary holdout checks as repeated correctness cases, not independent generalization evidence.
+
+If actual MCP discovery reports anything other than `approved` for this exact digest, do not proceed. The owner must first review the packet and approve the exact prepared manifest through the host's configured approval workflow. The study runner never approves workloads.
+
+## Run only after approval is verified
+
+After the owner has separately approved the exact digest, rerun preflight and confirm the approval result. Then use the same pinned paths with `--execute`:
 
 ```bash
-uv run --locked marginal approve "$MANIFEST" \
-  --config /home/isobu/.config/marginal/config.toml
+cd /home/isobu/src/marginal-mcp
+MANIFEST=/home/isobu/src/marginal-mcp/benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json
+OUT=/home/isobu/Downloads/m13-cpp-sorting-evidence
+uv run --locked python -m marginal.study.m13_cpp_sorting \
+  --project /home/isobu/src/marginal-mcp \
+  --config /home/isobu/.config/marginal/config.toml \
+  --manifest "$MANIFEST" \
+  --manifest-sha256 c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6 \
+  --output "$OUT/study.json" \
+  --execute
 ```
 
-Do not execute any C++ candidate before the owner has reviewed and approved that exact generated manifest. A source, dataset, compiler, target, or flag change requires a new digest and a separate approval.
+Even in execute mode, the runner repeats local manifest/compiler checks and actual MCP discovery. It creates a session only if the exact manifest digest, `approved` status, seven approved candidate configurations, all artifact fingerprints, C/C++/Rust compiler identities, adapters, and four objectives match. Evidence is checkpointed to `study.json`; `raw-database.json` is exported read-only from the configured database; a fresh MCP server process must reproduce persisted IDs and recommendation before the runner reports completion. Keep all partial, failed, incorrect, negative, or inconclusive evidence if the run stops.
 
-## MCP verification and execution boundary
+## Separate Rust audit still outstanding
 
-After separate approval, actual MCP discovery must report `cpp-native` and the exact `g++` compiler fingerprint match. `tests/integration/test_cpp_mcp_execution.py` exercises the real server, compiler discovery, native ABI, successful build provenance, and a retained compile failure on Linux CI; it is reliability coverage only and is not host approval or empirical workload evidence. The approved sorting workload must then run through the configured Linux Marginal MCP server with Python as baseline, exhaustive candidate evaluation, both approved optimization seeds/orderings, exact holdout, and a fresh-server persisted-session readback. Preserve every failure and inconclusive outcome. The study runner must export raw database rows and paired case-level evidence.
+The prior Rust study's same-process persistence readback was recorded, but its independent fresh-server persistence audit remains outstanding. It is separate from this C++ run. The owner can perform that no-candidate-execution audit with:
 
-C++ function latency will cover input JSON parsing, native allocation, sorting, and output serialization inside the C ABI call. It does not isolate `qsort`. Process latency includes worker protocol and IPC. Build duration is separate from function latency and included in experiment runtime. CPU and peak RSS remain sampled observations, not hard limits.
+```bash
+cd /home/isobu/src/marginal-mcp
+uv run --locked python -m marginal.study.m13_rust_session_audit \
+  --project /home/isobu/src/marginal-mcp \
+  --config /home/isobu/.config/marginal/config.toml \
+  --session-id 5f8d33a1-e561-4931-b02b-352fb3020fab \
+  --output /home/isobu/Downloads/m13-rust-sorting-evidence/session-audit.json
+```
 
-M8 and M10 remain deferred. M13 remains in progress. Do not begin M14.
+The C++ preflight and this audit do not alter the existing C/Rust approvals or evidence. M8 and M10 remain deferred. M13 remains in progress. Do not begin M14 before the owner reviews the complete M13 results.

@@ -11,7 +11,7 @@ from typing import Any, Self
 
 import duckdb
 
-from marginal.study import m13_rust_session_audit, m13_rust_sorting
+from marginal.study import m13_cpp_sorting, m13_rust_session_audit, m13_rust_sorting
 from marginal.study.m13_sorting import _candidate_map, _exception_details
 
 
@@ -58,6 +58,108 @@ def test_rust_runner_covers_candidates_and_distinguishes_sort_configurations() -
         m13_rust_sorting.CANDIDATES
     )
     assert len(m13_rust_sorting.SEEDS) == 2
+
+
+def test_cpp_runner_reconstructs_each_group_frontier_without_incorrect_control() -> (
+    None
+):
+    metrics = [
+        {"metric": item["metric"], "unit": item["unit"], "estimate": estimate}
+        for item, estimate in zip(
+            m13_cpp_sorting.OBJECTIVES, (1.0, 2.0, 3.0, 4.0), strict=True
+        )
+    ]
+    dominated_metrics = [
+        {"metric": item["metric"], "unit": item["unit"], "estimate": estimate}
+        for item, estimate in zip(
+            m13_cpp_sorting.OBJECTIVES, (2.0, 3.0, 4.0, 5.0), strict=True
+        )
+    ]
+    records = {
+        "python-sort": {
+            "status": "completed",
+            "correctness": "passed",
+            "metrics": metrics,
+        },
+        "cpp-qsort": {
+            "status": "completed",
+            "correctness": "passed",
+            "metrics": dominated_metrics,
+        },
+        "incorrect-reverse": {
+            "status": "completed",
+            "correctness": "failed",
+            "metrics": metrics,
+        },
+    }
+
+    frontier = m13_cpp_sorting._reproduce_frontier(records)
+
+    assert frontier["frontier"] == ["python-sort"]
+    assert frontier["excluded"] == {"incorrect-reverse": "correctness failed"}
+    assert frontier["objective_vectors"]["cpp-qsort"]["function_latency_ms"] == 2.0
+
+
+def test_cpp_mcp_discovery_requires_exact_approved_candidate_pins() -> None:
+    fingerprints = {
+        name: f"{index:064x}"
+        for index, name in enumerate(m13_cpp_sorting.CANDIDATES, start=1)
+    }
+    workload = {
+        "workload_id": m13_cpp_sorting.WORKLOAD_ID,
+        "manifest_hash": m13_cpp_sorting.MANIFEST_SHA256,
+        "approval_status": "approved",
+        "approved_candidate_count": len(m13_cpp_sorting.CANDIDATES),
+        "repetitions": 30,
+        "seed": m13_cpp_sorting.SEEDS[0],
+        "splits": ["optimization", "holdout"],
+        "metrics": [
+            [item["metric"], item["unit"]] for item in m13_cpp_sorting.OBJECTIVES
+        ],
+        "objectives": m13_cpp_sorting.OBJECTIVES,
+        "execution_adapters": sorted(m13_cpp_sorting.EXPECTED_ADAPTERS),
+        "toolchains": [
+            list(item) for item in sorted(m13_cpp_sorting.EXPECTED_TOOLCHAINS)
+        ],
+    }
+    listing = {
+        "items": [
+            {
+                "implementation_ref": name,
+                "languages": [m13_cpp_sorting.CANDIDATES[name]],
+                "approval_status": "approved",
+                "supported_configurations": [
+                    [key, values]
+                    for key, values in m13_cpp_sorting.CANDIDATE_CONFIGURATION_CHOICES[
+                        name
+                    ].items()
+                ],
+                "artifact_fingerprint": fingerprints[name],
+            }
+            for name in m13_cpp_sorting.CANDIDATES
+        ]
+    }
+    summary = {
+        "candidate_artifact_fingerprints": fingerprints,
+        "case_coverage": {
+            "optimization": {"case_count": 30},
+            "holdout": {"case_count": 30},
+        },
+    }
+
+    discovery = m13_cpp_sorting._verify_discovery(
+        workload,
+        listing,
+        manifest_sha256=m13_cpp_sorting.MANIFEST_SHA256,
+        manifest_summary=summary,
+    )
+
+    assert discovery["approval_status"] == "approved"
+    assert set(discovery["candidates"]) == set(m13_cpp_sorting.CANDIDATES)
+    assert (
+        discovery["candidates"]["cpp-qsort"]["artifact_fingerprint"]
+        == fingerprints["cpp-qsort"]
+    )
 
 
 def test_rust_runner_candidate_map_and_mcp_result_errors_are_actionable() -> None:
