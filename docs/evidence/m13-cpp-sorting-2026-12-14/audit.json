@@ -1,0 +1,2111 @@
+{
+  "aggregate_median_verification": "all persisted result medians exactly reproduce from raw per-case values",
+  "artifact_hashes_by_candidate": {
+    "c-qsort": [
+      "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a"
+    ],
+    "cpp-qsort": [
+      "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab"
+    ],
+    "rust-sort-stable": [
+      "36836188cf50239777667b0d4e84357095cc017820fe2467b0e6106e899e6771",
+      "58b52612848d73f903b1a986818c9741a7a33f3b235416ffa997ef90388fc10c",
+      "880b5baf3b4121b35a099928a6e1c57087c8ce3bb8ee3e75589b04395f72e76a"
+    ],
+    "rust-sort-unstable": [
+      "26466ff5c6b581648538211c0b3c1298dbe1c5e35447f3cb05b260b4bcebacb5",
+      "2e0044a60d251631281499202472853e255f8d099f1bf63d7f92e7cfb347e904",
+      "619409d6e2fae5f52a5b63c869668f97bffe135ddb997a22696c250fe0b388ff"
+    ]
+  },
+  "configuration_hashes_by_candidate": {
+    "c-qsort": [
+      "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0"
+    ],
+    "cpp-qsort": [
+      "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3"
+    ],
+    "rust-sort-stable": [
+      "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9"
+    ],
+    "rust-sort-unstable": [
+      "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9"
+    ]
+  },
+  "correctness_failures": [
+    "0413b67e-7139-43d1-9a53-21f07d2e0dbc",
+    "0af7f578-1d9c-420b-abdc-51b32ef8d1c9"
+  ],
+  "correctness_median_mismatches": [],
+  "dependency_hashes_by_candidate": {
+    "c-qsort": [
+      "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9"
+    ],
+    "cpp-qsort": [
+      "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9"
+    ],
+    "rust-sort-stable": [
+      "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9"
+    ],
+    "rust-sort-unstable": [
+      "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9"
+    ]
+  },
+  "descriptive_medians": [
+    {
+      "build_seconds": null,
+      "candidate": "python-sort",
+      "charged_seconds": 9.385196892999375,
+      "correctness": "passed",
+      "experiment_id": "111d8f6f-712a-4049-a894-7bd95f6b1f96",
+      "metrics": {
+        "cpu_seconds": 0.5700000000000001,
+        "function_latency_ms": 0.6053755000000001,
+        "function_throughput_per_second": 10499855.840925071,
+        "peak_rss_bytes": 25231360.0,
+        "process_latency_ms": 43.0053755,
+        "process_throughput_per_second": 81756.77906504298
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": null,
+      "candidate": "numpy-sort",
+      "charged_seconds": 9.03950059699855,
+      "correctness": "passed",
+      "experiment_id": "9fa45157-e300-4ac1-8d2c-d0fb78479206",
+      "metrics": {
+        "cpu_seconds": 1.7000000000000002,
+        "function_latency_ms": 0.5807614999999999,
+        "function_throughput_per_second": 8992619.017004553,
+        "peak_rss_bytes": 40251392.0,
+        "process_latency_ms": 40.933528499999994,
+        "process_throughput_per_second": 89388.66381680491
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": 0.4141869949999091,
+      "candidate": "c-qsort",
+      "charged_seconds": 9.795955038000102,
+      "correctness": "passed",
+      "experiment_id": "62fa69c9-2524-4b13-a840-aaa7a01ea558",
+      "metrics": {
+        "cpu_seconds": 0.73,
+        "function_latency_ms": 0.4996885,
+        "function_throughput_per_second": 6490591.2357840985,
+        "peak_rss_bytes": 73732096.0,
+        "process_latency_ms": 42.3225145,
+        "process_throughput_per_second": 72524.14196069007
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": 0.4772129529992526,
+      "candidate": "cpp-qsort",
+      "charged_seconds": 10.8279976920021,
+      "correctness": "passed",
+      "experiment_id": "54364ac2-7a3a-4031-840b-c6fce13ec684",
+      "metrics": {
+        "cpu_seconds": 0.73,
+        "function_latency_ms": 0.5568575,
+        "function_throughput_per_second": 5898807.714281259,
+        "peak_rss_bytes": 73859072.0,
+        "process_latency_ms": 52.4106225,
+        "process_throughput_per_second": 68646.72140958814
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": 0.9787658780005586,
+      "candidate": "rust-sort-stable",
+      "charged_seconds": 10.693695203997777,
+      "correctness": "passed",
+      "experiment_id": "f0b3d99d-c2da-4af0-832c-ce204fe0b08b",
+      "metrics": {
+        "cpu_seconds": 0.8300000000000001,
+        "function_latency_ms": 0.41383349999999997,
+        "function_throughput_per_second": 8953316.008056022,
+        "peak_rss_bytes": 90288128.0,
+        "process_latency_ms": 58.634074,
+        "process_throughput_per_second": 56152.54112676398
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": 0.6335277430007409,
+      "candidate": "rust-sort-unstable",
+      "charged_seconds": 10.482171913001366,
+      "correctness": "passed",
+      "experiment_id": "6ea4af2a-4605-41d9-a9e3-a91d18ad1636",
+      "metrics": {
+        "cpu_seconds": 0.9400000000000001,
+        "function_latency_ms": 0.3573535,
+        "function_throughput_per_second": 9780134.498549648,
+        "peak_rss_bytes": 90185728.0,
+        "process_latency_ms": 61.74307399999999,
+        "process_throughput_per_second": 62665.05062982966
+      },
+      "scope": "20261213"
+    },
+    {
+      "build_seconds": null,
+      "candidate": "python-sort",
+      "charged_seconds": 9.906574849999743,
+      "correctness": "passed",
+      "experiment_id": "7a68ab92-0938-44af-bed8-2c534fc1b854",
+      "metrics": {
+        "cpu_seconds": 0.465,
+        "function_latency_ms": 0.680033,
+        "function_throughput_per_second": 7227489.861598187,
+        "peak_rss_bytes": 25972736.0,
+        "process_latency_ms": 43.312701499999996,
+        "process_throughput_per_second": 80603.61860795906
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": null,
+      "candidate": "numpy-sort",
+      "charged_seconds": 9.258664641998621,
+      "correctness": "passed",
+      "experiment_id": "a64295f8-1625-4b93-940a-9e06c0b2d2c1",
+      "metrics": {
+        "cpu_seconds": 1.605,
+        "function_latency_ms": 0.5844054999999999,
+        "function_throughput_per_second": 8286796.462015191,
+        "peak_rss_bytes": 42311680.0,
+        "process_latency_ms": 38.2969715,
+        "process_throughput_per_second": 84949.68488142709
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": 0.3232635960011976,
+      "candidate": "c-qsort",
+      "charged_seconds": 10.02474622400041,
+      "correctness": "passed",
+      "experiment_id": "1a0b03b2-d6ce-446c-9ef8-ee2c7231e30d",
+      "metrics": {
+        "cpu_seconds": 0.6649999999999999,
+        "function_latency_ms": 0.4856455,
+        "function_throughput_per_second": 6056125.713879407,
+        "peak_rss_bytes": 74645504.0,
+        "process_latency_ms": 49.770514500000004,
+        "process_throughput_per_second": 69074.62624647492
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": 0.3432159510011843,
+      "candidate": "cpp-qsort",
+      "charged_seconds": 10.01341802299794,
+      "correctness": "passed",
+      "experiment_id": "4b5bb3a1-d759-4c49-b610-1a99690aba3d",
+      "metrics": {
+        "cpu_seconds": 0.6849999999999999,
+        "function_latency_ms": 0.4859185,
+        "function_throughput_per_second": 6392458.01188761,
+        "peak_rss_bytes": 74637312.0,
+        "process_latency_ms": 54.079543,
+        "process_throughput_per_second": 63569.20395552594
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": 0.5852811920012755,
+      "candidate": "rust-sort-stable",
+      "charged_seconds": 10.137590053000167,
+      "correctness": "passed",
+      "experiment_id": "2acb8a68-e3c5-443d-93b3-8642de516c10",
+      "metrics": {
+        "cpu_seconds": 0.785,
+        "function_latency_ms": 0.3669665,
+        "function_throughput_per_second": 9236020.052175898,
+        "peak_rss_bytes": 89255936.0,
+        "process_latency_ms": 57.8899325,
+        "process_throughput_per_second": 64204.9599338461
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": 0.7691057269985322,
+      "candidate": "rust-sort-unstable",
+      "charged_seconds": 10.710488626998995,
+      "correctness": "passed",
+      "experiment_id": "764b6990-1ce3-48cd-aa40-4249bcab4089",
+      "metrics": {
+        "cpu_seconds": 0.9099999999999999,
+        "function_latency_ms": 0.475495,
+        "function_throughput_per_second": 7439372.866583327,
+        "peak_rss_bytes": 89280512.0,
+        "process_latency_ms": 68.132639,
+        "process_throughput_per_second": 54599.126592323664
+      },
+      "scope": "20261214"
+    },
+    {
+      "build_seconds": null,
+      "candidate": "python-sort",
+      "charged_seconds": 8.827966638000362,
+      "correctness": "passed",
+      "experiment_id": "3d8d911d-dd28-4f86-843d-56d8701a850d",
+      "metrics": {
+        "cpu_seconds": 0.5,
+        "function_latency_ms": 0.40889749999999997,
+        "function_throughput_per_second": 10502570.640736524,
+        "peak_rss_bytes": 23904256.0,
+        "process_latency_ms": 40.5007855,
+        "process_throughput_per_second": 88990.61751652969
+      },
+      "scope": "holdout"
+    },
+    {
+      "build_seconds": null,
+      "candidate": "numpy-sort",
+      "charged_seconds": 8.926639844001329,
+      "correctness": "passed",
+      "experiment_id": "4a4e6fcc-b87e-451f-97df-6b089c5abf1d",
+      "metrics": {
+        "cpu_seconds": 1.6400000000000001,
+        "function_latency_ms": 0.6043464999999999,
+        "function_throughput_per_second": 9416814.003914915,
+        "peak_rss_bytes": 40443904.0,
+        "process_latency_ms": 38.6596815,
+        "process_throughput_per_second": 91154.5854644072
+      },
+      "scope": "holdout"
+    },
+    {
+      "build_seconds": 0.34313032300269697,
+      "candidate": "c-qsort",
+      "charged_seconds": 9.486436077997496,
+      "correctness": "passed",
+      "experiment_id": "d13695e9-a931-44fd-be4c-d3e773a35e32",
+      "metrics": {
+        "cpu_seconds": 0.72,
+        "function_latency_ms": 0.49034449999999996,
+        "function_throughput_per_second": 6913715.369165169,
+        "peak_rss_bytes": 74047488.0,
+        "process_latency_ms": 45.401849999999996,
+        "process_throughput_per_second": 72392.06766682258
+      },
+      "scope": "holdout"
+    },
+    {
+      "build_seconds": 0.3641236459989159,
+      "candidate": "cpp-qsort",
+      "charged_seconds": 9.513407221002126,
+      "correctness": "passed",
+      "experiment_id": "19fb03f9-515a-4151-9431-64a132d69232",
+      "metrics": {
+        "cpu_seconds": 0.715,
+        "function_latency_ms": 0.40238799999999997,
+        "function_throughput_per_second": 6281206.132357514,
+        "peak_rss_bytes": 74043392.0,
+        "process_latency_ms": 40.213677,
+        "process_throughput_per_second": 73309.92361038426
+      },
+      "scope": "holdout"
+    },
+    {
+      "build_seconds": 0.5858027030008088,
+      "candidate": "rust-sort-stable",
+      "charged_seconds": 10.006063462002203,
+      "correctness": "passed",
+      "experiment_id": "05f09dc8-300a-4326-8ae4-22cc63a39518",
+      "metrics": {
+        "cpu_seconds": 0.8150000000000001,
+        "function_latency_ms": 0.314508,
+        "function_throughput_per_second": 9881400.550876517,
+        "peak_rss_bytes": 90132480.0,
+        "process_latency_ms": 54.7334785,
+        "process_throughput_per_second": 66845.82837336618
+      },
+      "scope": "holdout"
+    },
+    {
+      "build_seconds": 0.6053522920010437,
+      "candidate": "rust-sort-unstable",
+      "charged_seconds": 9.891333288000169,
+      "correctness": "passed",
+      "experiment_id": "2deae2e3-06b8-440f-9e03-ca70ca82b775",
+      "metrics": {
+        "cpu_seconds": 0.815,
+        "function_latency_ms": 0.3468755,
+        "function_throughput_per_second": 10877310.444179522,
+        "peak_rss_bytes": 90152960.0,
+        "process_latency_ms": 57.31642599999999,
+        "process_throughput_per_second": 67722.93009413274
+      },
+      "scope": "holdout"
+    }
+  ],
+  "experiment_ids": [
+    "0413b67e-7139-43d1-9a53-21f07d2e0dbc",
+    "05f09dc8-300a-4326-8ae4-22cc63a39518",
+    "0af7f578-1d9c-420b-abdc-51b32ef8d1c9",
+    "111d8f6f-712a-4049-a894-7bd95f6b1f96",
+    "19fb03f9-515a-4151-9431-64a132d69232",
+    "1a0b03b2-d6ce-446c-9ef8-ee2c7231e30d",
+    "2acb8a68-e3c5-443d-93b3-8642de516c10",
+    "2deae2e3-06b8-440f-9e03-ca70ca82b775",
+    "3d8d911d-dd28-4f86-843d-56d8701a850d",
+    "4a4e6fcc-b87e-451f-97df-6b089c5abf1d",
+    "4b5bb3a1-d759-4c49-b610-1a99690aba3d",
+    "54364ac2-7a3a-4031-840b-c6fce13ec684",
+    "62fa69c9-2524-4b13-a840-aaa7a01ea558",
+    "6ea4af2a-4605-41d9-a9e3-a91d18ad1636",
+    "764b6990-1ce3-48cd-aa40-4249bcab4089",
+    "7a68ab92-0938-44af-bed8-2c534fc1b854",
+    "9fa45157-e300-4ac1-8d2c-d0fb78479206",
+    "a64295f8-1625-4b93-940a-9e06c0b2d2c1",
+    "d13695e9-a931-44fd-be4c-d3e773a35e32",
+    "f0b3d99d-c2da-4af0-832c-ce204fe0b08b"
+  ],
+  "fresh_server_readback_matches": true,
+  "holdout_case_count_per_candidate": 30,
+  "holdout_results_confirmed": {
+    "c-qsort": "confirmed",
+    "cpp-qsort": "confirmed",
+    "numpy-sort": "confirmed",
+    "python-sort": "confirmed",
+    "rust-sort-stable": "confirmed",
+    "rust-sort-unstable": "confirmed"
+  },
+  "independent_frontiers": {
+    "20261213": {
+      "excluded": {
+        "incorrect-reverse": "correctness failed"
+      },
+      "frontier": [
+        "c-qsort",
+        "numpy-sort",
+        "python-sort",
+        "rust-sort-stable",
+        "rust-sort-unstable"
+      ],
+      "vectors": {
+        "c-qsort": {
+          "cpu_seconds": 0.73,
+          "function_latency_ms": 0.4996885,
+          "peak_rss_bytes": 73732096.0,
+          "process_latency_ms": 42.3225145
+        },
+        "cpp-qsort": {
+          "cpu_seconds": 0.73,
+          "function_latency_ms": 0.5568575,
+          "peak_rss_bytes": 73859072.0,
+          "process_latency_ms": 52.4106225
+        },
+        "numpy-sort": {
+          "cpu_seconds": 1.7000000000000002,
+          "function_latency_ms": 0.5807614999999999,
+          "peak_rss_bytes": 40251392.0,
+          "process_latency_ms": 40.933528499999994
+        },
+        "python-sort": {
+          "cpu_seconds": 0.5700000000000001,
+          "function_latency_ms": 0.6053755000000001,
+          "peak_rss_bytes": 25231360.0,
+          "process_latency_ms": 43.0053755
+        },
+        "rust-sort-stable": {
+          "cpu_seconds": 0.8300000000000001,
+          "function_latency_ms": 0.41383349999999997,
+          "peak_rss_bytes": 90288128.0,
+          "process_latency_ms": 58.634074
+        },
+        "rust-sort-unstable": {
+          "cpu_seconds": 0.9400000000000001,
+          "function_latency_ms": 0.3573535,
+          "peak_rss_bytes": 90185728.0,
+          "process_latency_ms": 61.74307399999999
+        }
+      }
+    },
+    "20261214": {
+      "excluded": {
+        "incorrect-reverse": "correctness failed"
+      },
+      "frontier": [
+        "c-qsort",
+        "cpp-qsort",
+        "numpy-sort",
+        "python-sort",
+        "rust-sort-stable"
+      ],
+      "vectors": {
+        "c-qsort": {
+          "cpu_seconds": 0.6649999999999999,
+          "function_latency_ms": 0.4856455,
+          "peak_rss_bytes": 74645504.0,
+          "process_latency_ms": 49.770514500000004
+        },
+        "cpp-qsort": {
+          "cpu_seconds": 0.6849999999999999,
+          "function_latency_ms": 0.4859185,
+          "peak_rss_bytes": 74637312.0,
+          "process_latency_ms": 54.079543
+        },
+        "numpy-sort": {
+          "cpu_seconds": 1.605,
+          "function_latency_ms": 0.5844054999999999,
+          "peak_rss_bytes": 42311680.0,
+          "process_latency_ms": 38.2969715
+        },
+        "python-sort": {
+          "cpu_seconds": 0.465,
+          "function_latency_ms": 0.680033,
+          "peak_rss_bytes": 25972736.0,
+          "process_latency_ms": 43.312701499999996
+        },
+        "rust-sort-stable": {
+          "cpu_seconds": 0.785,
+          "function_latency_ms": 0.3669665,
+          "peak_rss_bytes": 89255936.0,
+          "process_latency_ms": 57.8899325
+        },
+        "rust-sort-unstable": {
+          "cpu_seconds": 0.9099999999999999,
+          "function_latency_ms": 0.475495,
+          "peak_rss_bytes": 89280512.0,
+          "process_latency_ms": 68.132639
+        }
+      }
+    }
+  },
+  "independent_holdout_case_count": 24,
+  "independent_optimization_input_count": 27,
+  "limitations": [
+    "The optimization seeds reuse the same pinned input cases and are reported separately.",
+    "Holdout has three distinct input fingerprints overlapping optimization; paired holdout intervals use only the 27 disjoint case IDs.",
+    "The 30 observations per experiment do not support reliable P95/P99 tail claims.",
+    "The bootstrap intervals are exploratory, use case-level resampling, have no multiplicity adjustment, and do not establish language-level causal effects.",
+    "CPU and peak RSS are sampled process-tree observations, not enforced caps.",
+    "C++ calls C qsort through the native ABI, not std::sort; function latency includes parsing, allocation, sorting, and serialization inside the ABI call.",
+    "Build artifact hashes are persisted provenance values, but the actual binary files were not included in the evidence export and therefore cannot be rehashed independently here.",
+    "Host execution/compiler fingerprints are audited from owner-host preflight and persisted provenance; this Windows audit environment cannot re-execute or inspect the WSL compiler binaries."
+  ],
+  "manifest_sha256": "c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6",
+  "objective_policy": [
+    {
+      "direction": "minimize",
+      "metric": "function_latency_ms",
+      "unit": "ms"
+    },
+    {
+      "direction": "minimize",
+      "metric": "process_latency_ms",
+      "unit": "ms"
+    },
+    {
+      "direction": "minimize",
+      "metric": "cpu_seconds",
+      "unit": "s"
+    },
+    {
+      "direction": "minimize",
+      "metric": "peak_rss_bytes",
+      "unit": "bytes"
+    }
+  ],
+  "optimization_case_count_per_seed": 30,
+  "optimization_holdout_overlap_case_ids": [
+    "holdout-independent-int64-boundaries-n32",
+    "holdout-independent-int64-boundaries-n4096",
+    "holdout-independent-int64-boundaries-n65536",
+    "holdout-int64-boundaries-n32",
+    "holdout-int64-boundaries-n4096",
+    "holdout-int64-boundaries-n65536"
+  ],
+  "optimization_holdout_overlap_distinct_inputs": 3,
+  "optimization_holdout_overlap_int64_boundary_case_ids": [
+    "holdout-independent-int64-boundaries-n32",
+    "holdout-independent-int64-boundaries-n4096",
+    "holdout-independent-int64-boundaries-n65536",
+    "holdout-int64-boundaries-n32",
+    "holdout-int64-boundaries-n4096",
+    "holdout-int64-boundaries-n65536"
+  ],
+  "optimizer_compatibility_group": {
+    "block_snapshot_evidence_seed_by_trigger": {
+      "20261213": "20261213",
+      "20261214": "20261213"
+    },
+    "final_recommendation_evidence_seed": "20261213",
+    "reason": "optimizer groups evidence by environment/workload/split/seed and deterministically chooses one largest compatible bucket; equal-sized seeds are not pooled",
+    "warning_excluded_experiments": 7
+  },
+  "paired_effects": [
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": 4.323210090520069,
+      "lower_95_pct": -97.85000863826329,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 36.80969463205012
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": 4.3949133892395515,
+      "lower_95_pct": 1.849179107988317,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 6.3263429555930975
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": -63.79259044668895,
+      "lower_95_pct": -79.78763990460452,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -22.20053066306927
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": 3.323756992358984,
+      "lower_95_pct": -2.5226840926777414,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 9.006158856341095
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -206.0595915634417,
+      "lower_95_pct": -233.6606854207576,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -184.52186455850503
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -60.61332991509336,
+      "lower_95_pct": -61.976875667884414,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -59.52922077922078
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -39.298183711503086,
+      "lower_95_pct": -150.4394002275438,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 0.015553389260276449
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -0.3489634157891164,
+      "lower_95_pct": -5.3911104439001125,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 2.172940395145585
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -73.83736202647756,
+      "lower_95_pct": -83.90642049837498,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -46.577258585460726
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -10.342809407718079,
+      "lower_95_pct": -19.333408946026836,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -4.249973245999309
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -28.490123870103833,
+      "lower_95_pct": -30.398886460523702,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -27.086802904294956
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -194.34830644521352,
+      "lower_95_pct": -197.19835020320386,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -192.22703222703225
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -44.561620069019355,
+      "lower_95_pct": -170.96268631453256,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 0.8669035627552633
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -12.019666309998932,
+      "lower_95_pct": -17.617773184323962,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -7.563037601674837
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -76.96406882077638,
+      "lower_95_pct": -85.7527226556526,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -53.87686530587939
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -21.496931822063846,
+      "lower_95_pct": -30.182245313414167,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -15.514157825725029
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -29.963173752929386,
+      "lower_95_pct": -31.50289513252743,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -28.56154607522908
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -194.85921124112627,
+      "lower_95_pct": -197.6855196774054,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -192.7525293857336
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": 8.789707997264784,
+      "lower_95_pct": -97.99305551819766,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 43.082024648597496
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -4.890813827619311,
+      "lower_95_pct": -15.482338321474474,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -0.0901387511483455
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -66.90783214697046,
+      "lower_95_pct": -81.32368333174394,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -29.930863701660655
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -28.257113710004454,
+      "lower_95_pct": -41.14661939220779,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -16.972973707279067
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -50.753264144626755,
+      "lower_95_pct": -55.541862162605206,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -45.523553368682286
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -255.98741355210072,
+      "lower_95_pct": -257.7245530761816,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -253.17399078973156
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": 15.0208839935007,
+      "lower_95_pct": -71.52612271865449,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": 44.86416966599231
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -6.117174914473211,
+      "lower_95_pct": -17.23431830093029,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -2.0496000282749303
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -65.40114653747077,
+      "lower_95_pct": -78.84081986782093,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -29.540343746721568
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -29.47610280137136,
+      "lower_95_pct": -41.81238975300309,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -19.27679133911227
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -68.79812520924007,
+      "lower_95_pct": -73.61482188533682,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -63.42877712738188
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -255.57539355539686,
+      "lower_95_pct": -257.31536545001546,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261213",
+      "upper_95_pct": -252.889231824417
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": 25.962101408395277,
+      "lower_95_pct": -57.56984634034214,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 53.682511829304154
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": 8.530660430445813,
+      "lower_95_pct": -0.5235512546126377,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 18.662944557363495
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": -63.275803824348166,
+      "lower_95_pct": -75.6475888579996,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -32.8292978267154
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": 7.616338606897988,
+      "lower_95_pct": -3.8956643566025413,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 18.81808909060803
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -263.81288614298325,
+      "lower_95_pct": -357.16824156356654,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -205.56717750334772
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -69.47771301103396,
+      "lower_95_pct": -72.85749729780196,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -66.69633710616397
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -20.112001135260392,
+      "lower_95_pct": -131.47396921500658,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 19.95543092551377
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": 2.0714473738084216,
+      "lower_95_pct": -9.156416012471356,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 13.086486244947686
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -73.58638248116883,
+      "lower_95_pct": -81.77574743468145,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -52.200885486147584
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -13.917366463856807,
+      "lower_95_pct": -27.03361747604619,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -0.8236583330495921
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -41.350397175639905,
+      "lower_95_pct": -50.17470979346802,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -35.285449909879084
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -208.18019465430933,
+      "lower_95_pct": -221.57129733260007,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -198.06870318770376
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -18.76008189331422,
+      "lower_95_pct": -129.37008798580254,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 20.3736815062923
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": 2.3952382383748194,
+      "lower_95_pct": -7.636563936025599,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 13.244997412834884
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -73.86189876642972,
+      "lower_95_pct": -81.39377185043696,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -54.52587349631561
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -13.526140852135294,
+      "lower_95_pct": -27.449822111612406,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -0.5982562673584512
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -48.80847308031777,
+      "lower_95_pct": -59.547660230969925,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -42.08142518752468
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -208.14500816592084,
+      "lower_95_pct": -221.53515370142668,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -198.28406607517346
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": 29.009333483457755,
+      "lower_95_pct": -48.069083289919554,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 54.77743388007237
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": 4.585993732765592,
+      "lower_95_pct": -6.243809995083977,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 13.072679712381785
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -62.897695634101346,
+      "lower_95_pct": -73.88876924155788,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -34.78902241074449
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -19.352367399059045,
+      "lower_95_pct": -33.98291566843681,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -4.770720356022743
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -69.54986760812002,
+      "lower_95_pct": -79.2099557676233,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -62.85809296433447
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -275.9111972700596,
+      "lower_95_pct": -295.35898648509533,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -260.3847467705816
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": 22.035978457931815,
+      "lower_95_pct": -72.68250447029106,
+      "metric": "function_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 53.431334258362156
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": 0.4771886355724342,
+      "lower_95_pct": -13.559696768029424,
+      "metric": "process_latency_ms",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": 11.007974651340186
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -65.35128964183573,
+      "lower_95_pct": -75.98701166297894,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -39.115395534043515
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -25.83178123816321,
+      "lower_95_pct": -43.332697104816624,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -8.19985404016258
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -92.45366284201239,
+      "lower_95_pct": -108.41364019386172,
+      "metric": "cpu_seconds",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -81.6410940510026
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -276.0174206312323,
+      "lower_95_pct": -295.56754428207273,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 27,
+      "scope": "20261214",
+      "upper_95_pct": -260.5713393953565
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": 3.1867528599771044,
+      "lower_95_pct": -145.36084571863984,
+      "metric": "function_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 41.88196739135169
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -0.366289158878641,
+      "lower_95_pct": -3.049031391671132,
+      "metric": "process_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 2.5053022950044124
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": -71.63585385311788,
+      "lower_95_pct": -84.21490023577128,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -27.93271709698038
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "higher",
+      "estimate_pct": -0.9056191356177634,
+      "lower_95_pct": -7.6903257677729755,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 5.756179784389877
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -223.3360723089564,
+      "lower_95_pct": -255.76382380506098,
+      "metric": "cpu_seconds",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -199.70341690323718
+    },
+    {
+      "candidate": "numpy-sort",
+      "direction": "lower",
+      "estimate_pct": -69.3742211782231,
+      "lower_95_pct": -69.74361191577674,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -69.19122686771762
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -33.89310203125761,
+      "lower_95_pct": -162.22817900532434,
+      "metric": "function_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 2.9031308969540084
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -2.838717326487261,
+      "lower_95_pct": -11.042583079047308,
+      "metric": "process_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 0.09009366490177828
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -78.24304553562045,
+      "lower_95_pct": -86.54096794364109,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -49.80364922194929
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "higher",
+      "estimate_pct": -25.361254613815586,
+      "lower_95_pct": -40.70255506876149,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -11.18051350786036
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -44.0427280197206,
+      "lower_95_pct": -47.324174865012495,
+      "metric": "cpu_seconds",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -40.264288198469735
+    },
+    {
+      "candidate": "c-qsort",
+      "direction": "lower",
+      "estimate_pct": -209.46116275405703,
+      "lower_95_pct": -210.65185121132203,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -208.4639878912497
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -37.25465881323655,
+      "lower_95_pct": -173.90869397335604,
+      "metric": "function_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 5.669656405904757
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -3.760366588220432,
+      "lower_95_pct": -10.941236897307489,
+      "metric": "process_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -0.0031936176869487606
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -77.61018854350084,
+      "lower_95_pct": -86.95941670610055,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -46.437919860377846
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "higher",
+      "estimate_pct": -24.135629934140212,
+      "lower_95_pct": -39.31719544521565,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -10.624564032676455
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -43.056696795398494,
+      "lower_95_pct": -46.4205603560927,
+      "metric": "cpu_seconds",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -39.191696899793165
+    },
+    {
+      "candidate": "cpp-qsort",
+      "direction": "lower",
+      "estimate_pct": -209.4511365426759,
+      "lower_95_pct": -210.69652816810068,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -208.45399246058943
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": 13.477594305232133,
+      "lower_95_pct": -88.85584131018173,
+      "metric": "function_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 41.96902401983753
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -7.459909475362192,
+      "lower_95_pct": -19.47043650165432,
+      "metric": "process_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -2.8286493846639225
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -69.48271634074274,
+      "lower_95_pct": -81.65946449602679,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -25.866963573112944
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "higher",
+      "estimate_pct": -32.503405790936554,
+      "lower_95_pct": -45.97002760047446,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -19.60793997858343
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -63.3525061626951,
+      "lower_95_pct": -68.71179451304545,
+      "metric": "cpu_seconds",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -56.696428571428605
+    },
+    {
+      "candidate": "rust-sort-stable",
+      "direction": "lower",
+      "estimate_pct": -274.7969692195311,
+      "lower_95_pct": -277.056202878684,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -270.3907071929901
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": 18.705334647147975,
+      "lower_95_pct": -87.27122824293308,
+      "metric": "function_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": 47.29716020719909
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -5.76765876314318,
+      "lower_95_pct": -16.1038187282237,
+      "metric": "process_latency_ms",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -2.338892678706724
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -68.83641364768947,
+      "lower_95_pct": -81.63127736685367,
+      "metric": "function_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -25.614311451229714
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "higher",
+      "estimate_pct": -30.12260005933083,
+      "lower_95_pct": -44.586566791817724,
+      "metric": "process_throughput_per_second",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -16.982472766490726
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -62.20213640098598,
+      "lower_95_pct": -66.46619910493186,
+      "metric": "cpu_seconds",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -57.18418514946961
+    },
+    {
+      "candidate": "rust-sort-unstable",
+      "direction": "lower",
+      "estimate_pct": -274.88290817422694,
+      "lower_95_pct": -277.14187799862924,
+      "metric": "peak_rss_bytes",
+      "paired_cases": 24,
+      "scope": "holdout",
+      "upper_95_pct": -270.47717872223905
+    }
+  ],
+  "provenance": {
+    "c-qsort": [
+      {
+        "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+          "build_seconds": 0.3232635960011976,
+          "compiler": "cc",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+          "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+          "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c11",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.c",
+          "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+          "target_architecture": "x86_64"
+        },
+        "build_seconds": 0.3232635960011976,
+        "charged_seconds": 10.02474622400041,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+        "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+        "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "1a0b03b2-d6ce-446c-9ef8-ee2c7231e30d",
+        "flags": [
+          "-std=c11",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "20261214",
+        "operating_system": "linux",
+        "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+        "target_architecture": "x86_64",
+        "target_triple": null
+      },
+      {
+        "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+          "build_seconds": 0.4141869949999091,
+          "compiler": "cc",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+          "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+          "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c11",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.c",
+          "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+          "target_architecture": "x86_64"
+        },
+        "build_seconds": 0.4141869949999091,
+        "charged_seconds": 9.795955038000102,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+        "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+        "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "62fa69c9-2524-4b13-a840-aaa7a01ea558",
+        "flags": [
+          "-std=c11",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "20261213",
+        "operating_system": "linux",
+        "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+        "target_architecture": "x86_64",
+        "target_triple": null
+      },
+      {
+        "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "a7dcf2036d3d119934d2362700fd6b3cb775bb31fc338facfcbd2f8fb12b393a",
+          "build_seconds": 0.34313032300269697,
+          "compiler": "cc",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+          "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+          "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c11",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.c",
+          "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+          "target_architecture": "x86_64"
+        },
+        "build_seconds": 0.34313032300269697,
+        "charged_seconds": 9.486436077997496,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-gcc-13",
+        "compiler_sha256": "d32b775cee11c3940d0ae8ca0cac87a0ff7d0506792b036100172134e8c0337c",
+        "compiler_version": "x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "8681838f51826494923ef2746adb920b1a37c1198dbbf8bb20620ca69e639ca0",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "d13695e9-a931-44fd-be4c-d3e773a35e32",
+        "flags": [
+          "-std=c11",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "holdout",
+        "operating_system": "linux",
+        "source_sha256": "0bbd5a7be46a2e0565f66f7a907d199289f169dd4470fd1c57961129e14e7f4c",
+        "target_architecture": "x86_64",
+        "target_triple": null
+      }
+    ],
+    "cpp-qsort": [
+      {
+        "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+          "build_seconds": 0.3641236459989159,
+          "compiler": "g++",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+          "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+          "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c++20",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.cpp",
+          "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-linux-gnu"
+        },
+        "build_seconds": 0.3641236459989159,
+        "charged_seconds": 9.513407221002126,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+        "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+        "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "19fb03f9-515a-4151-9431-64a132d69232",
+        "flags": [
+          "-std=c++20",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "holdout",
+        "operating_system": "linux",
+        "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-linux-gnu"
+      },
+      {
+        "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+          "build_seconds": 0.3432159510011843,
+          "compiler": "g++",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+          "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+          "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c++20",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.cpp",
+          "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-linux-gnu"
+        },
+        "build_seconds": 0.3432159510011843,
+        "charged_seconds": 10.01341802299794,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+        "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+        "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "4b5bb3a1-d759-4c49-b610-1a99690aba3d",
+        "flags": [
+          "-std=c++20",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "20261214",
+        "operating_system": "linux",
+        "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-linux-gnu"
+      },
+      {
+        "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "8ab54c7860008c764ea1e7aeae3c674a0f6c6eb819611bd2b82abe55a94e7eab",
+          "build_seconds": 0.4772129529992526,
+          "compiler": "g++",
+          "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+          "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+          "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "-std=c++20",
+            "-O2",
+            "-Wall",
+            "-Wextra"
+          ],
+          "operating_system": "linux",
+          "source": "sort.cpp",
+          "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-linux-gnu"
+        },
+        "build_seconds": 0.4772129529992526,
+        "charged_seconds": 10.8279976920021,
+        "compiler_path": "/usr/bin/x86_64-linux-gnu-g++-13",
+        "compiler_sha256": "ad9c7cecc1abde5f9da20189dad25b53bf0ff1c6abd7cfed5545455bbd7b1fc7",
+        "compiler_version": "x86_64-linux-gnu-g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "configuration_sha256": "d75fb553299311a4067ff98801c9041675012bb5f0b50a85f4146d75d26ec8d3",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "54364ac2-7a3a-4031-840b-c6fce13ec684",
+        "flags": [
+          "-std=c++20",
+          "-O2",
+          "-Wall",
+          "-Wextra"
+        ],
+        "group": "20261213",
+        "operating_system": "linux",
+        "source_sha256": "3417c9063ece11fbdd83d0349a22425a39ced3587028b605250d900b01b31a82",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-linux-gnu"
+      }
+    ],
+    "rust-sort-stable": [
+      {
+        "artifact_sha256": "58b52612848d73f903b1a986818c9741a7a33f3b235416ffa997ef90388fc10c",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "58b52612848d73f903b1a986818c9741a7a33f3b235416ffa997ef90388fc10c",
+          "build_seconds": 0.5858027030008088,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.5858027030008088,
+        "charged_seconds": 10.006063462002203,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "05f09dc8-300a-4326-8ae4-22cc63a39518",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "holdout",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      },
+      {
+        "artifact_sha256": "880b5baf3b4121b35a099928a6e1c57087c8ce3bb8ee3e75589b04395f72e76a",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "880b5baf3b4121b35a099928a6e1c57087c8ce3bb8ee3e75589b04395f72e76a",
+          "build_seconds": 0.5852811920012755,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.5852811920012755,
+        "charged_seconds": 10.137590053000167,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "2acb8a68-e3c5-443d-93b3-8642de516c10",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "20261214",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      },
+      {
+        "artifact_sha256": "36836188cf50239777667b0d4e84357095cc017820fe2467b0e6106e899e6771",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "36836188cf50239777667b0d4e84357095cc017820fe2467b0e6106e899e6771",
+          "build_seconds": 0.9787658780005586,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.9787658780005586,
+        "charged_seconds": 10.693695203997777,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "f0b3d99d-c2da-4af0-832c-ce204fe0b08b",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "20261213",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      }
+    ],
+    "rust-sort-unstable": [
+      {
+        "artifact_sha256": "26466ff5c6b581648538211c0b3c1298dbe1c5e35447f3cb05b260b4bcebacb5",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "26466ff5c6b581648538211c0b3c1298dbe1c5e35447f3cb05b260b4bcebacb5",
+          "build_seconds": 0.6053522920010437,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.6053522920010437,
+        "charged_seconds": 9.891333288000169,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "2deae2e3-06b8-440f-9e03-ca70ca82b775",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "holdout",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      },
+      {
+        "artifact_sha256": "619409d6e2fae5f52a5b63c869668f97bffe135ddb997a22696c250fe0b388ff",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "619409d6e2fae5f52a5b63c869668f97bffe135ddb997a22696c250fe0b388ff",
+          "build_seconds": 0.6335277430007409,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.6335277430007409,
+        "charged_seconds": 10.482171913001366,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "6ea4af2a-4605-41d9-a9e3-a91d18ad1636",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "20261213",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      },
+      {
+        "artifact_sha256": "2e0044a60d251631281499202472853e255f8d099f1bf63d7f92e7cfb347e904",
+        "build_config": {
+          "artifact": "candidate.so",
+          "artifact_sha256": "2e0044a60d251631281499202472853e255f8d099f1bf63d7f92e7cfb347e904",
+          "build_seconds": 0.7691057269985322,
+          "compiler": "rustc",
+          "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+          "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+          "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+          "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+          "crate_type": "cdylib",
+          "dependency_files": {
+            "requirements.txt": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae"
+          },
+          "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+          "flags": [
+            "--edition=2021",
+            "-Copt-level=2",
+            "-Cpanic=abort"
+          ],
+          "operating_system": "linux",
+          "source": "rust_sort.rs",
+          "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+          "target_architecture": "x86_64",
+          "target_triple": "x86_64-unknown-linux-gnu"
+        },
+        "build_seconds": 0.7691057269985322,
+        "charged_seconds": 10.710488626998995,
+        "compiler_path": "/home/isobu/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "compiler_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "compiler_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "configuration_sha256": "6dfe549359ce139775a7db7ccfa22d06af6c1f88ffc4966498d5478007873ae9",
+        "dependency_sha256": "d8f45d5289f738f1d4c4ec2c9487ad2ae1b53b2c801ad54e45e71726452647e9",
+        "experiment_id": "764b6990-1ce3-48cd-aa40-4249bcab4089",
+        "flags": [
+          "--edition=2021",
+          "-Copt-level=2",
+          "-Cpanic=abort"
+        ],
+        "group": "20261214",
+        "operating_system": "linux",
+        "source_sha256": "6c3cee8bcb2d336382e4c665a4c50d59fc9967942bdd194ddb40a06e005a9f35",
+        "target_architecture": "x86_64",
+        "target_triple": "x86_64-unknown-linux-gnu"
+      }
+    ]
+  },
+  "raw_counts": {
+    "aggregates": 108,
+    "candidates": 7,
+    "experiments": 20,
+    "measurements": 3240,
+    "recommendations": 1,
+    "results": 20,
+    "sessions": 1,
+    "workloads": 1
+  },
+  "raw_persisted_recommendation": {
+    "evidence_experiment_ids": [
+      "0413b67e-7139-43d1-9a53-21f07d2e0dbc",
+      "111d8f6f-712a-4049-a894-7bd95f6b1f96",
+      "54364ac2-7a3a-4031-840b-c6fce13ec684",
+      "62fa69c9-2524-4b13-a840-aaa7a01ea558",
+      "6ea4af2a-4605-41d9-a9e3-a91d18ad1636",
+      "9fa45157-e300-4ac1-8d2c-d0fb78479206",
+      "f0b3d99d-c2da-4af0-832c-ce204fe0b08b"
+    ],
+    "frontier": [
+      "303afbaa-508b-50b0-8e2f-27335bbb4f23",
+      "30bf1095-dd7c-57a6-813b-342e18494770",
+      "4b858b7c-3947-5970-9c5a-2e0ad62c482a",
+      "be49fdbd-e4ff-5a91-9f15-184669a16837",
+      "db76664d-4fc8-5fad-9e4c-c23f222c8683"
+    ],
+    "rationale": "Several feasible candidates remain on the estimated Pareto frontier; no unique winner was selected.",
+    "selected_candidate_id": null,
+    "session_id": "fad5a4d9-fa65-4250-b789-cbafe0afc97c",
+    "validation_status": "pending",
+    "warnings": [
+      "Frontier is an estimate over evaluated candidates; independent validation is pending.",
+      "Trade-offs remain; no unique winner is justified without explicit lexicographic priorities.",
+      "7 experiment(s) from incompatible environment, seed, or split groups were excluded."
+    ]
+  },
+  "recommendation": {
+    "evidence_experiment_ids": [
+      "0413b67e-7139-43d1-9a53-21f07d2e0dbc",
+      "111d8f6f-712a-4049-a894-7bd95f6b1f96",
+      "54364ac2-7a3a-4031-840b-c6fce13ec684",
+      "62fa69c9-2524-4b13-a840-aaa7a01ea558",
+      "6ea4af2a-4605-41d9-a9e3-a91d18ad1636",
+      "9fa45157-e300-4ac1-8d2c-d0fb78479206",
+      "f0b3d99d-c2da-4af0-832c-ce204fe0b08b"
+    ],
+    "frontier": [
+      "303afbaa-508b-50b0-8e2f-27335bbb4f23",
+      "30bf1095-dd7c-57a6-813b-342e18494770",
+      "4b858b7c-3947-5970-9c5a-2e0ad62c482a",
+      "be49fdbd-e4ff-5a91-9f15-184669a16837",
+      "db76664d-4fc8-5fad-9e4c-c23f222c8683"
+    ],
+    "indeterminate": [],
+    "infeasible": [
+      {
+        "candidate_id": "a2064735-8db5-5804-903d-4580479a8930",
+        "reasons": [
+          "correctness failed"
+        ],
+        "status": "infeasible"
+      }
+    ],
+    "rationale": "Several feasible candidates remain on the estimated Pareto frontier; no unique winner was selected.",
+    "selected_candidate_id": null,
+    "session_id": "fad5a4d9-fa65-4250-b789-cbafe0afc97c",
+    "status": "estimated_frontier",
+    "validation_status": "pending",
+    "warnings": [
+      "Frontier is an estimate over evaluated candidates; independent validation is pending.",
+      "Trade-offs remain; no unique winner is justified without explicit lexicographic priorities.",
+      "7 experiment(s) from incompatible environment, seed, or split groups were excluded."
+    ]
+  },
+  "recommendation_validation_explanation": "All six valid implementations have confirmed holdout results. The optimizer selected no unique candidate, and its validation_status is selected-candidate scoped; the runner's final optimize call rebuilt the recommendation with pending status. The five frontier candidates in the chosen seed group nevertheless all passed holdout.",
+  "same_server_readback_matches": true,
+  "session_budget": {
+    "active_trial": false,
+    "charged_seconds": 193.39029481099715,
+    "max_runtime_seconds": 1800.0,
+    "max_trials": 24,
+    "used_trials": 20
+  },
+  "session_id": "fad5a4d9-fa65-4250-b789-cbafe0afc97c",
+  "source_file_hashes": {
+    "preflight.json": {
+      "bytes": 25250765,
+      "sha256": "4d5c66abd845efefbd607f2b42993ba68355eab9a0b0de64ff6cddfd5923dadb"
+    },
+    "raw-database.json": {
+      "bytes": 1327400,
+      "sha256": "726fc2d2bd999eb877eaa8220c76fb81e8a6a75a90b84ad216e040f2046e985e"
+    },
+    "study.json": {
+      "bytes": 25660628,
+      "sha256": "d57e83c3ce1a5e6bd306e8f0c7fa1e5d68ec6a3958459b567341292afb17f572"
+    }
+  },
+  "throughput_formula": "work_units / latency_seconds, paired by input case",
+  "throughput_measurement_checks": 1080,
+  "throughput_mismatches": [],
+  "throughput_verification": "all function/process throughput values independently derive from pinned work units and corresponding raw latency",
+  "workload_id": "m13-int64-sorting-cpp-v1"
+}

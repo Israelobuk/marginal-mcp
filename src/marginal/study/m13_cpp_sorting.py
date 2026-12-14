@@ -464,6 +464,34 @@ def _reproduce_frontier(records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _attribute_optimizer_snapshot(
+    response: dict[str, Any],
+    *,
+    trigger_seed: int,
+    seed_by_experiment_id: dict[str, int],
+) -> dict[str, Any]:
+    """Keep an optimize call's trigger separate from its actual evidence cohort."""
+    evidence_ids_value = response.get("evidence_experiment_ids", [])
+    if not isinstance(evidence_ids_value, list) or not all(
+        isinstance(item, str) for item in evidence_ids_value
+    ):
+        raise RuntimeError("optimizer response has malformed evidence experiment IDs")
+    evidence_ids = sorted(evidence_ids_value)
+    unknown = [item for item in evidence_ids if item not in seed_by_experiment_id]
+    if unknown:
+        raise RuntimeError(
+            f"optimizer response references unknown experiments: {unknown}"
+        )
+    return {
+        "trigger_seed": trigger_seed,
+        "evidence_seeds": sorted(
+            {seed_by_experiment_id[item] for item in evidence_ids}
+        ),
+        "evidence_experiment_ids": evidence_ids,
+        "recommendation": response,
+    }
+
+
 def _verify_discovery(
     workload: dict[str, Any],
     listing: dict[str, Any],
@@ -766,6 +794,7 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
             first_order = tuple(CANDIDATES)
             second_order = tuple(reversed(first_order))
             all_benchmark_ids: list[str] = []
+            seed_by_experiment_id: dict[str, int] = {}
             block_records: dict[str, dict[str, dict[str, Any]]] = {}
             block_comparisons: dict[str, Any] = {}
             block_recommendations: dict[str, Any] = {}
@@ -801,6 +830,7 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
                     experiment_id = response.get("experiment_id")
                     if isinstance(experiment_id, str):
                         all_benchmark_ids.append(experiment_id)
+                        seed_by_experiment_id[experiment_id] = seed
                     _checkpoint(output, evidence)
                 block_records[str(seed)] = records
                 block_frontiers[str(seed)] = _reproduce_frontier(records)
@@ -831,8 +861,15 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
                             }
                         )
                     try:
-                        block_recommendations[str(seed)] = await call(
+                        recommendation = await call(
                             "optimize", {"session_id": session_id}
+                        )
+                        block_recommendations[str(seed)] = (
+                            _attribute_optimizer_snapshot(
+                                recommendation,
+                                trigger_seed=seed,
+                                seed_by_experiment_id=seed_by_experiment_id,
+                            )
                         )
                     except Exception as error:  # noqa: BLE001 - retain optimizer failures
                         evidence.setdefault("block_analysis_warnings", []).append(

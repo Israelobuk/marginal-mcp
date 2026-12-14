@@ -5,9 +5,9 @@
 **Prepared manifest:** `/home/isobu/src/marginal-mcp/benchmarks/algorithms/m13_sorting/m13-int64-sorting-cpp-v1.manifest.json`
 
 **Prepared manifest SHA-256:** `c72e28ffae69890dde38762793035df26c5245b570e42a2585b1c43f95f652c6`
-**Approval status:** Prepared by the owner; approval has not yet been independently verified through MCP. The runner refuses to create a session unless actual MCP discovery reports `approved` for this exact manifest digest and all candidate fingerprints match.
+**Approval status:** Owner-approved and verified through actual MCP discovery before execution. The runner requires `approved` for this exact manifest digest and matching candidate fingerprints before creating a session.
 
-This is a separate workload and approval from the existing C and Rust studies. It preserves those approvals, the owner's experimental database, and retained evidence. No candidate from this workload has been executed by this study runner.
+This is a separate workload and approval from the existing C and Rust studies. It preserves those approvals, the owner's experimental database, and retained evidence. The owner-approved study completed through actual MCP; the audit is retained in [`docs/evidence/m13-cpp-sorting-2026-12-14/`](../../../docs/evidence/m13-cpp-sorting-2026-12-14/README.md). Earlier failed preflight attempts remain preserved in [`failed-attempts/`](../../../docs/evidence/m13-cpp-sorting-2026-12-13/failed-attempts/README.md).
 
 ## Pinned C++ toolchain and source
 
@@ -20,7 +20,7 @@ This is a separate workload and approval from the existing C and Rust studies. I
 
 The C++ candidate is intentionally `qsort`-based, using the shared C ABI. It demonstrates compiler-pinned C++ execution compatibility. It does not measure idiomatic `std::sort` performance and must not be described as doing so. The C candidate is likewise qsort-based; Rust has stable and unstable standard-library sorts. Python and NumPy retain their existing approved implementations. The incorrect reverse candidate is an exact-correctness negative control.
 
-## Approved study design (subject to exact host approval)
+## Approved study design and completed results
 
 - Seven candidate references: `python-sort`, `numpy-sort`, `c-qsort`, `cpp-qsort`, `rust-sort-stable`, `rust-sort-unstable`, and `incorrect-reverse`.
 - Python is the baseline. Every candidate has the exact manifest-approved configuration; the two Rust sort modes retain their `stable` setting.

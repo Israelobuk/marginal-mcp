@@ -100,6 +100,26 @@ def test_cpp_runner_reconstructs_each_group_frontier_without_incorrect_control()
     assert frontier["objective_vectors"]["cpp-qsort"]["function_latency_ms"] == 2.0
 
 
+def test_cpp_optimizer_snapshot_records_evidence_seed_separately_from_trigger() -> None:
+    snapshot = m13_cpp_sorting._attribute_optimizer_snapshot(
+        {
+            "evidence_experiment_ids": ["from-seed-one", "from-seed-one-b"],
+            "selected_candidate_id": None,
+        },
+        trigger_seed=20261214,
+        seed_by_experiment_id={
+            "from-seed-one": 20261213,
+            "from-seed-one-b": 20261213,
+            "from-seed-two": 20261214,
+        },
+    )
+
+    assert snapshot["trigger_seed"] == 20261214
+    assert snapshot["evidence_seeds"] == [20261213]
+    assert snapshot["evidence_experiment_ids"] == ["from-seed-one", "from-seed-one-b"]
+    assert snapshot["recommendation"]["selected_candidate_id"] is None
+
+
 def test_cpp_mcp_discovery_requires_exact_approved_candidate_pins() -> None:
     fingerprints = {
         name: f"{index:064x}"

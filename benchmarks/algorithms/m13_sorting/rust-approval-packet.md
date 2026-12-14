@@ -1,10 +1,10 @@
 # M13 Rust cross-language sorting approval packet
 
 Workload ID: `m13-int64-sorting-rust-v1`
-Status: **draft; not prepared on the owner host, not approved, and not executed**
+Status: **owner-prepared, explicitly approved, and executed through actual Marginal MCP**
 Draft: [`manifest-rust-draft.json`](manifest-rust-draft.json)
 
-This workload has a new ID and separate manifest. It does not modify the approved C workload, the C study session, or the host's existing database. It includes equivalent Python, NumPy, C, and Rust sorting implementations under one exact signed-int64 correctness contract. The owner must prepare the final manifest on Ubuntu, inspect its generated artifact hashes and digest, then explicitly approve this exact new workload before any Rust sorting candidate runs.
+This workload has a new ID and separate manifest. It did not modify the approved C workload, the C study session, or the host's existing database. It includes equivalent Python, NumPy, C, and Rust sorting implementations under one exact signed-int64 correctness contract. The owner prepared and explicitly approved the final manifest on Ubuntu before execution. The completed raw audit and fresh-server persistence verification are retained in `docs/evidence/m13-rust-sorting-2026-12-13/`.
 
 ## Exact Rust toolchain supplied by the owner
 
@@ -131,4 +131,4 @@ The runner benchmarks all six candidates in two reversed-order blocks, asks the 
 
 ## Codex access limit and stop condition
 
-The owner reports the WSL environment and compiler pin above, but this Windows Codex session may still receive `Wsl/E_ACCESSDENIED`. If so, do not invoke Windows config, the existing C workload ID, a CI fixture, or the Rust runner in execute mode. The commands above are the complete owner-run preparation, approval, MCP preflight, and execution sequence for the Linux checkout. No Rust workload candidate has been approved or executed by this change. Do not begin C++ until the owner reviews the Rust empirical evidence and its reliability gates. M8/M10 remain deferred; M13 remains in progress; do not begin M14.
+The owner reports the WSL environment and compiler pin above, but this Windows Codex session may still receive `Wsl/E_ACCESSDENIED`. If so, do not invoke Windows config, the existing C workload ID, a CI fixture, or the Rust runner in execute mode. The commands above are the complete owner-run preparation, approval, MCP preflight, and execution sequence for the Linux checkout. The owner-approved Rust study completed through actual MCP and its independent fresh-server persistence gate passed without rerunning candidates. Preserve its separate approval and retained database. C++ was later separately approved and studied under a different workload ID. M8/M10 remain deferred; M13 remains in progress; do not begin M14 before owner review.
