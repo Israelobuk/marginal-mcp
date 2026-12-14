@@ -62,12 +62,12 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
     python_source = workspace / "baseline.py"
     python_source.write_text(
         "def setup(configuration):\n    return None\n\n"
-        "def execute(state, value):\n    return sorted(value)\n\n"
+        "def execute(state, value):\n    return value\n\n"
         "def teardown(state):\n    return None\n",
         encoding="utf-8",
     )
     artifacts = {
-        "python-sort": python_source,
+        "python-abi-echo": python_source,
         "cpp-abi-fixture": cpp_source,
         "cpp-build-failure": broken_source,
     }
@@ -92,7 +92,7 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
         "protocol_version": 1,
         "workload_id": "m13-cpp-mcp-integration-fixture",
         "candidates": candidates,
-        "entrypoints": {"python-sort": "baseline.py"},
+        "entrypoints": {"python-abi-echo": "baseline.py"},
         "execution": {
             "cpp-abi-fixture": {**cpp_build, "source": "abi.cpp"},
             "cpp-build-failure": {**cpp_build, "source": "broken.cpp"},
@@ -188,7 +188,7 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                         {
                             "session_id": session_id,
                             "implementation_ref": name,
-                            "baseline": name == "python-sort",
+                            "baseline": name == "python-abi-echo",
                         },
                     )
                 )
@@ -206,7 +206,7 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                         },
                     )
                 )
-            assert outcomes["python-sort"]["correctness"] == "passed"
+            assert outcomes["python-abi-echo"]["correctness"] == "passed"
             assert outcomes["cpp-abi-fixture"]["correctness"] == "passed"
             assert outcomes["cpp-build-failure"]["error_code"] == "BUILD_FAILED"
             persisted = _payload(
