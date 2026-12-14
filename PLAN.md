@@ -914,3 +914,34 @@ Post-merge workflow run #178 (`49335151749`) is not green: Windows passed; Ubunt
 Source review identified a concrete first-poll race: `WorkerProcess.start()` launched the process-tree sampler asynchronously, while the first completed worker request immediately read its current sample. If that request beat the sampler's first poll, CPU/RSS were `None`; `to_domain_result` correctly omitted those rows and persistence stored exactly the remaining rows. A deterministic delayed-poll regression now verifies that sampler startup waits for its first poll, and the integration assertion reports the missing metric/input pairs rather than only a count. New aggregate evidence carries observed and expected sample counts, and Pareto excludes an objective with incomplete counts; a regression covers that rule. The historical CI logs did not retain a raw database or the full list of 28 rows; their truncated assertion output does not identify the exact four missing metric/input pairs, so none are inferred. The sampler still records sampled process-tree observations, not exact per-case operating-system accounting: CPU values are observed process CPU totals, and peak RSS is a polling high-water lower bound.
 
 PR #35 (`https://github.com/Israelobuk/marginal-mcp/pull/35`) contains the focused correction at `bfacd4a2211bab499674297a6c47d6336d51566d`, based on merged main `71ad90e`. Push workflow run #179 (`49342487345`) and pull-request run #180 (`49343251002`) passed on Ubuntu and Windows. Run #180 records 427 passed tests on Ubuntu and 423 passed, 4 skipped on Windows; both jobs passed Ruff lint/format, strict mypy, package build, and installed-wheel smoke. No historical benchmark evidence changed. The CI failure remains preserved as evidence; M14 trials remain blocked by the unverified $0.00 CAD boundary. No agent trial or candidate benchmark ran. M8 and M10 remain deferred.
+
+### M14 post-merge state and spend gate — December 14, 2026
+
+PR #35 was squash-merged to `main` as `3eae5df6c2973f1b4e9daa1371cd19f1836e0616`, with prior main at `71ad90e196b871826903576f5bf7b0e3a51d80e3`. Post-merge workflow #183 (`49352182692`) passed: Ubuntu job `151876163947` reported 427 passed; Windows job `151876163321` reported 423 passed and 4 skipped. Ruff lint/format, strict mypy, builds, installed-wheel smoke, and Ubuntu MCP integration passed. This verifies the merged resource-sampling correction; sampled CPU and RSS remain observations, not exact OS accounting. Historical failure run #178 and its unrecoverable missing-row identities remain part of the record.
+
+The M14 trial gate remains closed. Current OpenAI usage documentation says available credits may be used after included Codex allowance, automatic reload only disables automatic purchases, and an active turn may continue after the usage limit; it does not provide a provider-enforced monetary ceiling or immediate quota stop. See [Codex with ChatGPT plans](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), [credits for flexible usage](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans), and [usage limits](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits). Account settings are not proof that the exact Ubuntu launch has no spendable credits or that an active run will stop immediately. Do not redeem resets, exhaust allowance, buy credits, or launch trials.
+
+The merged `marginal-m14-pilot` command is preflight-only. The current runner has no runnable actual-pair CLI; its policy loader rejects a claimed local zero-spend verification, and quota detection is evaluated only after Codex returns. Do not invent or use a trial command. Resolve the execution gate and review runner stop behavior before any separately authorized trial.
+
+Managed Windows could not access WSL (`Wsl/E_ACCESSDENIED`); this is not evidence of an Ubuntu failure. On Ubuntu, preserve any dirty work and stop before synchronization if the checkout is not clean:
+
+```sh
+cd /home/isobu/src/marginal-m14
+test "$(git branch --show-current)" = milestone/m14-codex-pilot || exit 1
+git status --short --branch
+test -z "$(git status --porcelain)" || { echo 'Working tree is not clean; preserve and review changes before continuing.'; exit 1; }
+git fetch origin main
+git merge --no-edit origin/main
+git merge-base --is-ancestor 3eae5df6c2973f1b4e9daa1371cd19f1836e0616 HEAD
+git rev-parse HEAD
+git status --short --branch
+```
+
+After synchronization, the existing no-model preflight (not an experiment) is:
+
+```sh
+cd /home/isobu/src/marginal-m14
+uv run --locked marginal-m14-pilot --policy evaluation/configs/m14-codex-pilot.toml --repository /home/isobu/src/marginal-m14 --host-config /home/isobu/.config/marginal/config-m14.toml --codex-executable "$(command -v codex)"
+```
+
+It does not resolve billing enforcement and does not authorize an agent run. No actual M14 trial, model call, or new benchmark was launched. M14 remains in progress; M8 and M10 remain deferred.
