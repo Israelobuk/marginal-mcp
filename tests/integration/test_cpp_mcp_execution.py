@@ -205,6 +205,7 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                     },
                 )
             )
+            assert session["workload_id"] == "m13-cpp-mcp-integration-fixture"
             session_id = session["session_id"]
             session_readback = _payload(
                 await client.call_tool("get_session", {"session_id": session_id})
@@ -213,7 +214,6 @@ def test_cpp_candidate_runs_through_real_mcp_and_retains_provenance(
                 session_readback,
                 session_id,
                 objective_policy,
-                workload_id="m13-cpp-mcp-integration-fixture",
             )["verified"]
             candidate_ids = {}
             for name in candidates:

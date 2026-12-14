@@ -596,13 +596,13 @@ def _verify_session_objectives(
     payload: dict[str, Any],
     session_id: str,
     expected: list[dict[str, str]] = OBJECTIVES,
-    *,
-    workload_id: str = WORKLOAD_ID,
 ) -> dict[str, Any]:
     session = payload.get("session")
     if not isinstance(session, dict):
         raise TypeError("Fresh MCP session readback omitted the persisted session")
-    if session.get("id") != session_id or session.get("workload_id") != workload_id:
+    # Persisted session.workload_id is Marginal's internal workload UUID. The
+    # create_session response separately echoes the public manifest workload ID.
+    if session.get("id") != session_id:
         raise RuntimeError(
             "Fresh MCP session readback does not match the created session"
         )
@@ -738,6 +738,8 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
                     },
                 },
             )
+            if session.get("workload_id") != WORKLOAD_ID:
+                raise RuntimeError("MCP created a session for a different workload")
             session_id = session["session_id"]
             evidence["session_id"] = session_id
             persisted_session = await call(
