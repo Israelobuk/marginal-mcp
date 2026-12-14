@@ -94,3 +94,39 @@ git log -1 --format='%H %s'
 ```
 
 Do not cherry-pick onto or reset the M13 worktree. The patch review and local tests do not authorize launching the A/B pair. The pair remains behind the full owner execution-readiness gate.
+
+## M14 orchestration follow-up at Ubuntu commit `c9e0065`
+
+The owner exported the authoritative branch as a complete-history Git bundle. Bundle verification succeeded, and the isolated import's full HEAD was `c9e00656799ca72195e02d7e9d5e2f9953b3eea2`. The final Ubuntu correction was reviewed before local edits: it makes the Linux profile/canary tests independent of Windows `os.name` monkeypatching, selects process flags using `sys.platform`, and fixes workspace path construction in the canary. These changes remain in the imported branch. The M13 worktree was not modified.
+
+The owner reports that commit `c9e0065` passed Ubuntu pytest (404 passed, 3 skipped, 7 optional Optuna warnings), focused evaluation tests (65 passed), Ruff, formatting and strict mypy (65 source files). The owner also reports Codex CLI 0.177.4 and a successful `codex-linux-bubblewrap-seccomp` canary over 18 protected paths. These are recorded as owner-reported evidence for the imported head; they were not rerun on Ubuntu after the new orchestration changes.
+
+The package now exposes `marginal-m14-pilot`. Its no-model preflight consumes `evaluation/configs/m14-codex-pilot.toml` and rejects deviations in pair count, trial/time limits, objectives, correctness policy, adaptive setting, workload digest or zero-spend restrictions. It verifies the exact host-pinned M11 manifest, all four candidate artifacts/configurations, disjoint optimization/holdout cases, the live MCP protocol-v1 tool catalog, exact workload/candidate discovery, objective metric units, and a clean single-workload MCP history state. It performs only read-only discovery calls (`list_workloads`, `describe_workload`, and `list_candidates`); it creates no session and runs no candidate. The Linux invocation also checks subscription authentication and key-variable absence without printing values, then runs the existing Codex deny-read canary against evaluator/holdout/scorer files, the file-backed auth path, and opposite-arm workspace sentinels.
+
+MCP `validate` can return holdout measurements to its caller. To prevent repeated holdout probing or result leakage during an evaluated run, the treatment's generated Codex config disables `validate`, and the M14 command constructor rejects a treatment that leaves it available. The trusted post-trial helper invokes host-approved validation only after both agent runs finish and retains its response for evidence; the agent never receives that output. Exact correctness remains mandatory. The approved Pareto objectives are function latency, process latency, sampled CPU seconds and sampled peak RSS; throughput remains secondary.
+
+`run_m14_pair` delegates to the existing `EvaluationHarness`, plans exactly one randomized A/B pair, writes the seed and full arm order with exclusive creation before the first trial, requires subscription-mode authorization for no more than two trials/600 seconds each/1,200 seconds total/$0 additional spend, stops on the first failed or timed-out run, schedules no retry, and requires a trusted post-trial holdout callback. The policy's `provider_enforced_zero_spend_verified` remains `false`. The loader does not accept changing it to `true` as proof, and the pair runner fails closed. Exact-launch quota exhaustion behavior, provider-side zero additional spend and no-paid-fallback proof remain unestablished; no M14 model call or agent trial is authorized by this implementation.
+
+### No-model preflight command
+
+On the owner Ubuntu checkout, from its repository root:
+
+```bash
+uv run --locked marginal-m14-pilot \
+  --policy evaluation/configs/m14-codex-pilot.toml \
+  --repository /home/isobu/src/marginal-m14 \
+  --host-config /home/isobu/.config/marginal/config.toml \
+  --codex-executable "$(command -v codex)"
+```
+
+This starts the actual local Marginal MCP server for read-only tool discovery and runs the no-model Codex isolation canaries. It does not create an optimization session, benchmark candidates, or launch an agent. It is expected to report `ready: false` while the $0.00 CAD boundary remains unverified. A green preflight alone would still not launch the pair.
+
+### Verification after importing the bundle
+
+On the final local source state, focused M14/codex-command/MCP stdio regressions passed (44 tests). The complete suite passed 418 tests, skipped 8, and emitted 7 optional Optuna experimental warnings. Ruff lint, Ruff formatting, and strict mypy passed for 66 source files. The integration test started the real local stdio MCP server with a temporary host config and database, discovered the thirteen tools and the approved M11 workload, and made no session or candidate execution. This is a managed-Windows integration run; the owner's integrated Linux isolation canary at bundle HEAD is separately owner-reported and was not rerun against these local orchestration changes.
+
+Checks reused the available Python 3.12 environment with the isolated branch's `src` on `PYTHONPATH`. A fresh locked `uv` environment could not be created because managed-shell DNS could not resolve `files.pythonhosted.org`. A source/wheel build was not completed because the reused environment lacks both the `build` module and `pip`; package-build and installed-wheel smoke status are therefore unverified. No trial, model call, benchmark, session creation, or candidate execution was performed. The $0.00 CAD gate remains closed because a local policy flag cannot verify subscription exhaustion behavior or prevent paid fallback.
+
+The Git bundle was verified as a complete-history bundle, imported into this isolated checkout, and its full initial HEAD matched `c9e00656799ca72195e02d7e9d5e2f9953b3eea2`. All new changes are local and uncommitted unless a later commit is recorded. Remote publication and CI were not attempted; do not treat prior CI or the owner-reported Ubuntu results as verification of these changes.
+
+Remote publication remains blocked in the managed session by GitHub DNS resolution. No push or CI run was attempted. M14 is incomplete and remains at the execution-readiness gate; no actual agent trial ran. M8 and M10 remain deferred.

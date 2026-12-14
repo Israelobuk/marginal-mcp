@@ -262,17 +262,24 @@ def command_for(
         name = marginal_mcp.get("name", "marginal")
         command = marginal_mcp.get("command")
         server_args = marginal_mcp.get("args")
+        disabled_tools = marginal_mcp.get("disabled_tools", [])
         if (
             name != "marginal"
             or not isinstance(command, str)
             or not command
             or not isinstance(server_args, list)
+            or not isinstance(disabled_tools, list)
         ):
             raise ValueError(
                 "MCP adapter config must name a host-selected marginal command and args list"
             )
         if any(not isinstance(item, str) or "\x00" in item for item in server_args):
             raise ValueError("MCP server arguments must be strings")
+        if any(
+            not isinstance(item, str) or not item or "\x00" in item
+            for item in disabled_tools
+        ) or len(disabled_tools) != len(set(disabled_tools)):
+            raise ValueError("MCP disabled tool names must be unique strings")
         args.extend(("--config", "mcp_servers.marginal.enabled=true"))
         args.extend(
             ("--config", f"mcp_servers.marginal.command={_toml_string(command)}")
@@ -280,6 +287,13 @@ def command_for(
         args.extend(
             ("--config", f"mcp_servers.marginal.args={json.dumps(server_args)}")
         )
+        if disabled_tools:
+            args.extend(
+                (
+                    "--config",
+                    f"mcp_servers.marginal.disabled_tools={json.dumps(disabled_tools)}",
+                )
+            )
     return args
 
 
@@ -306,6 +320,14 @@ def command_for_condition(
     if condition.arm == ConditionArm.B and skill_installed:
         raise ValueError(
             "Condition B must expose Marginal through MCP without a discovery prompt"
+        )
+    if (
+        condition.arm == ConditionArm.B
+        and permission_profile.startswith("marginal_m14_")
+        and (marginal_mcp or {}).get("disabled_tools") != ["validate"]
+    ):
+        raise ValueError(
+            "M14 Condition B must disable holdout validation during agent execution"
         )
     return command_for(
         condition.agent,

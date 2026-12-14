@@ -453,7 +453,12 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
         tmp_path,
         executable="codex",
         reasoning_effort="medium",
-        marginal_mcp={"name": "marginal", "command": "marginal-mcp", "args": ["serve"]},
+        marginal_mcp={
+            "name": "marginal",
+            "command": "marginal-mcp",
+            "args": ["serve"],
+            "disabled_tools": ["validate"],
+        },
         permission_profile="marginal_m10_testprofile",
     )
 
@@ -525,11 +530,17 @@ def test_linux_codex_commands_do_not_set_windows_sandbox_config(
         tmp_path,
         executable="codex",
         reasoning_effort="medium",
-        marginal_mcp={"name": "marginal", "command": "marginal-mcp", "args": ["serve"]},
+        marginal_mcp={
+            "name": "marginal",
+            "command": "marginal-mcp",
+            "args": ["serve"],
+            "disabled_tools": ["validate"],
+        },
         skill_installed=False,
         permission_profile="marginal_m14_linux-test",
     )
     assert "mcp_servers.marginal.enabled=true" in treatment
+    assert 'mcp_servers.marginal.disabled_tools=["validate"]' in treatment
     with pytest.raises(ValueError, match="without a discovery prompt"):
         command_for_condition(
             condition_b,
@@ -543,6 +554,24 @@ def test_linux_codex_commands_do_not_set_windows_sandbox_config(
             },
             skill_installed=True,
             permission_profile="marginal_m14_linux-test",
+            platform="posix",
+        )
+
+
+def test_m14_treatment_rejects_mcp_validation_tool_exposure(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="disable holdout validation"):
+        command_for_condition(
+            _condition(ConditionArm.B),
+            tmp_path,
+            executable="codex",
+            reasoning_effort="medium",
+            marginal_mcp={
+                "name": "marginal",
+                "command": "marginal-mcp",
+                "args": ["serve"],
+            },
+            skill_installed=False,
+            permission_profile="marginal_m14_no-validation",
             platform="posix",
         )
 
