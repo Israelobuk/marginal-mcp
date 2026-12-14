@@ -945,3 +945,7 @@ uv run --locked marginal-m14-pilot --policy evaluation/configs/m14-codex-pilot.t
 ```
 
 It does not resolve billing enforcement and does not authorize an agent run. No actual M14 trial, model call, or new benchmark was launched. M14 remains in progress; M8 and M10 remain deferred.
+
+### M14 execution decision — December 14, 2026
+
+**Decision B: defer M14 agent execution.** Subscription-only authentication and account controls are useful, but they are not a provider-enforced spend ceiling. OpenAI documents that eligible credits may be used after included limits and that an active turn may continue after a usage limit. Account configuration must also ensure that no reset, credit, paid fallback, or API-billed route can be used. The current evidence does not establish both a zero-additional-spend boundary for the exact launch and immediate termination at a live exhaustion signal. `run_codex` drains output on reader threads but returns the buffered trace only after process exit; the harness recognizes quota errors afterward. Do not weaken the fail-closed policy or run a trial. No new execution plumbing is warranted while the boundary cannot be demonstrated. M14 stays deferred; M8 and M10 remain deferred.
