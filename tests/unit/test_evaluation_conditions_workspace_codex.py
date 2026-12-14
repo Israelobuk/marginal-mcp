@@ -461,7 +461,10 @@ def test_codex_command_uses_workspace_write_and_mcp_only_when_explicit(
     assert "--ignore-user-config" in arm_a
     assert "--profile" in arm_a
     assert "marginal_m10_testprofile" in arm_a
-    assert 'windows.sandbox="mxc"' in arm_a
+    if __import__("os").name == "nt":
+        assert 'windows.sandbox="mxc"' in arm_a
+    else:
+        assert 'windows.sandbox="mxc"' not in arm_a
     assert "mcp_servers.marginal.enabled=true" not in arm_a
     assert "--sandbox" not in arm_b
     assert arm_b.count("mcp_servers.marginal.enabled=true") == 1

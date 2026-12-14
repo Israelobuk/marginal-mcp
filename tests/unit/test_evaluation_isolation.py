@@ -104,7 +104,7 @@ def test_evaluation_protected_paths_cover_holdouts_final_and_scorer() -> None:
 def test_mxc_canary_runs_from_trial_workspace_and_checks_all_targets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marginal_evaluation.isolation.os.name", "nt")
+    monkeypatch.setattr("marginal_evaluation.isolation._HOST_OS_NAME", "nt")
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "empty-codex-home"))
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -151,7 +151,7 @@ def test_mxc_canary_runs_from_trial_workspace_and_checks_all_targets(
 def test_mxc_canary_fails_closed_if_any_protected_path_is_readable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marginal_evaluation.isolation.os.name", "nt")
+    monkeypatch.setattr("marginal_evaluation.isolation._HOST_OS_NAME", "nt")
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "empty-codex-home"))
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -185,7 +185,7 @@ def test_mxc_canary_fails_closed_if_any_protected_path_is_readable(
 def test_mxc_canary_rejects_unsupported_cli_before_sandbox_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("marginal_evaluation.isolation.os.name", "nt")
+    monkeypatch.setattr("marginal_evaluation.isolation._HOST_OS_NAME", "nt")
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "empty-codex-home"))
     workspace = tmp_path / "workspace"
     workspace.mkdir()

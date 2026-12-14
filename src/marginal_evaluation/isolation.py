@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+
+_HOST_OS_NAME = os.name
 import re
 import shutil
 import subprocess
@@ -49,7 +51,7 @@ def temporary_m10_permission_profile(
         raise ValueError("invalid M10 permission profile name")
     home = _codex_home()
     path = home / f"{profile_name}.config.toml"
-    selected_platform = platform or os.name
+    selected_platform = platform or _HOST_OS_NAME
     if selected_platform not in {"nt", "posix"}:
         raise PermissionError("unsupported operating system for Codex isolation")
     windows = selected_platform == "nt"
@@ -180,7 +182,7 @@ def verify_mxc_deny_read(
     platform: str | None = None,
 ) -> dict[str, object]:
     """Run a no-model command proving MXC denies protected reads from workspace."""
-    selected_platform = platform or os.name
+    selected_platform = platform or _HOST_OS_NAME
     if selected_platform not in {"nt", "posix"}:
         raise PermissionError("unsupported operating system for Codex isolation")
     if not 0 < timeout_seconds <= 60:
@@ -217,7 +219,11 @@ def verify_mxc_deny_read(
         # The profile is created in CODEX_HOME, the same protected root that
         # contains file-backed subscription credentials.
         extra_targets.append(profile.path.resolve(strict=True))
-    codex_home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    configured_home = os.environ.get("CODEX_HOME")
+    path_type = type(workspace)
+    codex_home = (
+        path_type(configured_home) if configured_home else path_type.home() / ".codex"
+    )
     auth_file = codex_home / "auth.json"
     if auth_file.exists():
         if _is_link(auth_file) or not auth_file.is_file():
